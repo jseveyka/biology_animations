@@ -10,7 +10,7 @@
       --muted: #526271;
       --panel: #fffdf6;
       --sky: #eaf6ff;
-      --hypo: #ff786b;
+      --hypo: #efa18c;
       --pituitary: #8d73d9;
       --fsh: #e052a0;
       --lh: #2d75d6;
@@ -307,7 +307,7 @@
     <main class="panel">
       <svg id="diagram" viewBox="0 0 1200 760" role="img" aria-labelledby="diagramTitle diagramDesc">
         <title id="diagramTitle">Hypothalamic-pituitary-testis axis regulation of sperm production</title>
-        <desc id="diagramDesc">An interactive 2D animation of FSH, LH, testosterone, androgen-binding protein, inhibin, and feedback regulation during sperm production.</desc>
+        <desc id="diagramDesc">A midsagittal view shows the hypothalamus, infundibulum, and two pituitary lobes. GnRH travels to the anterior pituitary, which releases FSH and LH to regulate sperm production.</desc>
         <defs>
           <filter id="softGlow" x="-60%" y="-60%" width="220%" height="220%">
             <feGaussianBlur stdDeviation="4" result="blur"></feGaussianBlur>
@@ -393,19 +393,19 @@
       };
 
       const paths = {
-        hypothalamus: "M 600 116 C 604 132 602 144 600 158",
-        fshA: "M 570 188 C 500 275 438 377 408 467",
-        lh: "M 636 190 C 720 280 801 402 846 512",
+        hypothalamus: "M 587 119 C 583 133 601 150 593 167 C 589 178 579 179 568 178",
+        fshA: "M 547 186 C 496 270 438 377 408 467",
+        lh: "M 573 190 C 614 275 781 381 846 512",
         testosteroneToTubule: "M 828 548 C 770 540 690 536 590 552",
-        inhibinFeedback: "M 438 477 C 306 386 350 242 566 178",
-        testosteroneFeedbackHypo: "M 846 508 C 1028 397 1058 164 661 99",
-        testosteroneFeedbackPit: "M 832 538 C 1010 450 1000 248 666 171"
+        inhibinFeedback: "M 438 477 C 306 386 350 242 534 176",
+        testosteroneFeedbackHypo: "M 846 508 C 1028 397 1058 164 635 91",
+        testosteroneFeedbackPit: "M 832 538 C 1010 450 1000 274 651 229 Q 606 223 585 196"
       };
 
       const stageInfo = [
         "Ready: press Play or Step",
         "1 of 8: Hypothalamus activation",
-        "2 of 8: Pituitary releases FSH and LH",
+        "2 of 8: Anterior pituitary releases FSH and LH",
         "3 of 8: FSH stimulates sustenacular cells",
         "4 of 8: LH stimulates interstitial cell",
         "5 of 8: ABP holds testosterone near developing sperm cells",
@@ -661,53 +661,68 @@
         clearLayer(layers.organ);
         const group = el("g", { id: "brainControlRegion" }, layers.organ);
 
+        // Midsagittal view of the brain base, with anterior to the left.
         el("path", {
-          d: "M 502 98 C 471 85 466 45 502 35 C 520 5 570 18 580 45 C 612 22 659 35 664 75 C 706 80 718 130 684 151 C 647 176 583 154 551 152 C 527 151 514 126 502 98 Z",
-          fill: "#ffd6cf",
-          stroke: "#cf756b",
-          "stroke-width": 3,
-          opacity: 0.92
+          d: "M 488 72 C 512 54 523 33 556 30 C 577 14 620 16 650 32 C 673 44 685 66 686 86 C 686 101 697 119 695 139 L 677 152 C 667 131 659 110 643 102 C 615 110 578 104 550 115 C 525 112 500 102 488 88 Z",
+          fill: "#f8d7ca",
+          stroke: "#ad7468",
+          "stroke-width": 2.5
+        }, group);
+        // Thalamic contour above the hypothalamus.
+        el("path", {
+          d: "M 550 65 C 572 40 607 30 634 43 C 649 51 652 68 639 80 C 613 89 581 83 550 65 Z",
+          fill: "#ebc0b2",
+          stroke: "#c38f80",
+          "stroke-width": 2
         }, group);
 
         const hypo = el("g", { id: "hypothalamusGroup" }, group);
-        el("ellipse", {
+        el("path", {
           id: "hypothalamusShape",
-          cx: 596,
-          cy: 99,
-          rx: 62,
-          ry: 30,
+          d: "M 540 73 C 565 69 580 82 604 79 C 618 77 633 77 645 86 C 637 94 634 102 633 110 C 629 120 618 121 613 113 C 604 107 597 113 590 121 C 581 122 579 112 568 112 C 557 113 553 109 548 100 Z",
           fill: "var(--hypo)",
           class: "organ-outline"
         }, hypo);
-        createLabel(hypo, 596, 101, "Hypothalamus", {
-          size: "medium-text",
-          width: 160,
-          className: "toggle-label"
-        });
-
+        // The optic chiasm lies just anterior to the median eminence.
         el("path", {
-          d: "M 596 128 C 597 139 597 149 596 159",
-          fill: "none",
-          stroke: "#775e88",
-          "stroke-width": 7,
-          "stroke-linecap": "round"
+          d: "M 523 104 C 531 103 536 106 544 106 C 551 105 557 100 562 102 C 567 104 559 113 552 117 C 539 123 527 117 523 111 Z",
+          fill: "#f5e8c2",
+          stroke: "#ad9363",
+          "stroke-width": 2
         }, group);
 
+        // The infundibulum is continuous with the posterior lobe.
+        el("path", {
+          id: "posteriorPituitaryShape",
+          d: "M 585 115 C 592 110 598 111 601 116 C 601 131 610 143 622 154 C 644 159 654 182 643 198 C 632 214 608 218 590 207 C 582 195 589 179 596 167 C 601 156 595 144 590 135 C 587 129 585 122 585 115 Z",
+          fill: "#88c5d5",
+          stroke: "#386e83",
+          "stroke-width": 2.5
+        }, group);
         const pit = el("g", { id: "pituitaryGroup" }, group);
-        el("ellipse", {
+        el("path", {
           id: "pituitaryShape",
-          cx: 596,
-          cy: 174,
-          rx: 76,
-          ry: 33,
+          d: "M 589 148 C 581 145 571 147 564 152 C 539 151 524 164 526 181 C 528 207 553 222 578 218 C 590 216 600 211 605 204 C 594 194 593 181 600 168 C 604 160 599 151 589 148 Z",
           fill: "var(--pituitary)",
           class: "organ-outline"
         }, pit);
-        createLabel(pit, 596, 179, "Anterior pituitary", {
-          size: "medium-text",
-          width: 194,
-          className: "toggle-label"
-        });
+
+        const callouts = [
+          { text: "Hypothalamus", x: 769, y: 70, width: 132, line: "M 703 64 H 675 L 632 86" },
+          { text: "Infundibulum", x: 712, y: 136, width: 128, line: "M 648 130 H 624 L 605 139" },
+          { text: "Anterior pituitary", x: 419, y: 236, width: 154, line: "M 496 230 H 503 L 533 194" },
+          { text: "Posterior pituitary", x: 742, y: 184, width: 158, line: "M 663 178 L 637 189" }
+        ];
+        for (const { text, x, y, width, line } of callouts) {
+          el("path", {
+            d: line,
+            fill: "none",
+            stroke: "#51606e",
+            "stroke-width": 1.8,
+            class: "toggle-label"
+          }, group);
+          createLabel(group, x, y, text, { width });
+        }
       }
 
       function drawSeminiferousTubule() {
@@ -1015,23 +1030,23 @@
           drawPathArrow(layers.hormone, paths.hypothalamus, {
             color: colors.neutral,
             colorKey: "neutral",
-            width: 6,
+            width: 3.5,
             grow,
-            label: "Hypothalamus stimulates anterior pituitary",
-            labelAt: 0.52,
-            labelDx: -165,
-            labelDy: -3,
-            labelWidth: 330
+            label: "GnRH via hypophyseal portal vessels",
+            labelAt: 0.48,
+            labelDx: -230,
+            labelDy: -11,
+            labelWidth: 306
           });
           drawMovingParticles(layers.hormone, paths.hypothalamus, {
             color: "#ffb24a",
             count: 2,
-            radius: 7,
+            radius: 4,
             progress: grow,
             phase: 0.1,
             opacity: 0.95
           });
-          drawPulseRing(layers.hormone, 596, 99, 72, colors.neutral, p);
+          drawPulseRing(layers.hormone, 590, 97, 53, colors.neutral, p);
         }
 
         if (s >= 2) {
