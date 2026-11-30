@@ -18,9 +18,9 @@
       --progesterone: #c76f00;
       --ovary: #ffd6e4;
       --ovary-edge: #a83b60;
-      --hypo: #a8d8ff;
+      --hypo: #efa18c;
       --pituitary: #ceb4ff;
-      --posterior-pituitary: #9fd2ff;
+      --posterior-pituitary: #88c5d5;
       --oocyte: #ffe08a;
       --granulosa: #b23a77;
       --antrum: #bdeeff;
@@ -450,11 +450,11 @@
     @keyframes pulseSignal {
       0%, 100% {
         opacity: 0.45;
-        stroke-width: 4;
+        stroke-width: 2;
       }
       50% {
         opacity: 1;
-        stroke-width: 7;
+        stroke-width: 3.5;
       }
     }
 
@@ -570,8 +570,8 @@
     <section class="main-grid">
       <div class="diagram-panel">
         <svg id="mainSvg" viewBox="0 0 1200 585" role="img" aria-labelledby="diagramTitle diagramDesc">
-          <title id="diagramTitle">Animated hypothalamus, anterior pituitary, ovary, follicles, and feedback arrows</title>
-          <desc id="diagramDesc">The diagram changes by cycle day to show FSH and LH signaling, follicle maturation, ovulation, corpus luteum formation, and hormone feedback.</desc>
+          <title id="diagramTitle">Hypothalamus, infundibulum, pituitary lobes, ovary, and hormone feedback</title>
+          <desc id="diagramDesc">GnRH travels through portal vessels to the anterior pituitary. FSH and LH leave the anterior lobe and act on the ovary as the cycle progresses.</desc>
           <defs>
             <linearGradient id="ovaryGradient" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stop-color="#ffe8ef"></stop>
@@ -612,29 +612,35 @@
           <path d="M58 536 C242 506 355 538 513 515 C672 491 765 440 940 467 C1060 485 1134 541 1168 585 L58 585 Z" fill="#eef8f5"></path>
 
           <g id="brainPituitary">
-            <path d="M90 86 C82 52 113 31 150 41 C164 18 210 26 220 59 C248 60 267 86 254 114 C264 145 235 164 203 153 C183 174 147 168 136 142 C105 143 83 119 90 86 Z" fill="var(--hypo)" stroke="#315f86" stroke-width="3"></path>
-            <text x="172" y="89" text-anchor="middle" class="diagram-label">Hypothalamus</text>
-            <path d="M181 126 C182 145 190 158 205 172" fill="none" stroke="#315f86" stroke-width="9" stroke-linecap="round" opacity="0.62"></path>
-            <path d="M145 170 C119 186 122 221 151 237 C174 250 197 232 196 205 C195 178 171 155 145 170 Z" fill="var(--posterior-pituitary)" stroke="#3f6f98" stroke-width="3"></path>
-            <path d="M190 157 C231 140 274 169 276 207 C278 248 229 270 190 250 C160 234 158 175 190 157 Z" fill="var(--pituitary)" stroke="#5c3ea5" stroke-width="3"></path>
-            <path d="M196 170 C183 187 184 224 199 241" fill="none" stroke="#7458bd" stroke-width="2" stroke-dasharray="5 6" opacity="0.62"></path>
-            <text x="226" y="194" text-anchor="middle" class="small-label" fill="#4d3295">Anterior</text>
-            <text x="226" y="212" text-anchor="middle" class="small-label" fill="#4d3295">pituitary</text>
-            <path class="leader" d="M154 208 L97 226" stroke="#3f6f98"></path>
-            <text x="90" y="224" text-anchor="end" class="small-label" fill="#315f86">Posterior</text>
-            <text x="90" y="242" text-anchor="end" class="small-label" fill="#315f86">pituitary</text>
-            <path id="stimulusArrow" class="pulse-signal" d="M184 130 C197 146 211 157 226 174" fill="none" stroke="#335c81" stroke-linecap="round" marker-end="url(#arrowSignal)"></path>
-            <text x="325" y="147" class="small-label">hypothalamic stimulus</text>
-            <path d="M238 148 C268 139 287 139 314 148" fill="none" stroke="#335c81" stroke-width="2"></path>
+            <!-- Midsagittal view, with anterior toward the ovary on the right. -->
+            <g transform="translate(820 28) scale(-1 1)">
+              <path d="M 488 72 C 512 54 523 33 556 30 C 577 14 620 16 650 32 C 673 44 685 66 686 86 C 686 101 697 119 695 139 L 677 152 C 667 131 659 110 643 102 C 615 110 578 104 550 115 C 525 112 500 102 488 88 Z" fill="#f8d7ca" stroke="#ad7468" stroke-width="2.5"></path>
+              <path d="M 550 65 C 572 40 607 30 634 43 C 649 51 652 68 639 80 C 613 89 581 83 550 65 Z" fill="#ebc0b2" stroke="#c38f80" stroke-width="2"></path>
+              <path d="M 540 73 C 565 69 580 82 604 79 C 618 77 633 77 645 86 C 637 94 634 102 633 110 C 629 120 618 121 613 113 C 604 107 597 113 590 121 C 581 122 579 112 568 112 C 557 113 553 109 548 100 Z" id="hypothalamusShape" fill="var(--hypo)" stroke="#ad7468" stroke-width="2.5"></path>
+              <path d="M 523 104 C 531 103 536 106 544 106 C 551 105 557 100 562 102 C 567 104 559 113 552 117 C 539 123 527 117 523 111 Z" fill="#f5e8c2" stroke="#ad9363" stroke-width="2"></path>
+              <path d="M 585 115 C 592 110 598 111 601 116 C 601 131 610 143 622 154 C 644 159 654 182 643 198 C 632 214 608 218 590 207 C 582 195 589 179 596 167 C 601 156 595 144 590 135 C 587 129 585 122 585 115 Z" id="posteriorPituitaryShape" fill="var(--posterior-pituitary)" stroke="#386e83" stroke-width="2.5"></path>
+              <path d="M 589 148 C 581 145 571 147 564 152 C 539 151 524 164 526 181 C 528 207 553 222 578 218 C 590 216 600 211 605 204 C 594 194 593 181 600 168 C 604 160 599 151 589 148 Z" id="anteriorPituitaryShape" fill="var(--pituitary)" stroke="#5c3ea5" stroke-width="2.5"></path>
+              <path id="stimulusArrow" class="pulse-signal" d="M 587 119 C 583 133 601 150 593 167 C 589 178 579 179 568 178" fill="none" stroke="#335c81" stroke-linecap="round" marker-end="url(#arrowSignal)"></path>
+            </g>
+            <path class="leader" d="M146 104 H176 L199 116"></path>
+            <text x="40" y="108" class="small-label">Hypothalamus</text>
+            <path class="leader" d="M145 162 H190 L214 167"></path>
+            <text x="45" y="166" class="small-label">Infundibulum</text>
+            <path class="leader" d="M161 209 H181"></path>
+            <text x="25" y="214" class="small-label" fill="#315f86">Posterior pituitary</text>
+            <path class="leader" d="M263 241 V253"></path>
+            <text x="263" y="271" text-anchor="middle" class="small-label" fill="#4d3295">Anterior pituitary</text>
+            <path class="leader" d="M305 158 H262 L226 183"></path>
+            <text x="315" y="154" class="small-label">GnRH via portal vessels</text>
           </g>
 
           <g id="pituitaryArrows">
-            <path id="lhArrow" class="hormone-route" d="M266 216 C444 176 710 155 920 252" stroke="var(--lh)" marker-end="url(#arrowLh)"></path>
+            <path id="lhArrow" class="hormone-route" d="M274 202 C444 176 710 155 920 252" stroke="var(--lh)" marker-end="url(#arrowLh)"></path>
             <g id="lhParticleLayer"></g>
           </g>
 
           <g id="feedbackGroup">
-            <path id="feedbackArrow" d="M798 132 C690 25 405 24 245 72" fill="none" stroke="var(--negative)" stroke-width="0.8" stroke-linecap="round" marker-end="url(#arrowNeg)" opacity="0"></path>
+            <path id="feedbackArrow" d="M798 132 C690 25 380 44 270 117" fill="none" stroke="var(--negative)" stroke-width="0.8" stroke-linecap="round" marker-end="url(#arrowNeg)" opacity="0"></path>
             <text id="feedbackLabel" x="578" y="80" text-anchor="middle" class="small-label" opacity="0">estrogen negative feedback</text>
           </g>
 
@@ -644,7 +650,7 @@
             <path d="M1071 212 C1097 252 1112 296 1114 344 C1113 390 1100 432 1077 471" fill="none" stroke="#d46a88" stroke-width="2" stroke-dasharray="6 8" opacity="0.55"></path>
             <g id="follicleLayer"></g>
             <g id="fshNetworkLayer">
-              <path id="fshArrow" class="hormone-route" d="M266 203 C360 246 504 266 604 318" stroke="var(--fsh)"></path>
+              <path id="fshArrow" class="hormone-route" d="M268 225 C360 246 504 266 604 318" stroke="var(--fsh)"></path>
               <g id="fshBranchLayer"></g>
               <g id="fshParticleLayer"></g>
             </g>
@@ -791,7 +797,7 @@
       ];
 
       const fshPathway = {
-        main: "M266 203 C360 246 504 266 604 318",
+        main: "M268 225 C360 246 504 266 604 318",
         hub: { x: 604, y: 318 }
       };
 
@@ -1023,15 +1029,28 @@
         const radius = lerp(62, 84, tGrow) * lerp(1, 0.63, tShrink);
         const cx = 939;
         const cy = 306;
-        const points = [];
-        for (let i = 0; i < 18; i++) {
-          const angle = (Math.PI * 2 * i) / 18 - Math.PI / 2;
-          const wobble = 1 + (i % 2 === 0 ? 0.14 : -0.12);
-          points.push([cx + Math.cos(angle) * radius * wobble, cy + Math.sin(angle) * radius * 0.82 * wobble]);
-        }
-        const path = points.map((p, i) => `${i === 0 ? "M" : "L"} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ") + " Z";
+        // Scale a closed contour of shallow, rounded lobes around the same center.
         g.appendChild(svgEl("path", {
-          d: path,
+          d: [
+            "M -0.94 -0.15",
+            "C -1.05 -0.36 -0.91 -0.61 -0.69 -0.64",
+            "S -0.51 -0.58 -0.42 -0.72",
+            "S -0.10 -0.91 0.05 -0.79",
+            "S 0.23 -0.69 0.37 -0.75",
+            "S 0.72 -0.73 0.74 -0.54",
+            "S 0.79 -0.36 0.92 -0.27",
+            "S 1.08 0.08 0.93 0.19",
+            "S 0.83 0.38 0.77 0.52",
+            "S 0.51 0.72 0.36 0.67",
+            "S 0.16 0.75 0.01 0.81",
+            "S -0.33 0.83 -0.43 0.68",
+            "S -0.59 0.64 -0.75 0.56",
+            "S -0.93 0.34 -0.88 0.22",
+            "S -0.83 0.06 -0.94 -0.15",
+            "Z"
+          ].join(" "),
+          transform: `translate(${cx} ${cy}) scale(${radius})`,
+          "vector-effect": "non-scaling-stroke",
           fill: "url(#corpusGradient)",
           stroke: colors.corpusEdge,
           "stroke-width": 3.2
@@ -1326,7 +1345,7 @@
             x: dom.x - Math.max(24, dom.r * 0.58),
             y: dom.y - dom.r * 0.18
           };
-          const lhPath = `M 266 216 C 444 176, 704 150, ${(target.x - 46).toFixed(1)} ${(target.y - 44).toFixed(1)} C ${(target.x - 28).toFixed(1)} ${(target.y - 18).toFixed(1)}, ${(target.x - 12).toFixed(1)} ${(target.y - 6).toFixed(1)}, ${target.x.toFixed(1)} ${target.y.toFixed(1)}`;
+          const lhPath = `M 274 202 C 444 176, 704 150, ${(target.x - 46).toFixed(1)} ${(target.y - 44).toFixed(1)} C ${(target.x - 28).toFixed(1)} ${(target.y - 18).toFixed(1)}, ${(target.x - 12).toFixed(1)} ${(target.y - 6).toFixed(1)}, ${target.x.toFixed(1)} ${target.y.toFixed(1)}`;
           elements.lhArrow.setAttribute("d", lhPath);
           elements.lhArrow.setAttribute("stroke-width", clamp(lhWidth, 7.5, 14).toFixed(2));
           elements.lhArrow.setAttribute("opacity", "1");
@@ -1346,7 +1365,7 @@
         }
 
         if (day >= 11.7 && day < 14.6) {
-          elements.feedbackArrow.setAttribute("d", "M 872 128 C 742 18 426 18 246 67");
+          elements.feedbackArrow.setAttribute("d", "M 872 128 C 742 18 402 35 270 117");
           elements.feedbackArrow.setAttribute("stroke", colors.positive);
           elements.feedbackArrow.setAttribute("stroke-width", h.estrogen > 62 ? "5.4" : "4.2");
           elements.feedbackArrow.setAttribute("opacity", "1");
@@ -1360,7 +1379,7 @@
           elements.feedbackLabel.setAttribute("opacity", "1");
           elements.feedbackLabel.style.display = "";
         } else if (day >= 15) {
-          elements.feedbackArrow.setAttribute("d", "M 918 176 C 778 252 484 260 264 225");
+          elements.feedbackArrow.setAttribute("d", "M 918 176 C 778 252 484 260 281 229");
           elements.feedbackArrow.setAttribute("stroke", colors.progesterone);
           elements.feedbackArrow.setAttribute("stroke-width", "4.2");
           elements.feedbackArrow.setAttribute("opacity", "1");
@@ -1378,7 +1397,7 @@
           const estrogenFeedbackVisible = estrogenFeedbackStrength > 0.04;
           const feedbackOpacity = lerp(0.14, 0.92, estrogenFeedbackStrength);
           const feedbackWidth = lerp(0.9, 4.5, estrogenFeedbackStrength);
-          elements.feedbackArrow.setAttribute("d", "M 798 132 C 690 25 405 24 245 72");
+          elements.feedbackArrow.setAttribute("d", "M 798 132 C 690 25 380 44 270 117");
           elements.feedbackArrow.setAttribute("stroke", colors.estrogen);
           elements.feedbackArrow.setAttribute("stroke-width", feedbackWidth.toFixed(2));
           elements.feedbackArrow.setAttribute("opacity", estrogenFeedbackVisible ? feedbackOpacity.toFixed(2) : "0");
