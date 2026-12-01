@@ -772,28 +772,51 @@
       const visual = 0.48 + (scale - 0.5) / 7.5 * 0.70;
       const ref = svgEl("g", { opacity: 0.28 });
       group.appendChild(ref);
-      drawSimpleHuman(ref, centerX - 88, footY, 0.52, "#becac5", "#7f8b86", false);
+      drawHumanOutline(ref, centerX - 88, footY, 0.52, "#becac5", "#7f8b86", false);
       addText(group, "1x reference", centerX - 92, footY + 24, "svg-small");
-      drawSimpleHuman(group, centerX + 24, footY, visual, "#d7ad72", "#9a6d36", true);
+      drawHumanOutline(group, centerX + 24, footY, visual, "#d7ad72", "#9a6d36", true);
       addText(group, `${scale.toFixed(1)}x linear length`, centerX + 24, 58, "svg-value");
     }
 
-    function drawSimpleHuman(group, x, footY, v, fill, outline, showBones) {
-      const headR = 18 * v;
-      const torsoW = 48 * v;
-      const torsoH = 92 * v;
-      const legL = 88 * v;
-      const armL = 68 * v;
-      const yHead = footY - legL - torsoH - headR * 1.65;
-      circle(group, x, yHead, headR, { fill, stroke: outline, "stroke-width": 2.2 });
-      rect(group, x - torsoW / 2, yHead + headR + 8 * v, torsoW, torsoH, { rx: 18 * v, fill, stroke: outline, "stroke-width": 2.2 });
-      line(group, x - torsoW / 2, yHead + headR + 28 * v, x - torsoW / 2 - 28 * v, yHead + headR + 28 * v + armL, { stroke: outline, "stroke-width": 10 * v, "stroke-linecap": "round" });
-      line(group, x + torsoW / 2, yHead + headR + 28 * v, x + torsoW / 2 + 28 * v, yHead + headR + 28 * v + armL, { stroke: outline, "stroke-width": 10 * v, "stroke-linecap": "round" });
-      line(group, x - torsoW * 0.24, footY - legL, x - torsoW * 0.32, footY, { stroke: outline, "stroke-width": 12 * v, "stroke-linecap": "round" });
-      line(group, x + torsoW * 0.24, footY - legL, x + torsoW * 0.32, footY, { stroke: outline, "stroke-width": 12 * v, "stroke-linecap": "round" });
+    function drawHumanOutline(group, x, footY, v, fill, outline, showBones) {
+      const figure = svgEl("g", { transform: `translate(${x} ${footY}) scale(${v})` });
+      group.appendChild(figure);
+      // Trace the front-facing contour from the crown down the arms and around the feet.
+      path(figure, [
+        "M 0 -225 C 10 -225 15 -218 15 -208",
+        "C 19 -208 18 -199 14 -198 C 12 -191 9 -188 8 -185",
+        "C 9 -179 17 -177 26 -175 C 34 -173 37 -166 39 -156",
+        "C 42 -146 42 -135 44 -127 C 47 -118 50 -106 50 -98",
+        "C 53 -92 54 -82 50 -79 C 47 -77 43 -87 43 -90",
+        "C 40 -87 38 -89 40 -96 C 36 -107 32 -119 32 -129",
+        "C 30 -137 28 -144 27 -151 C 23 -139 22 -127 24 -118",
+        "C 28 -106 28 -94 26 -83 C 24 -71 22 -60 22 -52",
+        "C 24 -42 22 -31 20 -21 L 19 -10",
+        "C 20 -7 28 -6 29 -2 C 28 0 18 0 10 0",
+        "C 6 0 7 -6 8 -11 C 8 -23 5 -38 8 -52",
+        "C 8 -68 6 -82 2 -94 Q 0 -98 -2 -94",
+        "C -6 -82 -8 -68 -8 -52 C -5 -38 -8 -23 -8 -11",
+        "C -7 -6 -6 0 -10 0 C -18 0 -28 0 -29 -2",
+        "C -28 -6 -20 -7 -19 -10 L -20 -21",
+        "C -22 -31 -24 -42 -22 -52 C -22 -60 -24 -71 -26 -83",
+        "C -28 -94 -28 -106 -24 -118 C -22 -127 -23 -139 -27 -151",
+        "C -28 -144 -30 -137 -32 -129 C -32 -119 -36 -107 -40 -96",
+        "C -38 -89 -40 -87 -43 -90 C -43 -87 -47 -77 -50 -79",
+        "C -54 -82 -53 -92 -50 -98 C -50 -106 -47 -118 -44 -127",
+        "C -42 -135 -42 -146 -39 -156 C -37 -166 -34 -173 -26 -175",
+        "C -17 -177 -9 -179 -8 -185 C -9 -188 -12 -191 -14 -198",
+        "C -18 -199 -19 -208 -15 -208 C -15 -218 -10 -225 0 -225 Z"
+      ].join(" "), { fill, stroke: outline, "stroke-width": 2, "stroke-linejoin": "round" });
+      path(figure, "M -18 -168 Q -10 -168 -4 -164 M 4 -164 Q 10 -168 18 -168 M -9 -192 Q 0 -185 9 -192", {
+        fill: "none", stroke: outline, "stroke-width": 1.2, opacity: 0.58, "stroke-linecap": "round"
+      });
       if (showBones) {
-        line(group, x - torsoW * 0.24, footY - legL + 8 * v, x - torsoW * 0.32, footY - 10 * v, { stroke: "#fff9e8", "stroke-width": 5.2 * v, "stroke-linecap": "round" });
-        line(group, x + torsoW * 0.24, footY - legL + 8 * v, x + torsoW * 0.32, footY - 10 * v, { stroke: "#fff9e8", "stroke-width": 5.2 * v, "stroke-linecap": "round" });
+        [-1, 1].forEach(side => {
+          const legX = 15 * side;
+          line(figure, 17 * side, -105, legX, -55, { stroke: "#fff9e8", "stroke-width": 6, "stroke-linecap": "round" });
+          circle(figure, legX, -52, 3.5, { fill: "#fff9e8", stroke: outline, "stroke-width": 1 });
+          line(figure, legX, -47, 14 * side, -12, { stroke: "#fff9e8", "stroke-width": 4.5, "stroke-linecap": "round" });
+        });
       }
     }
 
@@ -887,23 +910,17 @@
 
       line(group, cx - bodyW * 0.8, groundY, cx + bodyW * 0.8, groundY, { stroke: "#b8c6bf", "stroke-width": 3, "stroke-linecap": "round" });
 
-      drawHiddenLeg(group, cx - bodyW * 0.19, topY + bodyH * 0.18, groundY, -1, bodyW, legL, bend, boneWidth, v);
-      drawHiddenLeg(group, cx + bodyW * 0.19, topY + bodyH * 0.18, groundY, 1, bodyW, legL, bend, boneWidth, v);
+      const farBack = legGeometry(cx - bodyW * 0.19, topY + bodyH * 0.18, groundY, -1, bodyW, legL, bend);
+      const farFront = legGeometry(cx + bodyW * 0.19, topY + bodyH * 0.18, groundY, 1, bodyW, legL, bend);
+      const back = legGeometry(cx - bodyW * 0.24, topY + bodyH * 0.18, groundY, -1, bodyW, legL, bend);
+      const front = legGeometry(cx + bodyW * 0.25, topY + bodyH * 0.18, groundY, 1, bodyW, legL, bend);
 
-      ellipse(group, cx, bodyCy, bodyW * 0.52, bodyH * 0.52, { fill: bodyColor, stroke: outline, "stroke-width": 3 });
-      const headCx = cx + bodyW * 0.58;
-      const headCy = bodyCy - bodyH * 0.12;
-      const headR = bodyH * 0.26;
-      path(group, `M ${headCx - headR * 0.66} ${headCy - headR * 0.52} Q ${headCx - headR * 0.72} ${headCy - headR * 1.18} ${headCx - headR * 0.25} ${headCy - headR * 0.78} Q ${headCx - headR * 0.10} ${headCy - headR * 0.45} ${headCx - headR * 0.66} ${headCy - headR * 0.52} Z`, { fill: bodyColor, stroke: outline, "stroke-width": 2 });
-      path(group, `M ${headCx - headR * 0.22} ${headCy - headR * 0.64} Q ${headCx - headR * 0.16} ${headCy - headR * 1.20} ${headCx + headR * 0.22} ${headCy - headR * 0.74} Q ${headCx + headR * 0.26} ${headCy - headR * 0.44} ${headCx - headR * 0.22} ${headCy - headR * 0.64} Z`, { fill: bodyColor, stroke: outline, "stroke-width": 2 });
-      circle(group, headCx, headCy, headR, { fill: bodyColor, stroke: outline, "stroke-width": 3 });
-      circle(group, cx + bodyW * 0.66, bodyCy - bodyH * 0.17, bodyH * 0.045, { fill: "#1f2933" });
-      path(group, `M ${cx - bodyW * 0.48} ${bodyCy - bodyH * 0.24} Q ${cx - bodyW * 0.72} ${bodyCy - bodyH * 0.34} ${cx - bodyW * 0.78} ${bodyCy - bodyH * 0.02}`, { fill: "none", stroke: outline, "stroke-width": 4, "stroke-linecap": "round" });
-
-      const backTop = { x: cx - bodyW * 0.24, y: topY + bodyH * 0.18 };
-      const frontTop = { x: cx + bodyW * 0.25, y: topY + bodyH * 0.18 };
-      const back = drawLeg(group, backTop, groundY, -1, bodyW, legL, bend, boneStroke, boneWidth, v);
-      const front = drawLeg(group, frontTop, groundY, 1, bodyW, legL, bend, boneStroke, boneWidth, v);
+      drawAnimalLegOutline(group, farBack, v, "#c9af89", "#a78559", 22);
+      drawAnimalLegOutline(group, farFront, v, "#c9af89", "#a78559", 17);
+      drawAnimalLegOutline(group, back, v, bodyColor, outline, 25);
+      drawAnimalLegOutline(group, front, v, bodyColor, outline, 19);
+      drawAnimalProfile(group, cx, bodyCy, bodyW, bodyH, bodyColor, outline);
+      [back, front].forEach(leg => drawLegBones(group, leg, boneStroke, boneWidth));
 
       const forceLen = (compact ? 48 : 68) + Math.min(90, Math.log2(scale + 1) * 30);
       [back, front].forEach(leg => {
@@ -943,36 +960,67 @@
       }
     }
 
-    function drawHiddenLeg(group, topX, topY, groundY, side, bodyW, legL, bend, width, v) {
-      const joint = {
-        x: topX - bodyW * (0.035 + 0.14 * bend),
-        y: topY + legL * (0.45 + 0.06 * (1 - bend))
-      };
-      const foot = {
-        x: topX + side * bodyW * (0.025 + 0.075 * bend),
-        y: groundY
-      };
-      line(group, topX, topY, joint.x, joint.y, { stroke: "#c8b58f", "stroke-width": width * 0.82, "stroke-linecap": "round", opacity: 0.52 });
-      line(group, joint.x, joint.y, foot.x, foot.y, { stroke: "#c8b58f", "stroke-width": width * 0.82, "stroke-linecap": "round", opacity: 0.52 });
-      circle(group, joint.x, joint.y, width * 0.58, { fill: "#efdfb9", stroke: "#9a6d36", "stroke-width": 1.8, opacity: 0.55 });
-      rect(group, foot.x - 14 * v, groundY - 6 * v, 28 * v, 10 * v, { rx: 5 * v, fill: "#c8b58f", opacity: 0.55 });
+    function drawAnimalProfile(group, cx, cy, width, height, fill, outline) {
+      const body = svgEl("g", { transform: `translate(${cx} ${cy}) scale(${width / 190} ${height / 72})` });
+      group.appendChild(body);
+      path(body, [
+        "M -87 -16 C -104 -19 -111 -11 -123 5 C -129 13 -136 11 -140 15",
+        "C -133 17 -127 16 -122 14 C -109 8 -104 -1 -94 -4",
+        "C -96 9 -89 24 -75 30 C -56 38 -37 36 -21 31",
+        "C -6 29 12 34 30 35 C 53 37 70 29 76 14",
+        "C 82 4 83 -10 92 -21 C 98 -28 103 -31 108 -31",
+        "C 118 -25 127 -25 136 -29 C 142 -32 142 -38 136 -43",
+        "C 129 -48 120 -49 116 -53 C 111 -59 104 -61 96 -58",
+        "C 93 -66 85 -70 79 -68 C 79 -63 82 -56 88 -53",
+        "C 78 -47 67 -42 57 -37 C 35 -33 19 -34 1 -34",
+        "C -23 -33 -43 -39 -63 -34 C -76 -31 -83 -25 -87 -16 Z"
+      ].join(" "), { fill, stroke: outline, "stroke-width": 2.7, "stroke-linejoin": "round" });
+      path(body, "M -66 -13 Q -76 2 -64 18 M 47 -19 Q 34 -5 44 17 M 118 -35 Q 129 -32 136 -36 M 83 -64 Q 87 -63 91 -57", {
+        fill: "none", stroke: outline, "stroke-width": 1.8, opacity: 0.72, "stroke-linecap": "round"
+      });
+      ellipse(body, 108, -48, 2.8, 2.4, { fill: "#3d2c22" });
+      ellipse(body, 135, -39, 2.5, 1.8, { fill: "#5d4030" });
     }
 
-    function drawLeg(group, top, groundY, side, bodyW, legL, bend, stroke, width, v) {
-      const joint = {
-        x: top.x - bodyW * (0.035 + 0.15 * bend),
-        y: top.y + legL * (0.44 + 0.07 * (1 - bend))
+    function legGeometry(topX, topY, groundY, side, bodyW, legL, bend) {
+      return {
+        top: { x: topX, y: topY },
+        joint: {
+          x: topX - bodyW * (0.035 + 0.15 * bend),
+          y: topY + legL * (0.44 + 0.07 * (1 - bend))
+        },
+        foot: {
+          x: topX + side * bodyW * (0.03 + 0.08 * bend),
+          y: groundY
+        }
       };
-      const foot = {
-        x: top.x + side * bodyW * (0.03 + 0.08 * bend),
-        y: groundY
-      };
-      line(group, top.x, top.y, joint.x, joint.y, { stroke, "stroke-width": width, "stroke-linecap": "round" });
-      line(group, joint.x, joint.y, foot.x, foot.y, { stroke, "stroke-width": width, "stroke-linecap": "round" });
-      circle(group, top.x, top.y, width * 0.58, { fill: "#fff9e8", stroke: "#6f6254", "stroke-width": 2.2 });
-      circle(group, joint.x, joint.y, width * 0.66, { fill: "#fff9e8", stroke: "#6f6254", "stroke-width": 2.2 });
-      rect(group, foot.x - 17 * v, groundY - 6 * v, 34 * v, 11 * v, { rx: 5 * v, fill: "#6f6254" });
-      return { top, joint, foot };
+    }
+
+    function drawAnimalLegOutline(group, { top, joint, foot }, v, fill, outline, upperWidth) {
+      const upper = upperWidth * v;
+      const knee = 10 * v;
+      const ankle = 7 * v;
+      const hoofY = foot.y - 9 * v;
+      path(group, [
+        `M ${top.x - upper} ${top.y - 15 * v}`,
+        `Q ${(top.x + joint.x) / 2 - upper} ${(top.y + joint.y) / 2} ${joint.x - knee} ${joint.y}`,
+        `Q ${(joint.x + foot.x) / 2 - ankle} ${(joint.y + hoofY) / 2} ${foot.x - ankle} ${hoofY}`,
+        `L ${foot.x - ankle} ${foot.y} L ${foot.x + 14 * v} ${foot.y}`,
+        `Q ${foot.x + 15 * v} ${foot.y - 5 * v} ${foot.x + ankle} ${hoofY}`,
+        `Q ${(joint.x + foot.x) / 2 + ankle} ${(joint.y + hoofY) / 2} ${joint.x + knee} ${joint.y}`,
+        `Q ${(top.x + joint.x) / 2 + upper * 0.55} ${(top.y + joint.y) / 2} ${top.x + upper * 0.64} ${top.y - 15 * v} Z`
+      ].join(" "), { fill, stroke: outline, "stroke-width": 1.7, "stroke-linejoin": "round" });
+      path(group, `M ${foot.x - ankle} ${hoofY} Q ${foot.x + 14 * v} ${hoofY} ${foot.x + 14 * v} ${foot.y} H ${foot.x - ankle} Z`, {
+        fill: "#6f6254"
+      });
+    }
+
+    function drawLegBones(group, { top, joint, foot }, stroke, width) {
+      const bone = { stroke, "stroke-width": width * 0.66, "stroke-linecap": "round" };
+      line(group, top.x, top.y, joint.x, joint.y, bone);
+      line(group, joint.x, joint.y, foot.x, foot.y - width * 0.4, bone);
+      circle(group, top.x, top.y, width * 0.48, { fill: "#fff9e8", stroke: "#6f6254", "stroke-width": 1.6 });
+      circle(group, joint.x, joint.y, width * 0.52, { fill: "#fff9e8", stroke: "#6f6254", "stroke-width": 1.6 });
     }
 
     function drawAngleMarker(group, top, posture, v, compact) {
