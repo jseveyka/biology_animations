@@ -744,10 +744,58 @@
           <marker id="arrow-cc334c" markerWidth="42" markerHeight="30" refX="34" refY="12" orient="auto" markerUnits="userSpaceOnUse">
             <path d="M0,0 L36,12 L0,24 Z" fill="#cc334c"></path>
           </marker>
+          <linearGradient id="muscleBellyFill" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#932936"></stop>
+            <stop offset="31%" stop-color="#bd3e4c"></stop>
+            <stop offset="55%" stop-color="#df6974"></stop>
+            <stop offset="78%" stop-color="#bc3e4e"></stop>
+            <stop offset="100%" stop-color="#902b3a"></stop>
+          </linearGradient>
           <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
             <feDropShadow dx="0" dy="8" stdDeviation="5" flood-color="#2b3038" flood-opacity="0.14"></feDropShadow>
           </filter>
         </defs>
+      `;
+    }
+
+    function renderMuscle(label, origin, insertion, halfWidth, bellyEnd) {
+      const dx = insertion.x - origin.x;
+      const dy = insertion.y - origin.y;
+      const length = Math.hypot(dx, dy);
+      const angle = Math.atan2(-dx, dy) * 180 / Math.PI;
+      const start = length * 0.14;
+      const end = length * bellyEnd;
+      const bellyLength = end - start;
+      const at = fraction => start + bellyLength * fraction;
+      const w = halfWidth;
+      const fibers = [-0.78, -0.47, -0.2, 0.17, 0.48, 0.78].map(offset => `
+        <path d="M ${offset * 6} ${at(0.08)}
+          C ${offset * w * 1.19} ${at(0.29)}, ${offset * w * 0.90} ${at(0.69)}, ${offset * 4} ${at(0.93)}"
+          fill="none" stroke="#ffd4d1" stroke-width="1.35" stroke-opacity="0.61" stroke-linecap="round"></path>
+      `).join("");
+
+      // The local vertical axis joins the fixed origin to the current insertion.
+      return `
+        <g aria-label="${label}">
+          <g transform="translate(${origin.x} ${origin.y}) rotate(${angle})">
+            <path d="M -3 0 Q -7 ${start * 0.75} -10 ${start + 8}
+              L -6 ${end - 7} Q -4 ${end + 12} -3 ${length}
+              Q 0 ${length + 4} 3 ${length}
+              Q 5 ${end + 12} 6 ${end - 7} L 10 ${start + 8}
+              Q 7 ${start * 0.75} 3 0 Z"
+              fill="#f3e3c7" stroke="#a68468" stroke-width="1.6"></path>
+            <path d="M -7 ${start}
+              C ${-w * 0.53} ${at(0.12)}, ${-w * 1.06} ${at(0.22)}, ${-w} ${at(0.43)}
+              C ${-w * 0.96} ${at(0.68)}, ${-w * 0.45} ${at(0.87)}, -6 ${end}
+              Q 0 ${end + 5} 6 ${end}
+              C ${w * 0.5} ${at(0.88)}, ${w * 0.88} ${at(0.62)}, ${w * 0.9} ${at(0.41)}
+              C ${w * 0.89} ${at(0.2)}, ${w * 0.42} ${at(0.11)}, 7 ${start}
+              Q 0 ${start - 4} -7 ${start} Z"
+              fill="url(#muscleBellyFill)" stroke="#852735" stroke-width="2"></path>
+            ${fibers}
+          </g>
+          <circle cx="${insertion.x}" cy="${insertion.y}" r="5.5" fill="#cc334c" stroke="#fff3e1" stroke-width="1.5"></circle>
+        </g>
       `;
     }
 
@@ -763,12 +811,10 @@
       const effortLen = arrowLength(metrics.effortForce, 9000) * progress;
       const loadLabel = fmt.force(metrics.loadForce * progress);
       const effortLabel = fmt.force(metrics.effortForce * progress);
-      const muscleTopY = 112;
-      const muscleLowY = 242;
-      const muscleX = elbow.x + 56;
+      const muscleOrigin = { x: elbow.x + 50, y: 98 };
       const loadCircleX = loadX;
       const loadCircleRadius = 10 + Math.sqrt((metrics.loadKg - 1) / 29) * 20;
-      const effortLabelX = Math.max(insertionX + 56, muscleX + 74);
+      const effortLabelX = Math.max(insertionX + 56, muscleOrigin.x + 74);
       const effortLabelY = Math.max(82, effortBaseY - effortLen - 10);
 
       return `
@@ -776,26 +822,14 @@
         <rect x="0" y="0" width="900" height="540" fill="transparent"></rect>
 
         <g aria-label="Arm bones">
-          <line x1="${elbow.x}" y1="${muscleTopY - 18}" x2="${elbow.x}" y2="${elbow.y}" stroke="#bdb5a5" stroke-width="34" stroke-linecap="round"></line>
-          <line x1="${elbow.x}" y1="${muscleTopY - 18}" x2="${elbow.x}" y2="${elbow.y}" stroke="#efe8d8" stroke-width="26" stroke-linecap="round"></line>
+          <line x1="${elbow.x}" y1="94" x2="${elbow.x}" y2="${elbow.y}" stroke="#bdb5a5" stroke-width="34" stroke-linecap="round"></line>
+          <line x1="${elbow.x}" y1="94" x2="${elbow.x}" y2="${elbow.y}" stroke="#efe8d8" stroke-width="26" stroke-linecap="round"></line>
           <line x1="${elbow.x + 4}" y1="${elbow.y}" x2="${forearmEndX}" y2="${elbow.y}" stroke="#bdb5a5" stroke-width="24" stroke-linecap="round"></line>
           <line x1="${elbow.x + 4}" y1="${elbow.y}" x2="${forearmEndX}" y2="${elbow.y}" stroke="#efe8d8" stroke-width="17" stroke-linecap="round"></line>
           <circle cx="${elbow.x}" cy="${elbow.y}" r="23" fill="#efe8d8" stroke="#bdb5a5" stroke-width="4"></circle>
         </g>
 
-        <g aria-label="Arm muscle belly and tendon">
-          <path d="
-            M ${muscleX - 12} ${muscleTopY}
-            C ${muscleX - 38} 145, ${muscleX - 38} 195, ${muscleX - 9} ${muscleLowY}
-            C ${muscleX - 3} ${muscleLowY + 9}, ${muscleX + 7} ${muscleLowY + 9}, ${muscleX + 12} ${muscleLowY}
-            C ${muscleX + 30} 198, ${muscleX + 24} 145, ${muscleX + 8} ${muscleTopY}
-            C ${muscleX + 3} ${muscleTopY - 8}, ${muscleX - 7} ${muscleTopY - 8}, ${muscleX - 12} ${muscleTopY}
-            Z"
-            fill="#f6a0aa" stroke="#cc334c" stroke-width="3" opacity="0.96"></path>
-          <path d="M ${muscleX + 1} ${muscleLowY + 4} C ${muscleX + 4} 258, ${insertionX + 8} 262, ${insertionX} ${effortBaseY}"
-            fill="none" stroke="#cc334c" stroke-width="7" stroke-linecap="round"></path>
-          <circle cx="${insertionX}" cy="${effortBaseY}" r="7" fill="#cc334c"></circle>
-        </g>
+        ${renderMuscle("Arm muscle belly and tendon", muscleOrigin, { x: insertionX, y: effortBaseY }, 29, 0.81)}
 
         <g aria-label="Fulcrum marker">
           <polygon points="${elbow.x - 26},${elbow.y + 88} ${elbow.x + 26},${elbow.y + 88} ${elbow.x},${elbow.y + 38}"
@@ -839,9 +873,7 @@
       const effortLabel = fmt.force(metrics.effortForce * progress);
       const loadCircleY = 108;
       const loadCircleRadius = 15 + Math.sqrt((metrics.loadKg - 30) / 120) * 23;
-      const calfX = footStartX;
-      const calfTopY = 112;
-      const calfBottomY = 246;
+      const calfOrigin = { x: boneX - 32, y: 103 };
       const effortLabelX = effortX - 30;
       const effortLabelY = Math.max(82, effortBaseY - effortLen - 10);
 
@@ -867,19 +899,7 @@
 
         <circle cx="${boneX}" cy="${loadCircleY}" r="${loadCircleRadius}" fill="#8b5a2b" stroke="#5d3719" stroke-width="3"></circle>
 
-        <g aria-label="Calf muscle and tendon">
-          <path d="
-            M ${calfX - 18} ${calfTopY}
-            C ${calfX - 34} 144, ${calfX - 34} 210, ${calfX - 12} ${calfBottomY}
-            C ${calfX - 5} ${calfBottomY + 10}, ${calfX + 7} ${calfBottomY + 10}, ${calfX + 14} ${calfBottomY}
-            C ${calfX + 30} 208, ${calfX + 26} 144, ${calfX + 12} ${calfTopY}
-            C ${calfX + 5} ${calfTopY - 8}, ${calfX - 10} ${calfTopY - 8}, ${calfX - 18} ${calfTopY}
-            Z"
-            fill="#f6a0aa" stroke="#cc334c" stroke-width="3" opacity="0.96"></path>
-          <path d="M ${calfX} ${(calfTopY + calfBottomY) / 2} L ${footStartX} ${effortBaseY}"
-            fill="none" stroke="#cc334c" stroke-width="7" stroke-linecap="round"></path>
-          <circle cx="${effortX}" cy="${effortBaseY}" r="7" fill="#cc334c"></circle>
-        </g>
+        ${renderMuscle("Calf muscle belly and Achilles tendon", calfOrigin, { x: effortX, y: effortBaseY }, 34, 0.67)}
 
         <g aria-label="Fulcrum marker">
           <polygon points="${ball.x - 28},${ball.y + 74} ${ball.x + 28},${ball.y + 74} ${ball.x},${ball.y + 24}"
