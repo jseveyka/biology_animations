@@ -220,6 +220,23 @@
       box-shadow: 0 8px 24px rgba(31, 41, 51, 0.08);
     }
 
+    .competitor-control {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      font-weight: 700;
+    }
+
+    .competitor-control[hidden] {
+      display: none;
+    }
+
+    .competitor-control input {
+      width: 110px;
+      accent-color: #a44329;
+    }
+
     button,
     .toggle {
       min-height: 44px;
@@ -467,7 +484,7 @@
     <main class="main-grid" aria-label="CYP450 educational animation">
       <section class="stage-wrap" aria-label="Main animation area">
         <div class="stage-top">
-          <div class="step-strip" aria-label="Animation steps">
+          <div id="stepStrip" class="step-strip" aria-label="Animation steps">
             <div class="step-pill active" data-step-pill="1">1. Approach</div>
             <div class="step-pill" data-step-pill="2">2. Bind</div>
             <div class="step-pill" data-step-pill="3">3. O<sub>2</sub> + NADPH</div>
@@ -484,10 +501,10 @@
           <title id="svgTitle">CYP450 enzyme animation diagram</title>
           <desc id="svgDesc">A simplified smooth ER membrane with a CYP450 enzyme, non-polar substrate, oxygen, NADPH, and oxygenated product.</desc>
           <defs>
-            <marker id="arrowHead" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+            <marker id="arrowHead" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="12" refY="6" markerUnits="userSpaceOnUse" orient="auto">
               <path d="M0,0 L12,6 L0,12 Z" fill="#2c5962"></path>
             </marker>
-            <marker id="redArrowHead" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+            <marker id="redArrowHead" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="12" refY="6" markerUnits="userSpaceOnUse" orient="auto">
               <path d="M0,0 L12,6 L0,12 Z" fill="#c04235"></path>
             </marker>
             <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
@@ -542,178 +559,165 @@
               <circle cx="894" cy="397" r="11" fill="#f7c767"></circle>
               <circle cx="950" cy="397" r="11" fill="#f7c767"></circle>
             </g>
-            <text x="32" y="333" class="small-label">smooth ER membrane in a liver cell</text>
           </g>
 
           <g id="enzymeLayer" aria-label="CYP450 enzyme">
-            <path d="M370,190 C390,140 465,126 520,148 C566,112 645,160 638,228 C686,272 658,352 598,358 C575,400 476,405 449,363 C392,363 346,314 361,260 C342,235 347,205 370,190 Z"
-                  fill="#78bd73" stroke="#2f7a53" stroke-width="5"></path>
-            <path d="M420,338 C438,374 560,374 585,336 L588,405 L416,405 Z" fill="#5ca966" stroke="#2f7a53" stroke-width="4"></path>
-            <ellipse id="activeGlow" cx="500" cy="248" rx="77" ry="57" fill="none" stroke="#f3d34a" stroke-width="9" opacity="0"></ellipse>
-            <path id="activePocket" d="M442,220 C468,188 530,188 558,220 C548,259 524,284 496,286 C468,284 448,258 442,220 Z"
-                  fill="#ffffff" stroke="#185d5f" stroke-width="5"></path>
-            <circle cx="500" cy="230" r="20" fill="#b84d3f" stroke="#7c2f2a" stroke-width="4"></circle>
+            <ellipse cx="500" cy="270" rx="60" ry="99" fill="#78bd73" stroke="#2f7a53" stroke-width="3"></ellipse>
+            <ellipse id="activeGlow" cx="500" cy="247" rx="49" ry="36" fill="none" stroke="#f3d34a" stroke-width="5" opacity="0"></ellipse>
+            <ellipse id="activePocket" cx="500" cy="247" rx="45" ry="32" fill="#fff" stroke="#185d5f" stroke-width="3"></ellipse>
+            <circle cx="500" cy="226" r="9" fill="#b84d3f" stroke="#7c2f2a" stroke-width="2"></circle>
             <text x="500" y="130" text-anchor="middle" class="label">CYP450 enzyme</text>
             <g id="activeSiteLabel" opacity="0.65">
-              <path d="M642,174 C602,177 562,199 531,220" class="arrow" marker-end="url(#arrowHead)"></path>
+              <path d="M642,174 C602,177 561,197 532,224" class="arrow" marker-end="url(#arrowHead)"></path>
               <text x="646" y="170" class="small-label">CYP450 active site</text>
             </g>
           </g>
 
-          <g id="substrateArrow">
-            <path d="M132,232 C210,194 300,204 376,233" class="arrow"></path>
-          </g>
+          <g id="reactionLayer">
+            <path id="substrateArrow" class="arrow" opacity="0"></path>
 
-          <g id="nadphArrow" opacity="0">
-            <path d="M812,132 C746,142 684,180 614,222" class="arrow"></path>
-          </g>
+            <path id="nadphArrow" class="arrow" opacity="0"></path>
 
-          <g id="oxygenArrow" opacity="0">
-            <path d="M226,92 C306,104 389,144 458,202" class="arrow"></path>
-          </g>
+            <path id="oxygenArrow" class="arrow" opacity="0"></path>
 
-          <g id="productArrow" opacity="0">
-            <path d="M580,260 C650,245 716,241 790,250" class="arrow"></path>
-          </g>
+            <path id="productArrow" class="arrow" opacity="0"></path>
 
-          <g id="substrateGroup">
-            <g id="substrateShape">
-              <polygon points="-38,-18 0,-40 38,-18 38,22 0,44 -38,22" fill="#f0c44c" stroke="#856a18" stroke-width="4"></polygon>
+            <g id="substrateGroup">
+              <g id="substrateShape">
+                <polygon points="-38,-18 0,-40 38,-18 38,22 0,44 -38,22" fill="#f0c44c" stroke="#856a18" stroke-width="4"></polygon>
+                <circle cx="-18" cy="-4" r="11" fill="#6e7577"></circle>
+                <circle cx="15" cy="9" r="11" fill="#6e7577"></circle>
+                <line x1="-8" y1="3" x2="5" y2="6" stroke="#4f5758" stroke-width="5" stroke-linecap="round"></line>
+              </g>
+              <g id="substrateOH" opacity="0">
+                <g id="oxygenAttachment">
+                  <line x1="35" y1="-12" x2="61" y2="-32" stroke="#d84040" stroke-width="6" stroke-linecap="round"></line>
+                  <circle cx="70" cy="-38" r="15" fill="#f06b59" stroke="#a72d2d" stroke-width="4"></circle>
+                  <text x="48" y="-61" class="tiny-label">-OH</text>
+                </g>
+              </g>
+            </g>
+
+            <g id="substrateLabel" opacity="1">
+              <text x="48" y="170" class="small-label">Non-polar substrate</text>
+              <text x="63" y="198" class="tiny-label">Poorly water soluble</text>
+            </g>
+
+            <g id="oxygenGroup" opacity="0">
+              <circle cx="-18" cy="0" r="20" fill="#73bdf2" stroke="#2582c4" stroke-width="5"></circle>
+              <circle cx="20" cy="0" r="20" fill="#73bdf2" stroke="#2582c4" stroke-width="5"></circle>
+              <line x1="2" y1="0" x2="0" y2="0" stroke="#2582c4" stroke-width="7" stroke-linecap="round"></line>
+              <text x="-23" y="8" class="tiny-label">O</text>
+              <text x="15" y="8" class="tiny-label">O</text>
+              <text x="-36" y="-36" class="small-label">O<tspan baseline-shift="sub" font-size="15">2</tspan></text>
+            </g>
+
+            <g id="nadphGroup" opacity="0">
+              <rect x="-58" y="-24" width="116" height="48" rx="18" fill="#cdb5ef" stroke="#8b5bb4" stroke-width="5"></rect>
+              <text x="0" y="8" text-anchor="middle" class="tiny-label">NADPH</text>
+              <text x="-60" y="-39" class="tiny-label">Electron donor</text>
+            </g>
+
+            <g id="nadpGroup" opacity="0">
+              <rect x="-48" y="-21" width="96" height="42" rx="16" fill="#e8ddf6" stroke="#8b5bb4" stroke-width="4"></rect>
+              <text x="0" y="7" text-anchor="middle" class="tiny-label">NADP<tspan baseline-shift="super" font-size="12">+</tspan></text>
+            </g>
+
+            <g id="electronSparks" opacity="0">
+              <circle class="spark" cx="624" cy="206" r="7" fill="#f3d34a"></circle>
+              <circle class="spark" cx="588" cy="224" r="6" fill="#f3d34a"></circle>
+              <circle class="spark" cx="552" cy="232" r="5" fill="#f3d34a"></circle>
+            </g>
+
+            <g id="oxygenTransfer" opacity="0">
+              <circle cx="0" cy="0" r="14" fill="#f06b59" stroke="#a72d2d" stroke-width="4"></circle>
+              <text x="-5" y="6" class="tiny-label">O</text>
+            </g>
+
+            <g id="waterGroup" opacity="0">
+              <circle cx="0" cy="0" r="15" fill="#73bdf2" stroke="#2582c4" stroke-width="4"></circle>
+              <circle cx="-18" cy="17" r="8" fill="#e9fbff" stroke="#69b9d6" stroke-width="3"></circle>
+              <circle cx="18" cy="17" r="8" fill="#e9fbff" stroke="#69b9d6" stroke-width="3"></circle>
+              <text x="-24" y="-24" class="tiny-label">H<tspan baseline-shift="sub" font-size="12">2</tspan>O</text>
+            </g>
+
+            <g id="reactionCallout" opacity="0">
+              <rect x="252" y="40" width="496" height="54" rx="8" fill="#fff7d6" stroke="#e1bc40" stroke-width="3"></rect>
+              <text x="500" y="75" text-anchor="middle" class="callout-text">CYP450 adds oxygen to the substrate.</text>
+            </g>
+
+            <g id="productGroup" opacity="0">
+              <polygon points="-38,-18 0,-40 38,-18 38,22 0,44 -38,22" fill="#ffd86b" stroke="#856a18" stroke-width="4"></polygon>
               <circle cx="-18" cy="-4" r="11" fill="#6e7577"></circle>
               <circle cx="15" cy="9" r="11" fill="#6e7577"></circle>
               <line x1="-8" y1="3" x2="5" y2="6" stroke="#4f5758" stroke-width="5" stroke-linecap="round"></line>
-            </g>
-            <g id="substrateOH" opacity="0">
               <line x1="35" y1="-12" x2="61" y2="-32" stroke="#d84040" stroke-width="6" stroke-linecap="round"></line>
               <circle cx="70" cy="-38" r="15" fill="#f06b59" stroke="#a72d2d" stroke-width="4"></circle>
-              <text x="48" y="-61" class="tiny-label">-OH</text>
+              <text x="47" y="-60" class="tiny-label">-OH</text>
+              <text x="70" y="-63" class="tiny-label" fill="#a72d2d">&delta;-</text>
+              <text x="-37" y="60" class="tiny-label" fill="#a72d2d">&delta;+</text>
             </g>
-          </g>
 
-          <g id="substrateLabel" opacity="1">
-            <text x="48" y="170" class="small-label">Non-polar substrate</text>
-            <text x="63" y="198" class="tiny-label">Poorly water soluble</text>
-          </g>
-
-          <g id="oxygenGroup" opacity="0">
-            <circle cx="-18" cy="0" r="20" fill="#73bdf2" stroke="#2582c4" stroke-width="5"></circle>
-            <circle cx="20" cy="0" r="20" fill="#73bdf2" stroke="#2582c4" stroke-width="5"></circle>
-            <line x1="2" y1="0" x2="0" y2="0" stroke="#2582c4" stroke-width="7" stroke-linecap="round"></line>
-            <text x="-23" y="8" class="tiny-label">O</text>
-            <text x="15" y="8" class="tiny-label">O</text>
-            <text x="-36" y="-36" class="small-label">O<tspan baseline-shift="sub" font-size="15">2</tspan></text>
-          </g>
-
-          <g id="nadphGroup" opacity="0">
-            <rect x="-58" y="-24" width="116" height="48" rx="18" fill="#cdb5ef" stroke="#8b5bb4" stroke-width="5"></rect>
-            <text x="0" y="8" text-anchor="middle" class="tiny-label">NADPH</text>
-            <text x="-60" y="-39" class="tiny-label">Electron donor</text>
-          </g>
-
-          <g id="nadpGroup" opacity="0">
-            <rect x="-48" y="-21" width="96" height="42" rx="16" fill="#e8ddf6" stroke="#8b5bb4" stroke-width="4"></rect>
-            <text x="0" y="7" text-anchor="middle" class="tiny-label">NADP<tspan baseline-shift="super" font-size="12">+</tspan></text>
-          </g>
-
-          <g id="electronSparks" opacity="0">
-            <circle class="spark" cx="624" cy="206" r="7" fill="#f3d34a"></circle>
-            <circle class="spark" cx="588" cy="224" r="6" fill="#f3d34a"></circle>
-            <circle class="spark" cx="552" cy="232" r="5" fill="#f3d34a"></circle>
-          </g>
-
-          <g id="oxygenTransfer" opacity="0">
-            <circle cx="0" cy="0" r="14" fill="#f06b59" stroke="#a72d2d" stroke-width="4"></circle>
-            <text x="-5" y="6" class="tiny-label">O</text>
-          </g>
-
-          <g id="waterGroup" opacity="0">
-            <circle cx="0" cy="0" r="15" fill="#73bdf2" stroke="#2582c4" stroke-width="4"></circle>
-            <circle cx="-18" cy="17" r="8" fill="#e9fbff" stroke="#69b9d6" stroke-width="3"></circle>
-            <circle cx="18" cy="17" r="8" fill="#e9fbff" stroke="#69b9d6" stroke-width="3"></circle>
-            <text x="-24" y="-24" class="tiny-label">H<tspan baseline-shift="sub" font-size="12">2</tspan>O</text>
-          </g>
-
-          <g id="reactionCallout" opacity="0">
-            <rect x="252" y="40" width="496" height="54" rx="8" fill="#fff7d6" stroke="#e1bc40" stroke-width="3"></rect>
-            <text x="500" y="75" text-anchor="middle" class="callout-text">CYP450 adds oxygen to the substrate.</text>
-          </g>
-
-          <g id="productGroup" opacity="0">
-            <polygon points="-38,-18 0,-40 38,-18 38,22 0,44 -38,22" fill="#ffd86b" stroke="#856a18" stroke-width="4"></polygon>
-            <circle cx="-18" cy="-4" r="11" fill="#6e7577"></circle>
-            <circle cx="15" cy="9" r="11" fill="#6e7577"></circle>
-            <line x1="-8" y1="3" x2="5" y2="6" stroke="#4f5758" stroke-width="5" stroke-linecap="round"></line>
-            <line x1="35" y1="-12" x2="61" y2="-32" stroke="#d84040" stroke-width="6" stroke-linecap="round"></line>
-            <circle cx="70" cy="-38" r="15" fill="#f06b59" stroke="#a72d2d" stroke-width="4"></circle>
-            <text x="47" y="-60" class="tiny-label">-OH</text>
-            <text x="70" y="-63" class="tiny-label" fill="#a72d2d">&delta;-</text>
-            <text x="-37" y="60" class="tiny-label" fill="#a72d2d">&delta;+</text>
-          </g>
-
-          <g id="waterCluster" opacity="0">
-            <g transform="translate(690 183)">
-              <g class="water-float">
-              <circle cx="0" cy="0" r="12" fill="#73bdf2" stroke="#2582c4" stroke-width="3"></circle>
-              <circle cx="-12" cy="12" r="6" fill="#e9fbff" stroke="#69b9d6" stroke-width="2"></circle>
-              <circle cx="13" cy="12" r="6" fill="#e9fbff" stroke="#69b9d6" stroke-width="2"></circle>
+            <g id="waterCluster" opacity="0">
+              <g transform="translate(690 183)">
+                <g class="water-float">
+                <circle cx="0" cy="0" r="12" fill="#73bdf2" stroke="#2582c4" stroke-width="3"></circle>
+                <circle cx="-12" cy="12" r="6" fill="#e9fbff" stroke="#69b9d6" stroke-width="2"></circle>
+                <circle cx="13" cy="12" r="6" fill="#e9fbff" stroke="#69b9d6" stroke-width="2"></circle>
+                </g>
+              </g>
+              <g transform="translate(850 177)">
+                <g class="water-float">
+                <circle cx="0" cy="0" r="12" fill="#73bdf2" stroke="#2582c4" stroke-width="3"></circle>
+                <circle cx="-12" cy="12" r="6" fill="#e9fbff" stroke="#69b9d6" stroke-width="2"></circle>
+                <circle cx="13" cy="12" r="6" fill="#e9fbff" stroke="#69b9d6" stroke-width="2"></circle>
+                </g>
+              </g>
+              <g transform="translate(700 332)">
+                <g class="water-float">
+                <circle cx="0" cy="0" r="12" fill="#73bdf2" stroke="#2582c4" stroke-width="3"></circle>
+                <circle cx="-12" cy="12" r="6" fill="#e9fbff" stroke="#69b9d6" stroke-width="2"></circle>
+                <circle cx="13" cy="12" r="6" fill="#e9fbff" stroke="#69b9d6" stroke-width="2"></circle>
+                </g>
+              </g>
+              <g transform="translate(870 322)">
+                <g class="water-float">
+                <circle cx="0" cy="0" r="12" fill="#73bdf2" stroke="#2582c4" stroke-width="3"></circle>
+                <circle cx="-12" cy="12" r="6" fill="#e9fbff" stroke="#69b9d6" stroke-width="2"></circle>
+                <circle cx="13" cy="12" r="6" fill="#e9fbff" stroke="#69b9d6" stroke-width="2"></circle>
+                </g>
               </g>
             </g>
-            <g transform="translate(850 177)">
-              <g class="water-float">
-              <circle cx="0" cy="0" r="12" fill="#73bdf2" stroke="#2582c4" stroke-width="3"></circle>
-              <circle cx="-12" cy="12" r="6" fill="#e9fbff" stroke="#69b9d6" stroke-width="2"></circle>
-              <circle cx="13" cy="12" r="6" fill="#e9fbff" stroke="#69b9d6" stroke-width="2"></circle>
-              </g>
-            </g>
-            <g transform="translate(700 332)">
-              <g class="water-float">
-              <circle cx="0" cy="0" r="12" fill="#73bdf2" stroke="#2582c4" stroke-width="3"></circle>
-              <circle cx="-12" cy="12" r="6" fill="#e9fbff" stroke="#69b9d6" stroke-width="2"></circle>
-              <circle cx="13" cy="12" r="6" fill="#e9fbff" stroke="#69b9d6" stroke-width="2"></circle>
-              </g>
-            </g>
-            <g transform="translate(870 322)">
-              <g class="water-float">
-              <circle cx="0" cy="0" r="12" fill="#73bdf2" stroke="#2582c4" stroke-width="3"></circle>
-              <circle cx="-12" cy="12" r="6" fill="#e9fbff" stroke="#69b9d6" stroke-width="2"></circle>
-              <circle cx="13" cy="12" r="6" fill="#e9fbff" stroke="#69b9d6" stroke-width="2"></circle>
-              </g>
+
+            <g id="productLabel" opacity="0">
+              <text x="802" y="370" text-anchor="middle" class="small-label">More polar product</text>
+              <text x="802" y="402" text-anchor="middle" class="tiny-label">More water soluble</text>
+              <text x="802" y="430" text-anchor="middle" class="tiny-label">Easier to move toward elimination</text>
             </g>
           </g>
 
-          <g id="productLabel" opacity="0">
-            <text x="802" y="370" text-anchor="middle" class="small-label">More polar product</text>
-            <text x="802" y="402" text-anchor="middle" class="tiny-label">More water soluble</text>
-            <text x="802" y="430" text-anchor="middle" class="tiny-label">Easier to move toward elimination</text>
-          </g>
-
-          <g id="competitionLayer" opacity="0" aria-label="Competition mode">
-            <rect x="20" y="422" width="554" height="70" rx="8" fill="#fff2e9" stroke="#e46f4a" stroke-width="3"></rect>
-            <text x="40" y="451" class="tiny-label">Some drugs or molecules compete for the CYP450 active site,</text>
-            <text x="40" y="476" class="tiny-label">slowing metabolism of other substrates.</text>
-
-            <g transform="translate(502 247)">
-              <g class="pulse">
-              <polygon points="-34,-27 14,-36 44,-2 27,36 -26,35 -48,0" fill="#e46f4a" stroke="#9f3f28" stroke-width="5"></polygon>
-              <text x="0" y="8" text-anchor="middle" class="tiny-label">block</text>
-              </g>
+          <g id="competitionLayer" style="display: none" aria-label="Competition for the active site">
+            <defs>
+              <polygon id="competitorShape" points="-17,-12 3,-16 18,-3 11,16 -11,15 -19,1" fill="#e46f4a" stroke="#9f3f28" stroke-width="3"></polygon>
+            </defs>
+            <text x="48" y="197" class="small-label">Main substrate</text>
+            <path id="competitionSubstrateArrow" class="arrow" opacity="0"></path>
+            <g id="competitionSubstrate">
+              <use href="#substrateShape"></use>
+              <use id="competitionProductOH" href="#oxygenAttachment" opacity="0"></use>
             </g>
-            <g transform="translate(338 270)">
-              <polygon points="-31,-15 0,-34 31,-15 31,19 0,37 -31,19" fill="#f0c44c" stroke="#856a18" stroke-width="4"></polygon>
-              <text x="-62" y="68" class="tiny-label">Main substrate</text>
-              <path d="M55,-2 C82,-2 100,-2 122,-2" class="arrow"></path>
-              <line x1="91" y1="-36" x2="91" y2="36" stroke="#c04235" stroke-width="9" stroke-linecap="round"></line>
-            </g>
-            <path d="M600,288 C565,275 540,263 520,252" fill="none" stroke="#9f3f28" stroke-width="4" marker-end="url(#redArrowHead)"></path>
-            <text x="610" y="290" class="tiny-label">Competing substrate or inhibitor</text>
+            <text x="654" y="195" class="small-label">Competing molecules</text>
+            <path id="competitorArrow" opacity="0" fill="none" stroke="#9f3f28" stroke-width="3" marker-end="url(#redArrowHead)"></path>
+            <g id="competitorMolecules"></g>
 
-            <g transform="translate(724 421)">
-              <text x="0" y="0" class="tiny-label">Reaction rate decreases</text>
-              <rect x="0" y="15" width="204" height="24" rx="12" fill="#f1e8e4" stroke="#c9b7b0" stroke-width="2"></rect>
-              <rect x="0" y="15" width="68" height="24" rx="12" fill="#d65f4a"></rect>
-              <text x="82" y="35" class="tiny-label">slower</text>
+            <g transform="translate(705 446)">
+              <text x="0" y="0" class="tiny-label">Relative rate (model)</text>
+              <rect x="0" y="12" width="204" height="16" rx="8" fill="#f1e8e4" stroke="#c9b7b0" stroke-width="2"></rect>
+              <rect id="competitionRate" x="0" y="12" width="204" height="16" rx="8" fill="#d65f4a"></rect>
+              <text id="competitionRateValue" x="214" y="26" class="tiny-label">100%</text>
             </g>
           </g>
+          <text x="32" y="453" class="small-label">smooth ER of a hepatocyte or enterocyte</text>
         </svg>
       </section>
 
@@ -734,20 +738,20 @@
             <text x="24" y="34" class="small-label">Upregulation: more CYP450 enzyme made</text>
             <rect x="0" y="152" width="560" height="44" fill="#ffe3a2"></rect>
             <g transform="translate(88 130)">
-              <path d="M-36,-34 C-12,-58 34,-50 44,-16 C68,4 46,46 8,42 C-28,50 -62,20 -48,-12 C-56,-24 -48,-34 -36,-34 Z" fill="#78bd73" stroke="#2f7a53" stroke-width="4"></path>
-              <ellipse cx="0" cy="-4" rx="24" ry="17" fill="#ffffff" stroke="#185d5f" stroke-width="3"></ellipse>
+              <ellipse cx="0" cy="0" rx="24" ry="37" fill="#78bd73" stroke="#2f7a53" stroke-width="3"></ellipse>
+              <ellipse cx="0" cy="-5" rx="13" ry="9" fill="#fff" stroke="#185d5f" stroke-width="2"></ellipse>
             </g>
             <g transform="translate(178 130)">
-              <path d="M-36,-34 C-12,-58 34,-50 44,-16 C68,4 46,46 8,42 C-28,50 -62,20 -48,-12 C-56,-24 -48,-34 -36,-34 Z" fill="#78bd73" stroke="#2f7a53" stroke-width="4"></path>
-              <ellipse cx="0" cy="-4" rx="24" ry="17" fill="#ffffff" stroke="#185d5f" stroke-width="3"></ellipse>
+              <ellipse cx="0" cy="0" rx="24" ry="37" fill="#78bd73" stroke="#2f7a53" stroke-width="3"></ellipse>
+              <ellipse cx="0" cy="-5" rx="13" ry="9" fill="#fff" stroke="#185d5f" stroke-width="2"></ellipse>
             </g>
             <g transform="translate(268 130)">
-              <path d="M-36,-34 C-12,-58 34,-50 44,-16 C68,4 46,46 8,42 C-28,50 -62,20 -48,-12 C-56,-24 -48,-34 -36,-34 Z" fill="#78bd73" stroke="#2f7a53" stroke-width="4"></path>
-              <ellipse cx="0" cy="-4" rx="24" ry="17" fill="#ffffff" stroke="#185d5f" stroke-width="3"></ellipse>
+              <ellipse cx="0" cy="0" rx="24" ry="37" fill="#78bd73" stroke="#2f7a53" stroke-width="3"></ellipse>
+              <ellipse cx="0" cy="-5" rx="13" ry="9" fill="#fff" stroke="#185d5f" stroke-width="2"></ellipse>
             </g>
             <g transform="translate(358 130)">
-              <path d="M-36,-34 C-12,-58 34,-50 44,-16 C68,4 46,46 8,42 C-28,50 -62,20 -48,-12 C-56,-24 -48,-34 -36,-34 Z" fill="#78bd73" stroke="#2f7a53" stroke-width="4"></path>
-              <ellipse cx="0" cy="-4" rx="24" ry="17" fill="#ffffff" stroke="#185d5f" stroke-width="3"></ellipse>
+              <ellipse cx="0" cy="0" rx="24" ry="37" fill="#78bd73" stroke="#2f7a53" stroke-width="3"></ellipse>
+              <ellipse cx="0" cy="-5" rx="13" ry="9" fill="#fff" stroke="#185d5f" stroke-width="2"></ellipse>
             </g>
             <g class="spark">
               <circle cx="434" cy="104" r="12" fill="#ffd86b" stroke="#856a18" stroke-width="3"></circle>
@@ -768,13 +772,13 @@
             <text x="24" y="58" class="small-label">less CYP450 activity</text>
             <rect x="0" y="152" width="560" height="44" fill="#ffe3a2"></rect>
             <g transform="translate(135 130)" opacity="0.95">
-              <path d="M-36,-34 C-12,-58 34,-50 44,-16 C68,4 46,46 8,42 C-28,50 -62,20 -48,-12 C-56,-24 -48,-34 -36,-34 Z" fill="#78bd73" stroke="#2f7a53" stroke-width="4"></path>
-              <ellipse cx="0" cy="-4" rx="24" ry="17" fill="#ffffff" stroke="#185d5f" stroke-width="3"></ellipse>
+              <ellipse cx="0" cy="0" rx="24" ry="37" fill="#78bd73" stroke="#2f7a53" stroke-width="3"></ellipse>
+              <ellipse cx="0" cy="-5" rx="13" ry="9" fill="#fff" stroke="#185d5f" stroke-width="2"></ellipse>
             </g>
             <g transform="translate(260 130)" opacity="0.28">
-              <path d="M-36,-34 C-12,-58 34,-50 44,-16 C68,4 46,46 8,42 C-28,50 -62,20 -48,-12 C-56,-24 -48,-34 -36,-34 Z" fill="#78bd73" stroke="#2f7a53" stroke-width="4"></path>
-              <ellipse cx="0" cy="-4" rx="24" ry="17" fill="#ffffff" stroke="#185d5f" stroke-width="3"></ellipse>
-              <line x1="-42" y1="-44" x2="50" y2="42" stroke="#c04235" stroke-width="8" stroke-linecap="round"></line>
+              <ellipse cx="0" cy="0" rx="24" ry="37" fill="#78bd73" stroke="#2f7a53" stroke-width="3"></ellipse>
+              <ellipse cx="0" cy="-5" rx="13" ry="9" fill="#fff" stroke="#185d5f" stroke-width="2"></ellipse>
+              <line x1="-23" y1="-34" x2="23" y2="34" stroke="#c04235" stroke-width="8" stroke-linecap="round"></line>
             </g>
             <g opacity="0.8">
               <circle cx="380" cy="106" r="12" fill="#ffd86b" stroke="#856a18" stroke-width="3"></circle>
@@ -796,6 +800,11 @@
         <input id="competitionToggle" type="checkbox" />
         <span>Show competition</span>
       </label>
+      <div id="competitorControl" class="competitor-control" hidden>
+        <label for="competitorCount">Competing molecules</label>
+        <input id="competitorCount" type="range" min="0" max="6" step="1" value="1">
+        <output id="competitorCountValue" for="competitorCount">1</output>
+      </div>
       <label class="toggle">
         <input id="regulationToggle" type="checkbox" />
         <span>Show enzyme regulation</span>
@@ -838,10 +847,79 @@
       playing: true,
       lastTime: null,
       competition: false,
+      competitionElapsed: 0,
       regulation: false
     };
 
     const duration = 5200;
+
+    const competitorCount = el("competitorCount");
+    const competitors = Array.from({ length: Number(competitorCount.max) }, (_, index) => {
+      const molecule = document.createElementNS("http://www.w3.org/2000/svg", "use");
+      molecule.setAttribute("href", "#competitorShape");
+      el("competitorMolecules").appendChild(molecule);
+      return { molecule, x: 679 + (index % 3) * 84, y: 217 + Math.floor(index / 3) * 66 };
+    });
+
+    const competitorSlot = 480;
+    const substrateSlot = 1120;
+
+    function updateCompetition() {
+      const count = Number(competitorCount.value);
+      const waitingTime = count * competitorSlot;
+      const cycleLength = waitingTime + substrateSlot;
+      const round = Math.floor(state.competitionElapsed / cycleLength);
+      const time = state.competitionElapsed % cycleLength;
+      const slot = Math.floor(time / competitorSlot);
+      const activeIndex = time < waitingTime ? (round + slot) % count : -1;
+      const attempt = (time % competitorSlot) / competitorSlot;
+
+      setOpacity("competitorArrow", 0);
+      competitors.forEach(({ molecule, x, y }, index) => {
+        molecule.style.display = index < count ? "" : "none";
+        if (index >= count) return;
+
+        // Each molecule drifts independently, then approaches and leaves the site on its turn.
+        const phase = state.competitionElapsed / (100 + 7 * index) + index * 1.8;
+        const freeX = x + 18 * Math.sin(phase * 0.7);
+        const freeY = y + 13 * Math.sin(phase);
+        const binding = index === activeIndex
+          ? ease(clamp(Math.min(attempt / 0.44, (1 - attempt) / 0.34), 0, 1))
+          : 0;
+        const moleculeX = lerp(freeX, 500, binding);
+        const moleculeY = lerp(freeY, 247, binding);
+        molecule.setAttribute("transform", `translate(${moleculeX} ${moleculeY})`);
+
+        if (index === activeIndex && attempt < 0.44 && moleculeX - 20 > 546) {
+          updateTravelArrow("competitorArrow", moleculeX - 20, moleculeY, 546, 247);
+        }
+      });
+
+      const progress = clamp((time - waitingTime) / substrateSlot, 0, 1);
+      const approach = ease(clamp(progress / 0.38, 0, 1));
+      const release = ease(clamp((progress - 0.59) / 0.41, 0, 1));
+      const nudge = time < waitingTime ? 13 * Math.sin(Math.PI * attempt) : 0;
+      const substrateX = lerp(305, 500, approach) + nudge + 128 * release;
+      const substrateY = 254 - 7 * approach + 50 * release;
+      setTransform("competitionSubstrate", substrateX, substrateY, 0.67);
+      setOpacity("competitionProductOH", clamp((progress - 0.45) / 0.13, 0, 1));
+      setOpacity("competitionSubstrateArrow", 0);
+      if (time >= waitingTime && substrateX + 28 < 448) {
+        updateTravelArrow("competitionSubstrateArrow", substrateX + 28, substrateY, 448, 249);
+      }
+
+      const rate = substrateSlot / cycleLength;
+      el("competitorCountValue").value = String(count);
+      el("competitionRate").setAttribute("width", 204 * rate);
+      el("competitionRateValue").textContent = `${Math.round(100 * rate)}%`;
+    }
+
+    function updateTravelArrow(id, x, y, endX, endY) {
+      const span = Math.abs(endX - x);
+      const bend = Math.min(22, span * 0.12);
+      el(id).setAttribute("d", `M ${x} ${y} Q ${(x + endX) / 2} ${(y + endY) / 2 - bend} ${endX} ${endY}`);
+      setOpacity(id, (span - 12) / 24);
+    }
 
     function setTransform(id, x, y, scale = 1) {
       el(id).setAttribute("transform", `translate(${x} ${y}) scale(${scale})`);
@@ -856,8 +934,10 @@
     }
 
     function updateText() {
-      el("stepTitle").textContent = steps[state.step].title;
-      el("stepText").textContent = steps[state.step].text;
+      el("stepTitle").textContent = state.competition ? "Competition for the active site" : steps[state.step].title;
+      el("stepText").textContent = state.competition
+        ? "Change the number of competing molecules. The main substrate waits while competitors take turns at the active site. When it binds, CYP450 adds oxygen before the product is released. The rate meter compares this model with the zero-competitor baseline."
+        : steps[state.step].text;
       el("competitionNote").classList.toggle("visible", state.competition);
       el("regulationNote").classList.toggle("visible", state.regulation);
       el("competitionFlag").classList.toggle("visible", state.competition);
@@ -872,15 +952,27 @@
       const raw = state.progress;
 
       updateText();
+      setDisplay("stepStrip", !state.competition);
+      setDisplay("reactionLayer", !state.competition);
+      setDisplay("competitionLayer", state.competition);
+      el("competitorControl").hidden = !state.competition;
+      el("regulationPanel").classList.toggle("visible", state.regulation);
+      el("playPause").textContent = state.playing ? "Pause" : "Play";
+      el("playPause").classList.toggle("primary", state.playing);
+      if (state.competition) {
+        setOpacity("activeGlow", 0);
+        updateCompetition();
+        return;
+      }
 
       setOpacity("activeGlow", state.step === 2 ? 0.9 : state.step === 4 ? 0.5 : 0);
       el("activeGlow").classList.toggle("pulse", state.step === 2 || state.step === 4);
       setOpacity("activeSiteLabel", state.step >= 2 ? 1 : 0.65);
 
-      setOpacity("substrateArrow", state.step <= 2 ? 0.95 : 0.15);
-      setOpacity("oxygenArrow", state.step === 3 ? 0.95 : 0);
-      setOpacity("nadphArrow", state.step === 3 ? 0.95 : 0);
-      setOpacity("productArrow", state.step === 5 ? 0.95 : 0);
+      setOpacity("substrateArrow", 0);
+      setOpacity("oxygenArrow", 0);
+      setOpacity("nadphArrow", 0);
+      setOpacity("productArrow", 0);
 
       let substrateX = 120;
       let substrateY = 252;
@@ -908,6 +1000,11 @@
         substrateOpacity = 0;
       }
 
+      const substrateFront = substrateX + 42 * substrateScale;
+      const substrateTarget = state.step === 1 ? 385 : 449;
+      if (state.step <= 2 && substrateFront < substrateTarget) {
+        updateTravelArrow("substrateArrow", substrateFront, substrateY, substrateTarget, 246);
+      }
       setTransform("substrateGroup", substrateX, substrateY, substrateScale);
       setOpacity("substrateGroup", substrateOpacity);
       setOpacity("substrateOH", ohOpacity);
@@ -925,6 +1022,9 @@
         oxygenX = 510;
         oxygenY = 190;
       }
+      if (state.step === 3 && oxygenX + 42 < 473) {
+        updateTravelArrow("oxygenArrow", oxygenX + 42, oxygenY, 473, 213);
+      }
       setTransform("oxygenGroup", oxygenX, oxygenY);
       setOpacity("oxygenGroup", oxygenOpacity);
 
@@ -939,6 +1039,9 @@
         nadpOpacity = clamp((raw - 0.58) / 0.25, 0, 1);
       } else if (state.step === 4) {
         nadpOpacity = 0.9;
+      }
+      if (state.step === 3 && nadphX - 62 > 555) {
+        updateTravelArrow("nadphArrow", nadphX - 62, nadphY, 555, 231);
       }
       setTransform("nadphGroup", nadphX, nadphY);
       setOpacity("nadphGroup", nadphOpacity);
@@ -964,6 +1067,9 @@
       if (state.step === 5) {
         const productX = lerp(510, 796, p);
         const productY = lerp(250, 258, p);
+        if (productX + 43 < 790) {
+          updateTravelArrow("productArrow", productX + 43, productY + 13, 790, 271);
+        }
         setTransform("productGroup", productX, productY);
         setOpacity("productGroup", 1);
         setOpacity("waterCluster", clamp((raw - 0.35) / 0.28, 0, 1));
@@ -974,14 +1080,14 @@
         setOpacity("productLabel", 0);
       }
 
-      setOpacity("competitionLayer", state.competition ? 1 : 0);
-      el("competitionLayer").style.pointerEvents = state.competition ? "auto" : "none";
-      el("regulationPanel").classList.toggle("visible", state.regulation);
-      el("playPause").textContent = state.playing ? "Pause" : "Play";
-      el("playPause").classList.toggle("primary", state.playing);
     }
 
     function stepForward() {
+      if (state.competition) {
+        state.competitionElapsed += 240;
+        updateScene();
+        return;
+      }
       state.step = state.step === 5 ? 1 : state.step + 1;
       state.progress = 0.62;
       updateScene();
@@ -990,6 +1096,7 @@
     function resetAnimation() {
       state.step = 1;
       state.progress = 0;
+      state.competitionElapsed = 0;
       state.playing = true;
       state.lastTime = null;
       updateScene();
@@ -1002,7 +1109,9 @@
       const delta = time - state.lastTime;
       state.lastTime = time;
 
-      if (state.playing) {
+      if (state.playing && state.competition) {
+        state.competitionElapsed += delta;
+      } else if (state.playing) {
         state.progress += delta / duration;
         if (state.progress >= 1) {
           state.progress = 0;
@@ -1029,6 +1138,11 @@
 
     el("competitionToggle").addEventListener("change", (event) => {
       state.competition = event.target.checked;
+      updateScene();
+    });
+
+    competitorCount.addEventListener("input", () => {
+      state.competitionElapsed = 0;
       updateScene();
     });
 
