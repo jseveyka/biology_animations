@@ -22,8 +22,6 @@
       --ink: #193045;
       --muted: #587083;
       --line: #cbdde9;
-      --capillary-fill: rgba(245, 111, 123, 0.24);
-      --capillary-stroke: #c84d5f;
       --fluid: #77c7eb;
       --hydro: #1689d6;
       --oncotic: #b98645;
@@ -78,7 +76,7 @@
     .app-grid {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      gap: 14px;
+      gap: 8px 14px;
       align-items: start;
     }
 
@@ -224,7 +222,7 @@
 
     .svg-frame {
       width: 100%;
-      padding: 6px 10px 10px;
+      padding: 4px 10px 4px;
     }
 
     svg {
@@ -340,7 +338,6 @@
     .final-nfp-text,
     .final-nfp-subtext,
     .fixed-label,
-    .legend-text,
     .nfp-reveal-text {
       font-family: Arial, Helvetica, sans-serif;
       paint-order: stroke;
@@ -468,7 +465,7 @@
 
         <div class="slider-block">
           <div class="slider-head">
-            <label for="capillaryProteins">Capillary proteins / albumin</label>
+            <label for="capillaryProteins">Capillary proteins / albumin (P<sub>Oc</sub>)</label>
             <span class="slider-value" id="capillaryProteinsValue">25 mmHg</span>
           </div>
           <input id="capillaryProteins" type="range" min="5" max="40" step="1" value="25">
@@ -477,7 +474,7 @@
 
         <div class="slider-block">
           <div class="slider-head">
-            <label for="interstitialProteins">Interstitial proteins</label>
+            <label for="interstitialProteins">Interstitial proteins (P<sub>Oi</sub>)</label>
             <span class="slider-value" id="interstitialProteinsValue">3 mmHg</span>
           </div>
           <input id="interstitialProteins" type="range" min="0" max="20" step="1" value="3">
@@ -486,17 +483,17 @@
 
         <div class="slider-block">
           <div class="slider-head">
-            <label for="capillaryHydrostatic">Capillary hydrostatic pressure at arteriole end (Pc)</label>
+            <label for="capillaryHydrostatic">Capillary hydrostatic pressure at arteriole end (P<sub>Hc</sub>)</label>
             <span class="slider-value" id="capillaryHydrostaticValue">35 mmHg</span>
           </div>
-          <div class="slider-detail" id="pcPairReadout">Arteriole Pc: 35 mmHg; Venule Pc: 15 mmHg</div>
+          <div class="slider-detail" id="pcPairReadout">Arteriole P<sub>Hc</sub>: 35 mmHg; Venule P<sub>Hc</sub>: 15 mmHg</div>
           <input id="capillaryHydrostatic" type="range" min="20" max="70" step="1" value="35">
           <div class="range-row"><span>20 mmHg</span><span>70 mmHg</span></div>
         </div>
 
         <div class="slider-block">
           <div class="slider-head">
-            <label for="interstitialFluid">Fluid in interstitial space</label>
+            <label for="interstitialFluid">Fluid in interstitial space (P<sub>Hi</sub>)</label>
             <span class="slider-value" id="interstitialFluidValue">0 mmHg</span>
           </div>
           <input id="interstitialFluid" type="range" min="0" max="15" step="1" value="0">
@@ -519,7 +516,7 @@
           <span>Red = net pressure</span>
         </div>
         <div class="svg-frame">
-          <svg id="scene" viewBox="0 0 1000 640" role="img" aria-labelledby="svgTitle svgDesc">
+          <svg id="scene" viewBox="0 0 1000 550" role="img" aria-labelledby="svgTitle svgDesc">
             <title id="svgTitle">Pressures across a capillary wall</title>
             <desc id="svgDesc">An interactive SVG diagram showing hydrostatic and oncotic pressures at the arteriole and venule ends of a capillary.</desc>
             <defs>
@@ -535,44 +532,57 @@
               <marker id="arrowRedStart" markerWidth="8" markerHeight="8" refX="1" refY="4" orient="auto" markerUnits="strokeWidth">
                 <path d="M 8 0 L 0 4 L 8 8 z" fill="#df3636"></path>
               </marker>
-              <marker id="legendArrowBlue" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
-                <path d="M 0 0 L 10 5 L 0 10 z" fill="#1689d6"></path>
-              </marker>
-              <marker id="legendArrowRed" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
-                <path d="M 0 0 L 10 5 L 0 10 z" fill="#df3636"></path>
-              </marker>
               <marker id="arrowPurple" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
                 <path d="M 0 0 L 8 4 L 0 8 z" fill="#7c3fd6"></path>
               </marker>
               <marker id="arrowPurpleStart" markerWidth="8" markerHeight="8" refX="1" refY="4" orient="auto" markerUnits="strokeWidth">
                 <path d="M 8 0 L 0 4 L 8 8 z" fill="#7c3fd6"></path>
               </marker>
+              <linearGradient id="vesselLumen" x1="0%" x2="0%" y1="0%" y2="100%">
+                <stop offset="0%" stop-color="#efadb2"></stop>
+                <stop offset="20%" stop-color="#ffe4e5"></stop>
+                <stop offset="55%" stop-color="#fff3f0"></stop>
+                <stop offset="100%" stop-color="#e89ca8"></stop>
+              </linearGradient>
+              <linearGradient id="rimTone" x1="0%" x2="100%">
+                <stop offset="0%" stop-color="#c55368"></stop>
+                <stop offset="55%" stop-color="#ffbfc5"></stop>
+                <stop offset="100%" stop-color="#ac4055"></stop>
+              </linearGradient>
+              <linearGradient id="openEnd" x1="0%" x2="100%">
+                <stop offset="0%" stop-color="#f6c3c8"></stop>
+                <stop offset="100%" stop-color="#934055"></stop>
+              </linearGradient>
               <clipPath id="capillaryClip">
-                <rect x="124" y="230" width="752" height="100" rx="50" ry="50"></rect>
+                <rect x="124" y="230" width="752" height="100"></rect>
               </clipPath>
             </defs>
 
-            <rect x="0" y="0" width="1000" height="560" fill="#f7fbff"></rect>
-            <rect x="0" y="560" width="1000" height="80" fill="#f7fbff"></rect>
-            <rect x="86" y="54" width="828" height="574" rx="8" fill="#ffffff" stroke="#d7e5ee"></rect>
+            <rect x="0" y="0" width="1000" height="550" fill="#f7fbff"></rect>
+            <rect x="86" y="54" width="828" height="486" rx="8" fill="#ffffff" stroke="#d7e5ee"></rect>
             <g id="normalScene" class="reveal-fade">
             <text x="500" y="84" text-anchor="middle" class="fixed-label" font-size="18" font-weight="700" fill="#2d5368">Interstitial space</text>
 
             <g id="outsideFluidParticles"></g>
             <g id="outsideProteinParticles"></g>
 
-            <g clip-path="url(#capillaryClip)">
-              <rect x="124" y="230" width="752" height="100" rx="50" ry="50" fill="#ffe6e8"></rect>
-              <g id="insideFluidParticles"></g>
-              <g id="insideProteinParticles"></g>
+            <g class="vessel-tube">
+              <path d="M110 220 H890 V340 H110 Z" fill="url(#vesselLumen)"></path>
+              <path d="M110 220 H890 M110 340 H890" fill="none" stroke="#b65165" stroke-width="4"></path>
+              <path d="M112 230 H888 M112 330 H888" fill="none" stroke="#d98793" stroke-width="2.5"></path>
+              <path d="M133 238 H867" fill="none" stroke="#fff8f7" stroke-width="4" opacity="0.76" stroke-linecap="round"></path>
+              <path d="M133 323 H867" fill="none" stroke="#bc5267" stroke-width="3.5" opacity="0.2" stroke-linecap="round"></path>
+              <ellipse cx="110" cy="280" rx="20" ry="60" fill="url(#rimTone)" stroke="#b65165" stroke-width="2.6"></ellipse>
+              <ellipse cx="110" cy="280" rx="14" ry="50" fill="url(#openEnd)" stroke="#9e4054" stroke-width="1.5"></ellipse>
+              <g transform="translate(1780) scale(-1 1)">
+                <ellipse cx="890" cy="280" rx="20" ry="60" fill="url(#rimTone)" stroke="#b65165" stroke-width="2.6"></ellipse>
+                <ellipse cx="890" cy="280" rx="14" ry="50" fill="url(#openEnd)" stroke="#9e4054" stroke-width="1.5"></ellipse>
+              </g>
             </g>
 
-            <g class="vessel-tube">
-              <rect x="100" y="210" width="800" height="140" rx="70" ry="70" fill="#f06e7d" opacity="0.16" stroke="#b9374e" stroke-width="7"></rect>
-              <rect x="122" y="230" width="756" height="100" rx="50" ry="50" fill="var(--capillary-fill)" stroke="#e36a79" stroke-width="3" opacity="0.95"></rect>
-              <path d="M 165 226 C 300 208, 680 208, 835 226" fill="none" stroke="#ffffff" stroke-width="5" opacity="0.38" stroke-linecap="round"></path>
-              <path d="M 165 344 C 300 362, 680 362, 835 344" fill="none" stroke="#a72f43" stroke-width="5" opacity="0.22" stroke-linecap="round"></path>
-              <rect x="110" y="220" width="780" height="120" rx="60" ry="60" fill="none" stroke="var(--capillary-stroke)" stroke-width="7"></rect>
+            <g clip-path="url(#capillaryClip)">
+              <g id="insideFluidParticles"></g>
+              <g id="insideProteinParticles"></g>
             </g>
             <line x1="500" y1="184" x2="500" y2="376" stroke="#6d7f8c" stroke-width="3" stroke-dasharray="8 8"></line>
             <text x="300" y="202" text-anchor="middle" class="fixed-label" font-size="20" font-weight="800" fill="#7f2637">Arteriole end</text>
@@ -586,17 +596,6 @@
             <g id="flowParticles"></g>
             <g id="netArrows"></g>
 
-            <g class="legend" transform="translate(704 544)">
-              <rect x="0" y="0" width="198" height="78" rx="8" fill="#ffffff" stroke="#d4e4ed"></rect>
-              <circle cx="18" cy="20" r="6" fill="#77c7eb"></circle>
-              <text x="34" y="25" class="legend-text" font-size="13" fill="#2d5368">fluid particle</text>
-              <circle cx="18" cy="42" r="7" fill="#d6a86a" stroke="#a97331"></circle>
-              <text x="34" y="47" class="legend-text" font-size="13" fill="#2d5368">protein / albumin</text>
-              <line x1="118" y1="20" x2="162" y2="20" stroke="#1689d6" stroke-width="5" marker-end="url(#legendArrowBlue)" stroke-linecap="round"></line>
-              <text x="118" y="47" class="legend-text" font-size="13" fill="#2d5368">pressure arrow</text>
-              <line x1="118" y1="62" x2="162" y2="62" stroke="#df3636" stroke-width="6" marker-end="url(#legendArrowRed)" stroke-linecap="round"></line>
-              <text x="34" y="68" class="legend-text" font-size="13" fill="#2d5368">net flow</text>
-            </g>
             </g>
 
             <g id="finalNfpReadout">
@@ -631,13 +630,13 @@
         <div class="equation-grid">
           <div class="equation-box">
             <div class="equation-title">Arteriole end</div>
-            <div class="equation-line">NFP<sub>arteriole</sub> = (Pc + πi) - (Pi + πc)</div>
+            <div class="equation-line">NFP<sub>arteriole</sub> = (P<sub>Hc</sub> + P<sub>Oi</sub>) - (P<sub>Hi</sub> + P<sub>Oc</sub>)</div>
             <div class="equation-line" id="arterioleSubstitution">NFP<sub>arteriole</sub> = (35 + 3) - (0 + 25)</div>
             <div class="equation-line" id="arterioleResult">NFP<sub>arteriole</sub> = +13 mmHg outward</div>
           </div>
           <div class="equation-box">
             <div class="equation-title">Venule end</div>
-            <div class="equation-line">NFP<sub>venule</sub> = (Pc + πi) - (Pi + πc)</div>
+            <div class="equation-line">NFP<sub>venule</sub> = (P<sub>Hc</sub> + P<sub>Oi</sub>) - (P<sub>Hi</sub> + P<sub>Oc</sub>)</div>
             <div class="equation-line" id="venuleSubstitution">NFP<sub>venule</sub> = (15 + 3) - (0 + 25)</div>
             <div class="equation-line" id="venuleResult">NFP<sub>venule</sub> = -7 mmHg inward</div>
           </div>
@@ -787,19 +786,18 @@
       els.capillaryHydrostatic.value = state.pcArteriole;
       els.interstitialFluid.value = state.pi;
 
-      // Pc normally falls along the capillary. The slider sets arteriole-end Pc
-      // directly in mmHg; venule-end Pc follows with the normal 20 mmHg drop.
+      // The slider sets arteriole-end hydrostatic pressure. Venule-end pressure is 20 mmHg lower.
       state.pcVenule = calculateVenulePc(state.pcArteriole);
 
       // Classic Starling teaching equation:
-      // NFP = outward forces - inward forces = (Pc + piI) - (Pi + piC).
+      // Net filtration pressure equals outward forces minus inward forces.
       state.nfpArteriole = (state.pcArteriole + state.piI) - (state.pi + state.piC);
       state.nfpVenule = (state.pcVenule + state.piI) - (state.pi + state.piC);
 
       els.capillaryProteinsValue.textContent = `${roundValue(state.piC)} mmHg`;
       els.interstitialProteinsValue.textContent = `${roundValue(state.piI)} mmHg`;
       els.capillaryHydrostaticValue.textContent = `${formatPressure(state.pcArteriole)} mmHg`;
-      els.pcPairReadout.textContent = `Arteriole Pc: ${formatPressure(state.pcArteriole)} mmHg; Venule Pc: ${formatPressure(state.pcVenule)} mmHg`;
+      els.pcPairReadout.innerHTML = `Arteriole P<sub>Hc</sub>: ${formatPressure(state.pcArteriole)} mmHg; Venule P<sub>Hc</sub>: ${formatPressure(state.pcVenule)} mmHg`;
       els.interstitialFluidValue.textContent = `${roundValue(state.pi)} mmHg`;
 
       updateParticles(0);
@@ -991,16 +989,16 @@
 
     function updateSideArrows(side, centerX, pcValue, nfpValue) {
       const positions = {
-        pc: { x: centerX - 92, direction: "outTop", value: pcValue, label: `Pc ${formatPressure(pcValue)} mmHg`, color: "#1689d6" },
+        pc: { x: centerX - 92, direction: "outTop", value: pcValue, subscript: "Hc", color: "#1689d6" },
         pi: {
           x: centerX - 30,
           direction: state.pi < 0 ? "outTop" : "inTop",
           value: state.pi,
-          label: `Pi ${formatPressure(state.pi)} mmHg`,
+          subscript: "Hi",
           color: "#1689d6"
         },
-        pic: { x: centerX + 30, direction: "inBottom", value: state.piC, label: `πc ${formatPressure(state.piC)} mmHg`, color: "#b98645" },
-        pii: { x: centerX + 92, direction: "outBottom", value: state.piI, label: `πi ${formatPressure(state.piI)} mmHg`, color: "#b98645" }
+        pic: { x: centerX + 30, direction: "inBottom", value: state.piC, subscript: "Oc", color: "#b98645" },
+        pii: { x: centerX + 92, direction: "outBottom", value: state.piI, subscript: "Oi", color: "#b98645" }
       };
 
       Object.entries(positions).forEach(([type, spec]) => {
@@ -1021,7 +1019,13 @@
 
         label.setAttribute("x", coords.labelX);
         label.setAttribute("y", labelYForPressure(type, coords.labelY));
-        label.textContent = type === "pi" && state.pi < 0 ? `${spec.label} outward` : spec.label;
+        label.textContent = "P";
+        const subscript = svgEl("tspan", { "font-size": "9.5", dy: "3.3" });
+        subscript.textContent = spec.subscript;
+        const reading = svgEl("tspan", { dy: "-3.3" });
+        const direction = type === "pi" && state.pi < 0 ? " outward" : "";
+        reading.textContent = ` ${formatPressure(spec.value)} mmHg${direction}`;
+        label.append(subscript, reading);
       });
 
       const netGroup = document.getElementById(`${side}-net`);
