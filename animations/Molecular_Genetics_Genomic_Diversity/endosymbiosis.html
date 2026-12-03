@@ -89,7 +89,7 @@
         #fbfdff;
     }
 
-    svg {
+    #stageSvg {
       display: block;
       width: 100%;
       height: auto;
@@ -298,6 +298,41 @@
       fill: none;
     }
 
+    .diagram-legend {
+      padding: 12px 18px 14px;
+      border-top: 1px solid var(--line);
+      background: #f2f6fc;
+      color: #27344b;
+    }
+
+    .diagram-legend h2 {
+      margin: 0 0 8px;
+      font-size: 0.9rem;
+    }
+
+    .diagram-legend ul {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+      gap: 8px 14px;
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+
+    .diagram-legend li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .diagram-legend svg {
+      width: 34px;
+      height: 21px;
+      flex: 0 0 34px;
+    }
+
     .legend-text {
       font-size: 12px;
       font-weight: 700;
@@ -355,7 +390,7 @@
         min-height: 330px;
       }
 
-      svg {
+      #stageSvg {
         min-height: 330px;
       }
 
@@ -378,6 +413,7 @@
             <desc id="svgDesc">An interactive diagram showing primary, secondary, and tertiary endosymbiosis.</desc>
           </svg>
         </div>
+        <section id="diagramLegend" class="diagram-legend" aria-label="Diagram legend"></section>
         <p id="caption" class="caption" aria-live="polite"></p>
       </div>
 
@@ -431,7 +467,7 @@
         id: "initial",
         name: "Archaeal host + bacterium",
         duration: 7,
-        caption: "A proto-eukaryotic archaeal host with internal membrane infoldings is shown beside an aerobic bacterium. This educational model represents events over evolutionary time, not in one short-lived individual cell."
+        caption: "A proto-eukaryotic archaeal host with an internal membrane infolding is shown beside an aerobic bacterium. This educational model represents events over evolutionary time, not in one short-lived individual cell."
       },
       {
         id: "mitochondrion-origin",
@@ -443,7 +479,7 @@
         id: "mitochondrial-transfer",
         name: "Mitochondrial gene transfer",
         duration: 8,
-        caption: "Over evolutionary time, many genes from the endosymbiont move to the host nucleus, while their protein products are imported back into the organelle."
+        caption: "Over evolutionary time, many genes from the endosymbiont move to the host nucleus. The host transcribes these genes into mRNA. Cytosolic 80S ribosomes translate the mRNA, and the resulting proteins enter the mitochondrion."
       },
       {
         id: "mitochondrial-division",
@@ -461,7 +497,7 @@
         id: "chloroplast-origin",
         name: "Chloroplast origin",
         duration: 11,
-        caption: "The cyanobacterium evolves into a chloroplast. Like mitochondria, chloroplasts retain bacterial traits, transfer many genes to the nucleus, and divide by binary fission."
+        caption: "The chloroplast retains bacterial traits. Some genes move to the nucleus, and cytosolic 80S ribosomes translate their mRNA. The new proteins enter the chloroplast."
       },
       {
         id: "secondary",
@@ -515,11 +551,9 @@
       { x: 426, y: 352, s: 0.42, a: -18 }
     ];
 
-    const chloroplastBase = [
-      { x: 318, y: 248, s: 0.56, a: -12 },
-      { x: 230, y: 350, s: 0.48, a: 14 },
-      { x: 410, y: 348, s: 0.45, a: -4 }
-    ];
+    const plastidHost = { cx: 358, cy: 303, rx: 255, ry: 176 };
+    const primaryPlastid = { x: 464, y: 365 };
+    const cyanobacteriumScale = 0.54;
 
     function esc(text) {
       return String(text)
@@ -619,11 +653,11 @@
           <marker id="arrowHost" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
             <path d="M 0 0 L 10 5 L 0 10 z" fill="#5567c9"></path>
           </marker>
-          <marker id="arrowGene" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+          <marker id="arrowGene" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
             <path d="M 0 0 L 10 5 L 0 10 z" fill="#7a4ee6"></path>
           </marker>
-          <marker id="arrowProtein" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-            <path d="M 0 0 L 10 5 L 0 10 z" fill="#2e8fcf"></path>
+          <marker id="arrowLocalImport" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto">
+            <path d="M 0 0 L 10 5 L 0 10 Z" fill="#2e8fcf"></path>
           </marker>
           <marker id="arrowLight" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path d="M 0 0 L 10 5 L 0 10 z" fill="#f4c842"></path>
@@ -640,55 +674,110 @@
     }
 
     function sceneBackground() {
-      return `
-        <rect x="0" y="0" width="1000" height="620" fill="#fbfdff"></rect>
-        <path d="M 0 535 H 1000 V 620 H 0 Z" fill="#f2f6fc"></path>
-      `;
+      return '<rect x="0" y="0" width="1000" height="540" fill="#fbfdff"></rect>';
     }
 
-    function legend() {
-      const y1 = 565;
-      const y2 = 596;
+    function drawCircularDNA(cx, cy, rx, ry) {
+      const innerX = rx * 0.74;
+      const innerY = ry * 0.62;
+      const width = ry * 0.14;
+      const connectors = Array.from({ length: 12 }, (_, i) => {
+        const a = i * Math.PI / 6;
+        const x = Math.cos(a);
+        const y = Math.sin(a);
+        return `M ${cx + innerX * x} ${cy + innerY * y} L ${cx + rx * x} ${cy + ry * y}`;
+      }).join(" ");
+      return `<g class="circular-dna" aria-label="Circular double-stranded DNA">
+        ${ellipse(cx, cy, rx, ry, { fill: "#fbf0fd", "fill-opacity": 0.92, stroke: "#3d236a", "stroke-width": width })}
+        ${ellipse(cx, cy, innerX, innerY, { fill: "none", stroke: "#67438e", "stroke-width": width })}
+        <path d="${connectors}" stroke="#67438e" stroke-width="${width * 0.65}" fill="none" />
+      </g>`;
+    }
+
+    function drawMrna(x, y, length, strokeWidth) {
+      return `<path class="mrna" aria-label="mRNA" d="M ${x} ${y}
+        q ${length * 0.125} ${-length * 0.2}, ${length * 0.25} 0
+        t ${length * 0.25} 0 ${length * 0.25} 0 ${length * 0.25} 0"
+        fill="none" stroke="#176c83" stroke-width="${strokeWidth}" stroke-linecap="round" />`;
+    }
+
+    function buildLegend() {
       const items = [
-        { x: 28, y: y1, label: "70S ribosomes", mark: circle(39, y1 - 5, 4, { fill: "#d94f31" }) },
-        { x: 190, y: y1, label: "80S ribosomes", mark: `${circle(200, y1 - 7, 4, { fill: "#5366c9" })}${circle(206, y1 - 2, 3, { fill: "#7b8ee8" })}` },
-        { x: 352, y: y1, label: "circular DNA", mark: `<ellipse cx="364" cy="${y1 - 5}" rx="13" ry="7" fill="none" stroke="#3d236a" stroke-width="2"></ellipse>` },
-        { x: 512, y: y1, label: "electron transport chain", mark: `${rect(520, y1 - 13, 8, 15, { rx: 2, fill: "#e0516f" })}${rect(532, y1 - 14, 8, 16, { rx: 2, fill: "#f0c14b" })}${rect(544, y1 - 13, 8, 15, { rx: 2, fill: "#56a6e3" })}` },
-        { x: 28, y: y2, label: "photosystems", mark: `${circle(40, y2 - 5, 5, { fill: "#f1c43c", stroke: "#23834c", "stroke-width": 2 })}` },
-        { x: 190, y: y2, label: "nuclear DNA", mark: `<path d="M 200 ${y2 - 11} C 210 ${y2 - 18}, 220 ${y2 + 2}, 230 ${y2 - 7} S 252 ${y2 - 1}, 260 ${y2 - 10}" fill="none" stroke="#3d236a" stroke-width="3"></path>` },
-        { x: 352, y: y2, label: "organelle membranes", mark: `${ellipse(366, y2 - 6, 15, 9, { fill: "none", stroke: "#e36b2c", "stroke-width": 2 })}${ellipse(366, y2 - 6, 10, 6, { fill: "none", stroke: "#b64222", "stroke-width": 2 })}` }
+        ["70S ribosomes", circle(17, 10, 4, { fill: "#d94f31" })],
+        ["80S ribosomes", circle(14, 9, 4, { fill: "#5366c9" }) + circle(20, 12, 3, { fill: "#7b8ee8" })],
+        ["Circular double-stranded DNA", drawCircularDNA(17, 10, 13, 7)],
+        ["Electron transport chain", rect(4, 4, 7, 13, { rx: 2, fill: "#e0516f" }) + rect(14, 3, 7, 15, { rx: 2, fill: "#f0c14b" }) + rect(24, 4, 7, 13, { rx: 2, fill: "#56a6e3" })],
+        ["Photosystems", circle(17, 10, 5, { fill: "#f1c43c", stroke: "#23834c", "stroke-width": 2 })],
+        ["mRNA", drawMrna(8, 10, 18, 2.5)],
+        ["Nuclear DNA", '<path d="M 3 11 C 11 0, 23 21, 31 8" fill="none" stroke="#3d236a" stroke-width="2.5" />'],
+        ["Organelle membranes", ellipse(17, 10, 13, 8, { fill: "none", stroke: "#e36b2c", "stroke-width": 2 }) + ellipse(17, 10, 8, 4, { fill: "none", stroke: "#b64222", "stroke-width": 2 })]
       ];
-
-      return `
-        <g aria-label="Legend">
-          <text x="28" y="546" class="legend-text" style="font-size:13px;font-weight:850;">Legend</text>
-          ${items.map((item) => `
-            <g>
-              ${item.mark}
-              <text x="${item.x + 26}" y="${item.y}" class="legend-text">${esc(item.label)}</text>
-            </g>
-          `).join("")}
-        </g>
-      `;
+      document.getElementById("diagramLegend").innerHTML = `<h2>Legend</h2><ul>${items.map(([label, mark]) =>
+        `<li><svg viewBox="0 0 34 21" aria-hidden="true">${mark}</svg><span>${esc(label)}</span></li>`
+      ).join("")}</ul>`;
     }
 
-    function hostPath(cx, cy, rx, ry, stretch = 0) {
-      const s = stretch;
-      const right = cx + rx + s * 72;
-      const upperArm = cy - ry * (0.42 + 0.1 * s);
-      const lowerArm = cy + ry * (0.42 + 0.1 * s);
+    function hostPath(cx, cy, rx, ry, cup) {
+      const right = cx + rx;
+      const rightY = cy - ry * 0.05;
+      const lipX = cup?.lipX ?? right;
+      const upperLip = cup?.upperLip ?? rightY;
+      const lowerLip = cup?.lowerLip ?? rightY;
+      const upperShoulder = cup ? Math.min(cy - ry * 0.42, cup.y - cup.height * 1.95) : cy - ry * 0.42;
+      const lowerShoulder = cup ? Math.max(cy + ry * 0.4, cup.y + cup.height * 1.95) : cy + ry * 0.4;
+      const pocket = cup ? `
+        C ${lipX - cup.turn} ${upperLip - cup.height}, ${cup.left} ${cup.y - cup.height}, ${cup.left} ${cup.y}
+        C ${cup.left} ${cup.y + cup.height}, ${lipX - cup.turn} ${lowerLip + cup.height}, ${lipX} ${lowerLip}
+      ` : "";
       return `
         M ${cx - rx} ${cy}
         C ${cx - rx * 1.02} ${cy - ry * 0.62}, ${cx - rx * 0.54} ${cy - ry * 1.06}, ${cx + rx * 0.05} ${cy - ry * 0.94}
-        C ${cx + rx * 0.62} ${cy - ry * 0.84}, ${right - 24 * s} ${upperArm}, ${right} ${cy - ry * 0.05}
-        C ${right - 20 * s} ${cy + ry * 0.4}, ${cx + rx * 0.66} ${lowerArm}, ${cx + rx * 0.42} ${cy + ry * 0.76}
+        C ${cx + rx * 0.62} ${cy - ry * 0.84}, ${lipX - (cup?.turn ?? 0) * 0.35} ${upperShoulder}, ${lipX} ${upperLip}
+        ${pocket}
+        C ${lipX - (cup?.turn ?? 0) * 0.35} ${lowerShoulder}, ${cx + rx * 0.66} ${cy + ry * 0.42}, ${cx + rx * 0.42} ${cy + ry * 0.76}
         C ${cx - rx * 0.12} ${cy + ry * 1.05}, ${cx - rx * 0.88} ${cy + ry * 0.68}, ${cx - rx} ${cy}
         Z
       `;
     }
 
+    function engulfmentPose(progress, { cx, cy, rx, ry }, start, end, cargoRx, cargoRy) {
+      const right = cx + rx;
+      const neckY = cy - ry * 0.05;
+      const approach = segment(progress, 0, 0.25);
+      const wrapping = segment(progress, 0.25, 0.72);
+      const inward = segment(progress, 0.72, 1);
+      const contactX = right + cargoRx * 0.82;
+      const captureX = right - cargoRx - 10;
+      const x = lerp(lerp(lerp(start[0], contactX, approach), captureX, wrapping), end[0], inward);
+      const y = lerp(lerp(start[1], neckY, approach), end[1], inward);
+      let cup;
+      if (wrapping > 0 && wrapping < 1) {
+        const extension = Math.sin(wrapping * Math.PI);
+        const depth = segment(wrapping, 0, 0.43);
+        const opening = Math.sin(wrapping * Math.PI) * cargoRy * 0.73;
+        const lipX = right + extension * (cargoRx * 0.78 + 15);
+        cup = {
+          y,
+          lipX,
+          upperLip: neckY - opening,
+          lowerLip: neckY + opening,
+          left: lerp(lipX, x - cargoRx - 8, depth),
+          height: (cargoRy + 10) * 1.34 * depth,
+          turn: (cargoRx + 5) * depth
+        };
+      }
+      return { x, y, cup, sealed: progress >= 0.72, cargoRx, cargoRy };
+    }
+
+    function uptakeLabel(pose) {
+      if (pose.cup) {
+        return label("Membrane cup", 655, pose.y - pose.cargoRy - 44,
+          { to: [pose.cup.lipX, pose.cup.upperLip], maxChars: 22, className: "svg-label svg-small" });
+      }
+      return "";
+    }
+
     function drawHostCell(cx, cy, rx, ry, options = {}) {
-      const stretch = options.stretch || 0;
       const opacity = options.opacity ?? 1;
       const ribosomeOpacity = options.ribosomes ?? 1;
       const ribosomeScale = options.ribosomeScale ?? 1;
@@ -700,14 +789,16 @@
       const labelText = options.label || "Proto-eukaryotic archaeal host";
       const id = options.id || "";
       let out = `<g opacity="${opacity}">`;
-      out += `<path d="${hostPath(cx, cy, rx, ry, stretch)}" fill="${options.fill || "#dfe7ff"}" stroke="#5667c9" stroke-width="${options.strokeWidth || 5}" />`;
+      const membrane = hostPath(cx, cy, rx, ry, options.cup);
+      out += `<path class="host-membrane" d="${membrane}" fill="${options.fill || "#dfe7ff"}" stroke="#5667c9" stroke-width="${options.strokeWidth || 5}" stroke-linejoin="round" />`;
+      if (options.cup) {
+        out += `<defs><clipPath id="uptakeHostClip"><path d="${membrane}"/></clipPath></defs><g clip-path="url(#uptakeHostClip)">`;
+      }
 
       if (internal > 0) {
         out += `
           <g opacity="${internal}">
             <path d="M ${cx - 95} ${cy - 50} C ${cx - 34} ${cy - 100}, ${cx + 28} ${cy - 22}, ${cx + 104} ${cy - 72}" fill="none" stroke="#7a89df" stroke-width="8" stroke-linecap="round" opacity="0.65"></path>
-            <path d="M ${cx - 126} ${cy + 34} C ${cx - 54} ${cy - 8}, ${cx + 12} ${cy + 80}, ${cx + 100} ${cy + 30}" fill="none" stroke="#7a89df" stroke-width="7" stroke-linecap="round" opacity="0.58"></path>
-            <path d="M ${cx - 32} ${cy - 6} C ${cx + 20} ${cy - 46}, ${cx + 74} ${cy + 10}, ${cx + 122} ${cy - 22}" fill="none" stroke="#7a89df" stroke-width="6" stroke-linecap="round" opacity="0.5"></path>
           </g>
         `;
       }
@@ -720,23 +811,28 @@
         out += `<path d="M ${cx - 42} ${cy - 18} C ${cx - 6} ${cy - 50}, ${cx + 35} ${cy + 8}, ${cx + 70} ${cy - 21}" fill="none" stroke="#3d236a" stroke-width="4" opacity="0.75"></path>`;
       }
 
+      let ribosomeLabelTarget;
       if (ribosomeOpacity > 0) {
         out += `<g opacity="${ribosomeOpacity}">`;
         hostRibosomes.forEach(([dx, dy], index) => {
           const wiggle = Math.sin((state.progress + index) * 2.4) * 1.5 * ribosomeScale;
-          out += circle(cx + dx * ribosomeScale + wiggle, cy + dy * ribosomeScale, 4.2 * ribosomeScale, { fill: "#5366c9" });
+          const x = cx + dx * ribosomeScale + wiggle;
+          const y = cy + dy * ribosomeScale;
+          out += circle(x, y, 4.2 * ribosomeScale, { fill: "#5366c9" });
+          if (index === 15) ribosomeLabelTarget = [x, y];
           out += circle(cx + (dx + 5) * ribosomeScale + wiggle, cy + (dy + 3) * ribosomeScale, 3.2 * ribosomeScale, { fill: "#7c8ee8" });
         });
         out += `</g>`;
       }
 
-      if (state.labels) {
+      if (options.cup) out += "</g>";
+      if (state.labels && !options.hideLabel) {
         out += label(labelText, cx - 20, cy - ry - 30, { to: [cx - 34, cy - ry + 12], maxChars: 30 });
         if (internal > 0.3 && !options.simpleLabels) {
-          out += label("Internal membrane infoldings", cx - rx + 24, cy + ry + 32, { anchor: "start", to: [cx - 80, cy + 28], maxChars: 26, className: "svg-label svg-small" });
+          out += label("Internal membrane infolding", cx - 110, cy - 95, { anchor: "end", to: [cx - 95, cy - 50], maxChars: 26, className: "svg-label svg-small" });
         }
         if (ribosomeOpacity > 0.2 && !options.simpleLabels) {
-          out += label("80S ribosomes", cx + rx - 28, cy + ry + 34, { anchor: "end", to: [cx + 76, cy + 58], maxChars: 18, className: "svg-label svg-small" });
+          out += label("80S ribosomes", cx + rx - 28, cy + ry + 34, { anchor: "end", to: ribosomeLabelTarget, elbowX: cx + 153, elbowY: cy + 88, maxChars: 18, className: "svg-label svg-small" });
         }
       }
 
@@ -749,7 +845,11 @@
       let out = `<g opacity="${opacity}">`;
       out += ellipse(cx, cy, rx, ry, { fill: "#eee8ff", stroke: "#4c54ba", "stroke-width": 4 });
       out += ellipse(cx, cy, rx - 9, ry - 8, { fill: "none", stroke: "#9a9ee7", "stroke-width": 2.5, "stroke-dasharray": "8 5" });
-      out += `<path d="M ${cx - 40} ${cy - 8} C ${cx - 12} ${cy - 32}, ${cx + 8} ${cy + 17}, ${cx + 40} ${cy - 9} S ${cx + 74} ${cy + 15}, ${cx + 86} ${cy - 3}" fill="none" stroke="#3d236a" stroke-width="4" stroke-linecap="round"></path>`;
+      out += `<path class="nuclear-dna" aria-label="Nuclear DNA"
+        d="M ${cx - rx * 0.70} ${cy - ry * 0.13}
+        C ${cx - rx * 0.46} ${cy - ry * 0.51}, ${cx - rx * 0.19} ${cy + ry * 0.22}, ${cx + rx * 0.04} ${cy}
+        S ${cx + rx * 0.48} ${cy - ry * 0.20}, ${cx + rx * 0.69} ${cy + ry * 0.12}"
+        fill="none" stroke="#3d236a" stroke-width="4" stroke-linecap="round"></path>`;
       if (geneGlow > 0) {
         out += `<g opacity="${geneGlow}" filter="url(#softGlow)">
           ${rect(cx + 12, cy - 22, 12, 5, { rx: 2, fill: "#7a4ee6" })}
@@ -761,15 +861,15 @@
       return out;
     }
 
-    function porins(x, y, w, h) {
+    function porins(scale) {
       let out = "";
       const pts = [
-        [x + 36, y + 5], [x + 76, y + 4], [x + 128, y + 5], [x + 168, y + 7],
-        [x + 48, y + h - 5], [x + 104, y + h - 4], [x + 150, y + h - 5]
+        [36, 5], [76, 4], [128, 5], [168, 7],
+        [48, 87], [104, 88], [150, 87]
       ];
       pts.forEach(([px, py]) => {
-        out += circle(px, py, 5, { fill: "#f9b05e", stroke: "#9a3a1f", "stroke-width": 1.5 });
-        out += circle(px, py, 1.8, { fill: "#fff3de" });
+        out += circle(px * scale, py * scale, 5 * scale, { fill: "#f9b05e", stroke: "#9a3a1f", "stroke-width": 1.5 * scale });
+        out += circle(px * scale, py * scale, 1.8 * scale, { fill: "#fff3de" });
       });
       return out;
     }
@@ -788,13 +888,13 @@
       let out = `<g opacity="${opacity}" transform="translate(${x} ${y}) rotate(${options.rotate || 0} ${w / 2} ${h / 2})">`;
       out += rect(0, 0, w, h, { rx: h / 2, fill: "#ffe1cd", stroke: "#e36b2c", "stroke-width": 5 * scale });
       out += rect(13 * scale, 14 * scale, w - 26 * scale, h - 28 * scale, { rx: (h - 28 * scale) / 2, fill: "none", stroke: "#b64222", "stroke-width": 4 * scale });
-      out += porins(0, 0, w, h);
+      out += porins(scale);
       out += `<g>`;
       [55, 92, 130, 166].forEach((px, i) => {
         out += rect(px * scale, 9 * scale, 10 * scale, 10 * scale, { rx: 3 * scale, fill: ["#e0516f", "#f0c14b", "#56a6e3", "#6abf69"][i] });
       });
       out += `</g>`;
-      out += `<ellipse cx="${110 * scale}" cy="${47 * scale}" rx="${28 * scale}" ry="${14 * scale}" fill="none" stroke="#3d236a" stroke-width="${3 * scale}"></ellipse>`;
+      out += drawCircularDNA(110 * scale, 47 * scale, 28 * scale, 14 * scale);
       out += ribosomeDots([
         [48 * scale, 39 * scale], [69 * scale, 60 * scale], [144 * scale, 39 * scale],
         [181 * scale, 53 * scale], [99 * scale, 67 * scale], [30 * scale, 54 * scale]
@@ -804,11 +904,13 @@
       if (detail && state.labels) {
         const gx = x;
         const gy = y;
-        const rightX = Math.min(972, gx + w + 48);
-        out += label(cellLabel, gx + w / 2, gy - 26 - labelOffset, { to: [gx + w / 2, gy + 8], maxChars: 22 });
-        out += label("Outer membrane", rightX, gy + 10, { anchor: "end", to: [gx + w - 16, gy + 17], maxChars: 20, className: "svg-label svg-small" });
-        out += label("Inner membrane", rightX, gy + 42, { anchor: "end", to: [gx + w - 42, gy + 42], maxChars: 20, className: "svg-label svg-small" });
-        out += label("Porin proteins", rightX, gy + 76, { anchor: "end", to: [gx + w - 52, gy + 7], maxChars: 20, className: "svg-label svg-small" });
+        const rightX = Math.min(891, gx + w + 12);
+        out += label(cellLabel, gx + w / 2, gy - 26 - labelOffset, { to: [gx + w / 2, gy + 1], maxChars: 22 });
+        out += label("Porin proteins", gx + 198 * scale, gy - 18, {
+          anchor: "start", to: [gx + 168 * scale, gy + 7 * scale], maxChars: 20, className: "svg-label svg-small"
+        });
+        out += label("Outer membrane", rightX, gy + 29, { anchor: "start", to: [gx + w - 2 * scale, gy + 33 * scale], maxChars: 20, className: "svg-label svg-small" });
+        out += label("Inner membrane", rightX, gy + 62, { anchor: "start", to: [gx + w - 17 * scale, gy + 63 * scale], maxChars: 20, className: "svg-label svg-small" });
         out += label("Electron transport chain", gx + w / 2, gy + h + 46, { to: [gx + 130 * scale, gy + 14 * scale], maxChars: 28, className: "svg-label svg-small" });
         out += label("Circular chromosome", gx - 34, gy + h + 28, { anchor: "end", to: [gx + 110 * scale, gy + 47 * scale], maxChars: 24, className: "svg-label svg-small" });
         out += label("70S ribosomes", gx - 34, gy + 54, { anchor: "end", to: [gx + 66 * scale, gy + 60 * scale], maxChars: 18, className: "svg-label svg-small" });
@@ -841,7 +943,10 @@
       ].forEach(([px, py], i) => {
         out += rect(px - 3 * scale, py - 4 * scale, 6 * scale, 8 * scale, { rx: 2 * scale, fill: ["#e0516f", "#f0c14b", "#56a6e3", "#6abf69"][i] });
       });
-      out += ellipse(-24 * scale, 14 * scale, 15 * scale, 8 * scale, { fill: "none", stroke: "#3d236a", "stroke-width": 2.3 * scale });
+      out += drawCircularDNA(-24 * scale, 13 * scale, 15 * scale, 8 * scale);
+      out += drawMrna(-24 * scale, -15 * scale, 13 * scale, 1.8 * scale);
+      out += drawMrna(17 * scale, -15 * scale, 13 * scale, 1.8 * scale);
+      if (options.pinch) out += drawCircularDNA(24 * scale, 13 * scale, 15 * scale, 8 * scale);
       out += ribosomeDots([
         [14 * scale, 11 * scale], [33 * scale, -8 * scale], [-42 * scale, -10 * scale]
       ], "#d94f31");
@@ -858,8 +963,10 @@
       return out;
     }
 
-    function drawProteinDots(points, opacity = 1) {
-      return `<g opacity="${opacity}">${points.map(([x, y, c]) => circle(x, y, 5, { fill: c || "#2e8fcf", stroke: "#ffffff", "stroke-width": 1.5 })).join("")}</g>`;
+    function drawProteinChain(x, y, count) {
+      return `<g class="imported-protein" aria-label="Nuclear-encoded protein">${Array.from({ length: count }, (_, i) =>
+        circle(x + (i % 2) * 3, y + i * 3.4, 2.5, { fill: "#2e8fcf", stroke: "#fff", "stroke-width": 0.7 })
+      ).join("")}</g>`;
     }
 
     function drawGeneTransfer(start, end, options = {}) {
@@ -867,16 +974,41 @@
       const marker = options.marker || "arrowGene";
       const opacity = options.opacity ?? 1;
       const dashOffset = (1 - state.progress) * 70;
+      const path = options.path ?? `M ${start[0]} ${start[1]} C ${start[0] + 80} ${start[1] - 80}, ${end[0] - 86} ${end[1] + 54}, ${end[0]} ${end[1]}`;
       let out = `<g opacity="${opacity}" filter="url(#softGlow)">`;
-      out += `<path d="M ${start[0]} ${start[1]} C ${start[0] + 80} ${start[1] - 80}, ${end[0] - 86} ${end[1] + 54}, ${end[0]} ${end[1]}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round" stroke-dasharray="10 10" stroke-dashoffset="${dashOffset}" marker-end="url(#${marker})"></path>`;
+      out += `<path d="${path}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round" stroke-dasharray="10 10" stroke-dashoffset="${dashOffset}" marker-end="url(#${marker})"></path>`;
       out += `</g>`;
       return out;
     }
 
-    function drawProteinImport(start, end, opacity = 1) {
-      let out = `<g opacity="${opacity}">`;
-      out += `<path d="M ${start[0]} ${start[1]} C ${start[0] + 44} ${start[1] + 72}, ${end[0] - 44} ${end[1] - 60}, ${end[0]} ${end[1]}" fill="none" stroke="#2e8fcf" stroke-width="2.6" stroke-linecap="round" marker-end="url(#arrowProtein)"></path>`;
-      out += `</g>`;
+    function drawCytosolicTranslation(progress, { transcriptStart, ribosome, control, target, mrnaLabel }) {
+      const exported = segment(progress, 0, 0.36);
+      const translated = segment(progress, 0.36, 0.625);
+      const imported = segment(progress, 0.625, 1);
+      const [rx, ry] = ribosome;
+      const mrnaX = lerp(transcriptStart[0], rx - 21, exported);
+      const mrnaY = lerp(transcriptStart[1], ry, exported);
+      let out = progress > 0 ? drawMrna(mrnaX, mrnaY, 35, 2.2) : "";
+      out += `<g class="translation-ribosome" aria-label="Cytosolic 80S ribosome">
+        ${ellipse(rx, ry + 6, 9.5, 4.5, { fill: "#7b8ee8", stroke: "#4355ad", "stroke-width": 1 })}
+        ${ellipse(rx, ry - 6, 13, 6, { fill: "#5366c9", stroke: "#374798", "stroke-width": 1.4 })}
+      </g>`;
+
+      if (translated > 0) {
+        const startY = ry + 11;
+        const [controlX, controlY] = control;
+        const [endX, endY] = target;
+        if (imported > 0) {
+          out += `<path class="local-protein-import" d="M ${rx + 7} ${startY + 5} Q ${controlX + 12} ${controlY} ${endX + 6} ${endY}"
+            fill="none" stroke="#2e8fcf" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrowLocalImport)" opacity="0.8" />`;
+        }
+        const x = lerp(lerp(rx, controlX, imported), lerp(controlX, endX, imported), imported);
+        const y = lerp(lerp(startY, controlY, imported), lerp(controlY, endY, imported), imported);
+        out += drawProteinChain(x, y, Math.ceil(5 * translated));
+      }
+      if (exported >= 1) {
+        out += label("mRNA", ...mrnaLabel, { to: [rx - 17, ry], className: "svg-label svg-small" });
+      }
       return out;
     }
 
@@ -887,14 +1019,14 @@
       let out = `<g opacity="${opacity}" transform="translate(${x} ${y}) rotate(${options.rotate || 0} ${w / 2} ${h / 2})">`;
       out += rect(0, 0, w, h, { rx: h / 2, fill: "#d8f4df", stroke: "#2fa85e", "stroke-width": 5 * scale });
       out += rect(14 * scale, 15 * scale, w - 28 * scale, h - 30 * scale, { rx: (h - 30 * scale) / 2, fill: "none", stroke: "#167746", "stroke-width": 4 * scale });
-      [28, 48, 68].forEach((yy, i) => {
+      [28, 48].forEach((yy, i) => {
         const py = yy * scale;
         out += `<path d="M ${34 * scale} ${py} C ${80 * scale} ${py - 18 * scale}, ${132 * scale} ${py + 18 * scale}, ${190 * scale} ${py}" fill="none" stroke="#39a969" stroke-width="${5 * scale}" stroke-linecap="round"></path>`;
         [68, 116, 164].forEach((px) => {
           out += circle(px * scale, py + (i % 2 ? 3 : -3) * scale, 5.2 * scale, { fill: "#f1c43c", stroke: "#167746", "stroke-width": 1.4 * scale });
         });
       });
-      out += ellipse(118 * scale, 55 * scale, 28 * scale, 14 * scale, { fill: "none", stroke: "#3d236a", "stroke-width": 3 * scale });
+      out += drawCircularDNA(118 * scale, 55 * scale, 28 * scale, 14 * scale);
       out += ribosomeDots([
         [46 * scale, 82 * scale], [76 * scale, 35 * scale], [151 * scale, 78 * scale],
         [190 * scale, 44 * scale], [105 * scale, 84 * scale]
@@ -941,13 +1073,13 @@
       }
       out += ellipse(0, 0, w / 2, h / 2, { fill: "#d8f4df", stroke: "#2fa85e", "stroke-width": 4 * scale });
       out += ellipse(0, 0, w / 2 - 8 * scale, h / 2 - 8 * scale, { fill: "none", stroke: "#167746", "stroke-width": 3 * scale });
-      [-16, 0, 16].forEach((yy, i) => {
+      [-16, 0].forEach((yy, i) => {
         out += `<path d="M ${-48 * scale} ${yy * scale} C ${-22 * scale} ${(yy - 10) * scale}, ${22 * scale} ${(yy + 10) * scale}, ${48 * scale} ${yy * scale}" fill="none" stroke="#39a969" stroke-width="${4.5 * scale}" stroke-linecap="round"></path>`;
         [-25, 5, 32].forEach((px) => {
           out += circle(px * scale, (yy + (i % 2 ? 3 : -3)) * scale, 4.2 * scale, { fill: "#f1c43c", stroke: "#167746", "stroke-width": 1.2 * scale });
         });
       });
-      out += ellipse(-35 * scale, 20 * scale, 13 * scale, 7 * scale, { fill: "none", stroke: "#3d236a", "stroke-width": 2.2 * scale });
+      out += drawCircularDNA(-33 * scale, 17 * scale, 14 * scale, 8 * scale);
       out += ribosomeDots([[20 * scale, 20 * scale], [42 * scale, -11 * scale], [-8 * scale, -24 * scale]], "#237c47");
       out += `</g>`;
       if (labelText && state.labels) {
@@ -959,10 +1091,10 @@
       return out;
     }
 
-    function drawEngulfmentVesicle(x, y, rx, ry, opacity, color = "#5667c9") {
+    function drawEngulfmentVesicle(x, y, rx, ry, opacity) {
       if (opacity <= 0) return "";
-      return `<g opacity="${opacity}">
-        ${ellipse(x, y, rx, ry, { fill: "rgba(223,231,255,0.28)", stroke: color, "stroke-width": 3, "stroke-dasharray": "8 6" })}
+      return `<g class="uptake-vesicle" opacity="${opacity}" aria-label="Endocytic vesicle">
+        ${ellipse(x, y, rx, ry, { fill: "#f4f7ff", stroke: "#5667c9", "stroke-width": 3.5 })}
       </g>`;
     }
 
@@ -974,32 +1106,6 @@
       </g>`;
     }
 
-    function drawEukaryoteWithMitochondria(options = {}) {
-      const cx = options.cx ?? 330;
-      const cy = options.cy ?? 300;
-      const rx = options.rx ?? 215;
-      const ry = options.ry ?? 155;
-      const labelText = options.label || "Eukaryotic cell with mitochondria";
-      let out = drawHostCell(cx, cy, rx, ry, {
-        label: labelText,
-        nucleus: 1,
-        ribosomes: 1,
-        internal: 0.45,
-        simpleLabels: options.simpleLabels ?? true,
-        fill: options.fill
-      });
-      const mitoList = options.mitochondria || mitochondriaBase;
-      mitoList.forEach((m, i) => {
-        out += drawMitochondrion(
-          cx + (m.x - 330) + Math.sin(state.progress * 2 + i) * 3,
-          cy + (m.y - 300) + Math.cos(state.progress * 2.2 + i) * 2,
-          m.s,
-          { rotate: m.a, badge: i === 0 && options.badgeMito ? "2 membranes" : "" }
-        );
-      });
-      return out;
-    }
-
     function stageInitial(t) {
       const ribo = segment(t, 0.28, 0.68);
       let out = sceneBackground();
@@ -1009,78 +1115,80 @@
         internal: 1,
         label: "Proto-eukaryotic archaeal host"
       });
-      out += drawBacterium(660, 244, 1, { detail: true, cellLabel: "Aerobic bacterium" });
-      out += label("No completed nucleus yet", 100, 172, { anchor: "start", to: [292, 280], maxChars: 25, className: "svg-label svg-small" });
+      out += drawBacterium(635, 244, 1, { detail: true, cellLabel: "Aerobic bacterium" });
+      out += label("No completed nucleus yet", 194, 474, { anchor: "end", to: [292, 280], elbowX: 206, elbowY: 468, maxChars: 25, className: "svg-label svg-small" });
       return out;
     }
 
     function stageMitoOrigin(t) {
-      const engulf = segment(t, 0.05, 0.43);
-      const nucleus = segment(t, 0.38, 0.72);
-      const vesicleFade = 1 - segment(t, 0.58, 0.9);
-      const bactX = lerp(662, 336, engulf);
-      const bactY = lerp(244, 328, engulf);
-      const bactScale = lerp(0.9, 0.47, segment(t, 0.32, 0.75));
-      const hostStretch = segment(t, 0.08, 0.38) * (1 - segment(t, 0.48, 0.78));
-      const mitoOpacity = segment(t, 0.62, 0.92);
-      const bactOpacity = 1 - segment(t, 0.68, 0.92);
+      const host = { cx: 300, cy: 304, rx: 220, ry: 155 };
+      const scale = 0.55;
+      const pose = engulfmentPose(segment(t, 0.03, 0.61), host, [760, 276], [388, 354], 110 * scale, 46 * scale);
+      const nucleus = segment(t, 0.42, 0.75);
+      const vesicleFade = 1 - segment(t, 0.62, 0.9);
+      const mitoOpacity = segment(t, 0.70, 0.92);
       let out = sceneBackground();
-      out += drawHostCell(300, 304, 220, 155, {
+      out += drawHostCell(host.cx, host.cy, host.rx, host.ry, {
         ribosomes: segment(t, 0.18, 0.5),
         nucleus,
         internal: 1 - nucleus * 0.45,
-        nuclearGenes: 0,
-        stretch: hostStretch,
+        cup: pose.cup,
         label: "Proto-eukaryotic archaeal host"
       });
-
-      if (engulf > 0.05 && engulf < 0.9) {
-        out += `<path d="M ${440 + hostStretch * 26} 230 C ${535} ${217}, ${565} ${274}, ${500} ${315}" fill="none" stroke="#5667c9" stroke-width="13" stroke-linecap="round" opacity="${0.78 * (1 - segment(t, 0.52, 0.8))}"></path>`;
-        out += `<path d="M ${443 + hostStretch * 22} 380 C ${532} ${404}, ${568} ${348}, ${505} ${312}" fill="none" stroke="#5667c9" stroke-width="13" stroke-linecap="round" opacity="${0.78 * (1 - segment(t, 0.52, 0.8))}"></path>`;
-        out += label("Engulfment", 574, 226, { to: [506, 280], maxChars: 18 });
+      if (pose.sealed) out += drawEngulfmentVesicle(pose.x, pose.y, pose.cargoRx + 8, pose.cargoRy + 8, vesicleFade);
+      if (mitoOpacity < 1) {
+        out += drawBacterium(pose.x - pose.cargoRx, pose.y - pose.cargoRy, scale, { detail: false, opacity: 1 - mitoOpacity });
       }
-
-      out += drawEngulfmentVesicle(370, 350, 74, 44, vesicleFade * segment(t, 0.36, 0.52), "#5667c9");
-      if (bactOpacity > 0.05) {
-        out += drawBacterium(bactX, bactY, bactScale, { detail: false, opacity: bactOpacity, cellLabel: "Aerobic bacterium" });
+      if (mitoOpacity > 0) {
+        const labelText = t < 0.83 ? "Proto-mitochondrion" : "Mitochondrion";
+        out += drawMitochondrion(pose.x, pose.y, 0.72, { opacity: mitoOpacity, rotate: -9, label: labelText, badge: "2 membranes" });
       }
-      if (mitoOpacity > 0.05) {
-        const labelText = t < 0.78 ? "Proto-mitochondrion" : "Mitochondrion";
-        out += drawMitochondrion(388, 354, 0.72, { opacity: mitoOpacity, rotate: -9, label: labelText, badge: "2 membranes" });
-      }
+      if (vesicleFade > 0.7) out += uptakeLabel(pose);
 
       if (nucleus > 0.2) {
-        out += label("Nuclear envelope forms", 148, 144, { to: [274, 298], maxChars: 25, className: "svg-label svg-small" });
-        out += label("Nucleus", 198, 210, { to: [278, 300], maxChars: 14, className: "svg-label svg-small" });
-        out += label("Host nuclear DNA", 150, 260, { to: [300, 300], maxChars: 20, className: "svg-label svg-small" });
+        out += label("Nuclear envelope forms", 400, 154, { anchor: "start", to: [315, 252], elbowX: 383, elbowY: 148, maxChars: 25, className: "svg-label svg-small" });
+        out += label("Host nuclear DNA", 155, 319, { anchor: "end", to: [258, 286], elbowX: 174, elbowY: 313, maxChars: 20, className: "svg-label svg-small" });
       }
-      if (state.membraneCounts && segment(t, 0.36, 0.58) > 0.1 && vesicleFade > 0.18) {
-        out += membraneBadge("temporary vesicle + bacterial outer + inner membranes", 598, 405);
+      if (pose.sealed && vesicleFade > 0.35) {
+        out += membraneBadge("Temporary uptake membrane + 2 bacterial membranes", 697, 453);
       }
       return out;
     }
 
     function stageMitoTransfer(t) {
-      const gene = segment(t, 0.1, 0.72);
-      const protein = segment(t, 0.45, 0.95);
+      const gene = segment(t, 0.06, 0.32);
+      const expressionProgress = clamp((t - 0.32) / 0.64, 0, 1);
       let out = sceneBackground();
-      out += drawEukaryoteWithMitochondria({
-        cx: 342,
-        cy: 308,
-        rx: 230,
-        ry: 160,
-        mitochondria: [{ x: 390, y: 352, s: 0.64, a: -10 }],
+      out += drawHostCell(342, 308, 230, 160, {
         label: "Early eukaryotic cell",
-        badgeMito: true
+        nucleus: 1,
+        nucleusOffsetX: -43,
+        nucleusOffsetY: -25,
+        nuclearGenes: gene,
+        internal: 0.22,
+        simpleLabels: true
       });
-      out += drawGeneTransfer([382, 352], [305, 304], { opacity: gene, color: "#7a4ee6" });
-      out += drawProteinImport([300, 230], [386, 346], protein);
-      out += drawProteinDots([
-        [330, 244, "#2e8fcf"], [354, 270, "#2e8fcf"], [370, 303, "#2e8fcf"]
-      ], protein);
-      out += label("Endosymbiotic gene transfer", 604, 172, { to: [420, 280], maxChars: 28 });
-      out += label("Genes move to nucleus", 560, 232, { to: [306, 300], maxChars: 24, className: "svg-label svg-small" });
-      out += label("Nuclear-encoded proteins imported into mitochondrion", 666, 370, { to: [390, 350], maxChars: 34, className: "svg-label svg-small" });
+      out += drawMitochondrion(425, 370, 0.69, { rotate: -10, badge: "2 membranes" });
+
+      out += drawGeneTransfer([400, 356], [345, 313], {
+        path: "M 400 356 Q 381 327 345 313",
+        opacity: gene * (1 - 0.4 * segment(t, 0.32, 0.55))
+      });
+
+      out += drawCytosolicTranslation(expressionProgress, {
+        transcriptStart: [313, 277], ribosome: [472, 296],
+        control: [474, 338], target: [443, 360], mrnaLabel: [423, 257]
+      });
+
+      out += label("Genes move to the nucleus", 617, 202, {
+        anchor: "start", to: [371, 330], elbowX: 416, elbowY: 196, maxChars: 40
+      });
+      out += label("80S ribosome translates mRNA", 617, 282, {
+        anchor: "start", to: [484, 291], elbowX: 595, elbowY: 276, maxChars: 42
+      });
+      out += label("Protein enters the mitochondrion", 617, 359, {
+        anchor: "start", to: [475, 337], elbowX: 595, elbowY: 353, maxChars: 43
+      });
       return out;
     }
 
@@ -1113,73 +1221,99 @@
       return out;
     }
 
-    function stageCyanoEngulfment(t) {
-      const engulf = segment(t, 0.14, 0.72);
-      const cyanoX = lerp(680, 372, engulf);
-      const cyanoY = lerp(254, 350, engulf);
-      const cyanoScale = lerp(0.86, 0.48, segment(t, 0.42, 0.82));
-      let out = sceneBackground();
-      out += drawEukaryoteWithMitochondria({
-        cx: 300,
-        cy: 308,
-        rx: 220,
-        ry: 160,
-        label: "Eukaryote with mitochondria",
-        badgeMito: true
+    function drawPlastidHost(labelText, options = {}) {
+      const { cx, cy, rx, ry } = plastidHost;
+      let out = drawHostCell(cx, cy, rx, ry, {
+        label: labelText,
+        nucleus: 1,
+        nucleusOffsetX: -91,
+        nucleusOffsetY: -15,
+        internal: 0.3,
+        simpleLabels: true,
+        ...options
       });
-      if (engulf > 0.08 && engulf < 0.92) {
-        out += `<path d="M 438 230 C 544 230, 566 286, 500 324" fill="none" stroke="#5667c9" stroke-width="13" stroke-linecap="round" opacity="${0.8 * (1 - segment(t, 0.64, 0.86))}"></path>`;
-        out += `<path d="M 438 390 C 550 408, 568 350, 500 324" fill="none" stroke="#5667c9" stroke-width="13" stroke-linecap="round" opacity="${0.8 * (1 - segment(t, 0.64, 0.86))}"></path>`;
-        out += label("Engulfment", 560, 220, { to: [500, 308], maxChars: 18 });
-      }
-      out += drawEngulfmentVesicle(404, 374, 82, 48, segment(t, 0.56, 0.76), "#5667c9");
-      out += drawCyanobacterium(cyanoX, cyanoY, cyanoScale, { detail: t < 0.42, light: true });
+      out += drawMitochondrion(228, 375, 0.45, { rotate: -13 });
+      out += drawMitochondrion(325, 401, 0.44, { rotate: 12 });
+      out += drawMitochondrion(364, 208, 0.43, { rotate: 18 });
+      return out;
+    }
+
+    function stageCyanoEngulfment(t) {
+      const scale = cyanobacteriumScale;
+      const { x, y } = primaryPlastid;
+      const pose = engulfmentPose(segment(t, 0.06, 0.87), plastidHost, [808, 292], [x, y], 115 * scale, 53 * scale);
+      let out = sceneBackground();
+      out += drawPlastidHost("Eukaryote with mitochondria", { cup: pose.cup });
+      if (pose.sealed) out += drawEngulfmentVesicle(pose.x, pose.y, pose.cargoRx + 8, pose.cargoRy + 8, 1);
+      out += drawCyanobacterium(pose.x - pose.cargoRx, pose.y - pose.cargoRy, scale, { detail: false, light: !pose.sealed });
+      out += uptakeLabel(pose);
       return out;
     }
 
     function stageChloroplastOrigin(t) {
-      const vesicleFade = 1 - segment(t, 0.15, 0.44);
-      const chlor = segment(t, 0.05, 0.38);
-      const gene = segment(t, 0.26, 0.64);
-      const divide = segment(t, 0.62, 0.98);
+      const { x, y } = primaryPlastid;
+      const scale = cyanobacteriumScale;
+      const vesicleFade = 1 - segment(t, 0.10, 0.30);
+      const chloroplast = segment(t, 0.04, 0.24);
+      const gene = segment(t, 0.22, 0.40);
+      const expression = clamp((t - 0.40) / 0.38, 0, 1);
+      const split = segment(t, 0.85, 0.99);
       let out = sceneBackground();
-      out += drawHostCell(330, 306, 232, 162, {
-        label: "Photosynthetic eukaryote",
-        nucleus: 1,
-        ribosomes: 1,
-        internal: 0.35,
-        simpleLabels: true,
-        nuclearGenes: gene
-      });
-      mitochondriaBase.slice(0, 3).forEach((m, i) => {
-        out += drawMitochondrion(m.x, m.y + 14, m.s * 0.9, { rotate: m.a, badge: i === 0 ? "Mitochondrion: 2 membranes" : "" });
-      });
-      out += drawEngulfmentVesicle(384, 248, 88, 54, vesicleFade, "#5667c9");
+      out += drawPlastidHost("Photosynthetic eukaryote", { nuclearGenes: gene });
+      out += drawEngulfmentVesicle(x, y, 115 * scale + 8, 53 * scale + 8, vesicleFade);
 
-      if (divide < 0.08) {
-        if (chlor < 0.86) {
-          out += drawCyanobacterium(320, 214, 0.54, { detail: false, light: false, opacity: 1 - chlor * 0.55 });
+      if (chloroplast < 1) {
+        out += drawCyanobacterium(x - 115 * scale, y - 53 * scale, scale, {
+          detail: false, light: false, opacity: 1 - chloroplast
+        });
+      }
+
+      if (split <= 0.22) {
+        out += drawChloroplast(x, y, 0.78, { opacity: chloroplast, rotate: -10, badge: chloroplast > 0.8 ? "Primary plastid: 2 membranes" : "" });
+        if (split > 0) {
+          out += `<path d="M ${x} ${y - 25} Q ${x - 7} ${y} ${x} ${y + 25}"
+            fill="none" stroke="#167746" stroke-width="2.5" opacity="${segment(split, 0, 0.22)}" />`;
         }
-        out += drawChloroplast(384, 264, 0.78, { opacity: chlor, rotate: -12, label: "Primary chloroplast", badge: "Primary plastid: 2 membranes" });
       } else {
-        const split = divide;
-        if (split < 0.56) {
-          out += drawChloroplast(384, 264, 0.82, { rotate: -12, label: "Chloroplast binary fission", badge: "Primary plastid: 2 membranes" });
-          out += `<path d="M 384 230 C 375 250, 394 276, 384 298" fill="none" stroke="#167746" stroke-width="3" stroke-linecap="round" opacity="${split}"></path>`;
-        } else {
-          chloroplastBase.forEach((c, i) => {
-            const op = i === 0 ? 1 : segment(divide, 0.52 + i * 0.08, 0.86 + i * 0.05);
-            out += drawChloroplast(c.x, c.y, c.s, { rotate: c.a, opacity: op, badge: i === 0 ? "Primary plastid: 2 membranes" : "" });
+        const separation = segment(split, 0.22, 0.90);
+        out += drawChloroplast(lerp(x, 416, separation), lerp(y, 367, separation), 0.55, { rotate: -10, badge: "2 membranes" });
+        out += drawChloroplast(lerp(x, 506, separation), lerp(y, 273, separation), 0.55, { rotate: 11 });
+        const laterDivision = segment(split, 0.65, 1);
+        if (laterDivision > 0) {
+          out += drawChloroplast(lerp(506, 538, laterDivision), lerp(273, 343, laterDivision), 0.44, {
+            rotate: -4, opacity: laterDivision
           });
-          out += label("Chloroplast binary fission", 604, 262, { to: [318, 248], maxChars: 28 });
         }
       }
 
-      out += drawGeneTransfer([384, 264], [300, 304], { opacity: gene, color: "#42a96b", marker: "arrowGene" });
-      out += drawProteinImport([304, 232], [382, 262], segment(t, 0.42, 0.75));
-      out += label("Chloroplast genes move to nucleus", 620, 154, { to: [394, 248], maxChars: 29, className: "svg-label svg-small" });
-      out += label("Nuclear-encoded chloroplast proteins imported back", 666, 382, { to: [384, 264], maxChars: 34, className: "svg-label svg-small" });
-      out += drawLightArrows(chlor);
+      if (t < 0.85) {
+        out += drawGeneTransfer([417, 348], [323, 307], {
+          path: "M 417 348 Q 378 320 323 307",
+          opacity: gene * (1 - 0.55 * expression)
+        });
+        out += drawCytosolicTranslation(expression, {
+          transcriptStart: [294, 270], ribosome: [518, 293],
+          control: [520, 331], target: [481, 354], mrnaLabel: [436, 240]
+        });
+        out += label("Chloroplast genes move to the nucleus", 654, 211, {
+          anchor: "start", to: [371, 322], elbowX: 421, elbowY: 205, maxChars: 39
+        });
+        out += label("80S ribosome translates mRNA", 654, 280, {
+          anchor: "start", to: [531, 290], elbowX: 625, elbowY: 274, maxChars: 37
+        });
+        out += label("Protein enters the chloroplast", 654, 360, {
+          anchor: "start", to: [517, 333], elbowX: 625, elbowY: 354, maxChars: 37
+        });
+        out += label("Primary chloroplast", 654, 413, {
+          anchor: "start", to: [490, 381], elbowX: 625, elbowY: 407, maxChars: 30
+        });
+      } else {
+        out += label("Chloroplast binary fission", 654, 352, {
+          anchor: "start", to: [lerp(x, 506, segment(split, 0.22, 0.90)), lerp(y, 273, segment(split, 0.22, 0.90))],
+          maxChars: 31
+        });
+      }
+      out += drawLightArrows(chloroplast);
       return out;
     }
 
@@ -1189,6 +1323,7 @@
       let out = `<g opacity="${options.opacity ?? 1}">`;
       out += drawHostCell(cx, cy, rx, ry, {
         label: options.label || "Photosynthetic eukaryote",
+        hideLabel: options.hideLabel,
         nucleus: options.nucleusOpacity ?? 1,
         nucleusScale: 0.58,
         nucleusOffsetX: -45 * scale,
@@ -1207,13 +1342,15 @@
     }
 
     function stageSecondary(t) {
-      const approach = segment(t, 0.05, 0.42);
-      const degrade = segment(t, 0.44, 0.78);
-      const plastidReady = segment(t, 0.58, 0.94);
-      const preyX = lerp(730, 452, approach);
-      const preyY = lerp(304, 320, approach);
+      const uptake = segment(t, 0.03, 0.57);
+      const degrade = segment(t, 0.59, 0.86);
+      const plastidReady = segment(t, 0.68, 0.96);
+      const host = { cx: 338, cy: 310, rx: 244, ry: 172 };
+      const preyScale = 0.74;
+      const pose = engulfmentPose(uptake, host, [758, 304], [430, 320], 148 * preyScale, 108 * preyScale);
       let out = sceneBackground();
-      out += drawHostCell(338, 310, 244, 172, {
+      out += drawHostCell(host.cx, host.cy, host.rx, host.ry, {
+        cup: pose.cup,
         label: "Eukaryotic host",
         nucleus: 1,
         ribosomes: 1,
@@ -1230,56 +1367,40 @@
         out += drawMitochondrion(mx, my, ms, { rotate: ma });
       });
 
-      if (approach < 0.86) {
-        out += drawPhotosyntheticEukaryote(preyX, preyY, 0.86, { label: "Photosynthetic eukaryote" });
-      } else {
-        const preyOpacity = 1 - degrade * 0.78;
-        out += drawHostCell(430, 320, 128 * (1 - degrade * 0.34), 92 * (1 - degrade * 0.34), {
-          label: "Engulfed eukaryote mostly degraded",
-          nucleus: 1 - degrade * 0.85,
-          nucleusScale: 0.55 * (1 - degrade * 0.2),
-          nucleusOffsetX: -34,
-          nucleusOffsetY: -14,
-          ribosomes: 0.25 * (1 - degrade),
-          ribosomeScale: 0.48 * (1 - degrade * 0.25),
-          internal: 0,
-          simpleLabels: true,
-          opacity: preyOpacity,
-          fill: "#e9fbef"
-        });
-        out += drawMitochondrion(390, 352, 0.34, { rotate: 8, opacity: 1 - degrade });
+      if (pose.sealed) {
+        out += drawEngulfmentVesicle(pose.x, pose.y, pose.cargoRx + 8, pose.cargoRy + 8, 1 - degrade);
       }
+      if (degrade < 1) out += drawPhotosyntheticEukaryote(pose.x, pose.y, preyScale, { opacity: 1 - degrade, hideLabel: uptake > 0.18, chlorOpacity: 1 - plastidReady });
+      if (degrade < 0.25) out += uptakeLabel(pose);
 
-      if (approach > 0.08 && approach < 0.92) {
-        out += `<path d="M 496 228 C 588 240, 604 290, 520 328" fill="none" stroke="#5667c9" stroke-width="14" stroke-linecap="round" opacity="${0.78 * (1 - segment(t, 0.42, 0.66))}"></path>`;
-        out += `<path d="M 490 405 C 592 390, 604 344, 520 328" fill="none" stroke="#5667c9" stroke-width="14" stroke-linecap="round" opacity="${0.78 * (1 - segment(t, 0.42, 0.66))}"></path>`;
-      }
-
-      if (approach >= 0.86) {
+      if (plastidReady > 0) {
         out += drawChloroplast(452, 314, 0.74, {
           rotate: -12,
-          opacity: Math.max(0.35 * (1 - degrade), plastidReady),
+          opacity: plastidReady,
           extraMembranes: 2,
-          label: "Secondary plastid",
           badge: "Secondary plastid: 3-4 membranes"
+        });
+        out += label("Secondary plastid", 664, 365, {
+          anchor: "start", to: [500, 332], elbowX: 630, elbowY: 359, className: "svg-label svg-small"
         });
       }
 
       if (plastidReady > 0.4) {
-        out += label("Additional membrane added", 664, 318, { to: [506, 302], maxChars: 26, className: "svg-label svg-small" });
+        out += label("Additional membrane added", 664, 318, { anchor: "start", to: [506, 302], elbowX: 630, elbowY: 312, maxChars: 26, className: "svg-label svg-small" });
         out += circle(405, 268, 11, { fill: "#eee8ff", stroke: "#4c54ba", "stroke-width": 2, opacity: 0.9 });
         out += label("nucleomorph present in some lineages", 652, 222, { to: [405, 268], maxChars: 32, className: "svg-label svg-small" });
       }
 
       out += label("Secondary endosymbiosis", 500, 130, { to: [468, 246], maxChars: 25 });
-      out += label("Engulfed eukaryote mostly degraded", 648, 422, { to: [430, 320], maxChars: 32, className: "svg-label svg-small" });
+      if (plastidReady > 0.4) out += label("Engulfed eukaryote mostly degraded", 648, 422, { to: [430, 320], maxChars: 32, className: "svg-label svg-small" });
       return out;
     }
 
-    function drawSecondaryPrey(cx, cy, scale = 1, opacity = 1) {
+    function drawSecondaryPrey(cx, cy, scale = 1, opacity = 1, hideLabel = false) {
       let out = `<g opacity="${opacity}">`;
       out += drawHostCell(cx, cy, 142 * scale, 102 * scale, {
         label: "Eukaryote with secondary plastid",
+        hideLabel,
         nucleus: 1,
         nucleusScale: 0.55,
         nucleusOffsetX: -45 * scale,
@@ -1297,13 +1418,15 @@
     }
 
     function stageTertiary(t) {
-      const approach = segment(t, 0.06, 0.42);
-      const degrade = segment(t, 0.43, 0.8);
-      const plastidReady = segment(t, 0.6, 0.96);
-      const preyX = lerp(742, 454, approach);
-      const preyY = lerp(306, 318, approach);
+      const uptake = segment(t, 0.03, 0.57);
+      const degrade = segment(t, 0.59, 0.86);
+      const plastidReady = segment(t, 0.68, 0.96);
+      const host = { cx: 338, cy: 310, rx: 244, ry: 172 };
+      const preyScale = 0.74;
+      const pose = engulfmentPose(uptake, host, [758, 306], [430, 318], 142 * preyScale, 102 * preyScale);
       let out = sceneBackground();
-      out += drawHostCell(338, 310, 244, 172, {
+      out += drawHostCell(host.cx, host.cy, host.rx, host.ry, {
+        cup: pose.cup,
         label: "New eukaryotic host",
         nucleus: 1,
         ribosomes: 1,
@@ -1320,40 +1443,22 @@
         out += drawMitochondrion(mx, my, ms, { rotate: ma });
       });
 
-      if (approach < 0.86) {
-        out += drawSecondaryPrey(preyX, preyY, 0.86, 1);
-      } else {
-        out += drawHostCell(430, 318, 116 * (1 - degrade * 0.28), 84 * (1 - degrade * 0.28), {
-          label: "Engulfed cell mostly degrades",
-          nucleus: 1 - degrade * 0.8,
-          nucleusScale: 0.45 * (1 - degrade * 0.18),
-          nucleusOffsetX: -52,
-          nucleusOffsetY: -16,
-          ribosomes: 0.25 * (1 - degrade),
-          ribosomeScale: 0.44 * (1 - degrade * 0.2),
-          internal: 0,
-          simpleLabels: true,
-          opacity: 1 - degrade * 0.82,
-          fill: "#eef8ff"
-        });
+      if (pose.sealed) {
+        out += drawEngulfmentVesicle(pose.x, pose.y, pose.cargoRx + 8, pose.cargoRy + 8, 1 - degrade);
       }
+      if (degrade < 1) out += drawSecondaryPrey(pose.x, pose.y, preyScale, 1 - degrade, uptake > 0.18);
+      if (degrade < 0.25) out += uptakeLabel(pose);
 
-      if (approach > 0.1 && approach < 0.92) {
-        out += `<path d="M 494 226 C 586 236, 606 288, 520 326" fill="none" stroke="#5667c9" stroke-width="14" stroke-linecap="round" opacity="${0.78 * (1 - segment(t, 0.42, 0.66))}"></path>`;
-        out += `<path d="M 490 404 C 594 392, 608 342, 520 326" fill="none" stroke="#5667c9" stroke-width="14" stroke-linecap="round" opacity="${0.78 * (1 - segment(t, 0.42, 0.66))}"></path>`;
-      }
-
-      if (approach >= 0.86) {
+      if (plastidReady > 0) {
         out += drawChloroplast(478, 314, 0.75, {
           rotate: 9,
-          opacity: Math.max(0.35 * (1 - degrade), plastidReady),
+          opacity: plastidReady,
           extraMembranes: plastidReady > 0.4 ? 3 : 2,
           label: plastidReady > 0.4 ? "Tertiary plastid" : "Secondary plastid in engulfed cell",
           badge: plastidReady > 0.4 ? "Tertiary plastid: multiple membranes" : "Secondary plastid: 3-4 membranes"
         });
       }
       out += label("Tertiary endosymbiosis", 500, 128, { to: [466, 240], maxChars: 26 });
-      out += label("A eukaryote engulfs another eukaryote that already has a secondary plastid", 692, 250, { to: [510, 308], maxChars: 38, className: "svg-label svg-small" });
       if (plastidReady > 0.4) {
         out += label("Complex surrounding membranes remain", 650, 414, { to: [498, 306], maxChars: 32, className: "svg-label svg-small" });
       }
@@ -1411,7 +1516,9 @@
     function renderStage() {
       const t = smooth(state.progress);
       const stage = STAGES[state.stageIndex];
-      let content = defs();
+      let content = '<title id="svgTitle">Endosymbiosis animation</title>'
+        + '<desc id="svgDesc">An interactive diagram showing primary, secondary, and tertiary endosymbiosis.</desc>'
+        + defs();
       if (state.comparing) {
         content += comparisonScene();
       } else if (stage.id === "initial") {
@@ -1431,7 +1538,8 @@
       } else if (stage.id === "tertiary") {
         content += stageTertiary(t);
       }
-      if (!state.comparing) content += legend();
+      svg.setAttribute("viewBox", state.comparing ? "0 0 1000 620" : "0 0 1000 540");
+      document.getElementById("diagramLegend").hidden = state.comparing;
       svg.innerHTML = content;
       updateCaption();
       updateControls();
@@ -1444,12 +1552,12 @@
       const stage = STAGES[state.stageIndex];
       const p = state.progress;
       if (stage.id === "mitochondrion-origin" && p < 0.45) {
-        return "A proto-eukaryotic host engulfs an aerobic bacterium but does not digest it. The temporary vesicle, bacterial outer membrane, and bacterial inner membrane are shown together.";
+        return "A proto-eukaryotic host engulfs an aerobic bacterium but does not digest it. The host membrane wraps around the bacterium and closes into a temporary vesicle. The bacterium retains both of its own membranes.";
       }
       if (stage.id === "mitochondrion-origin" && p >= 0.45) {
         return "The bacterial endosymbiont becomes a mitochondrion. Many bacterial traits remain, including double membranes, circular DNA, 70S ribosomes, porins, and electron transport proteins.";
       }
-      if (stage.id === "chloroplast-origin" && p > 0.62) {
+      if (stage.id === "chloroplast-origin" && smooth(p) >= 0.85) {
         return "Chloroplasts divide by binary fission, reflecting their cyanobacterial origin.";
       }
       return stage.caption;
@@ -1564,6 +1672,7 @@
       renderStage();
     });
 
+    buildLegend();
     buildTimeline();
     renderStage();
     requestAnimationFrame(tick);
