@@ -547,7 +547,7 @@
           </section>
           <section>
             <h2>How to use this animation</h2>
-            <p>Move one or both sliders to add acid or base. Turn the buffer on, then compare how much the pH changes. Use Reset to return to pure water.</p>
+            <p>Move one or both sliders to add acid or base. Turn the buffer on to compare the pH changes. Cl⁻ and Na⁺ fade from view but remain dissolved as spectator ions. Use Reset to return to pure water.</p>
           </section>
         </div>
       </div>
@@ -637,6 +637,20 @@
     };
 
     const beaker = { x: 155, y: 96, w: 590, h: 392, liquidTop: 160 };
+    const motionRate = 0.34;
+    const splitDuration = 0.62;
+    const spectatorDuration = 0.76;
+    const reagents = {
+      acid: { slider: acidSlider, x: beaker.x + 178, label: "HCl acid", color: "#a43429", highlight: "#e97565" },
+      base: { slider: baseSlider, x: beaker.x + 418, label: "NaOH base", color: "#264b97", highlight: "#73a2ec" }
+    };
+    const ionStyles = {
+      h: { label: "H⁺", color: "#cf2f2f", radius: 16 },
+      oh: { label: "OH⁻", color: "#245fc7", radius: 19 },
+      chloride: { label: "Cl⁻", color: "#27823d", radius: 17 },
+      sodium: { label: "Na⁺", color: "#7252a2", radius: 18 }
+    };
+    const nozzleY = 103;
     const bounds = {
       top: beaker.liquidTop + 22,
       bottom: beaker.y + beaker.h - 34
@@ -646,9 +660,12 @@
     let ions = [];
     let buffers = [];
     let drops = [];
-    let reactions = [];
+    let ripples = [];
+    let splits = [];
+    let activeDose = null;
     let reactionPopups = { acid: 0, base: 0 };
     let lastTime = performance.now();
+    let motionTime = 0;
 
     function rand(min, max) {
       return min + Math.random() * (max - min);
@@ -707,9 +724,8 @@
       return particle;
     }
 
-    function makeParticle(type) {
+    function makeParticle(type, point = randomLiquidPoint(type === "h" ? 19 : 22)) {
       const speed = type === "h" ? 15 : 13;
-      const point = randomLiquidPoint(type === "h" ? 19 : 22);
       return {
         type,
         x: point.x,
@@ -723,14 +739,12 @@
     function createWater() {
       water = [];
       for (let i = 0; i < 30; i += 1) {
-        const label = i < 7;
-        const point = randomLiquidPoint(24, label ? 46 : 24);
+        const point = randomLiquidPoint(24);
         water.push({
           x: point.x,
           y: point.y,
           angle: rand(-0.7, 0.7),
-          phase: rand(0, Math.PI * 2),
-          label
+          phase: rand(0, Math.PI * 2)
         });
       }
     }
@@ -789,29 +803,23 @@
       };
     }
 
-    function adjustIons() {
+    function adjustIons(incoming) {
       const counts = targetIonCounts();
-      const currentH = ions.filter((p) => p.type === "h").length;
-      const currentOH = ions.filter((p) => p.type === "oh").length;
-
-      if (currentH < counts.h) {
-        for (let i = 0; i < counts.h - currentH; i += 1) ions.push(makeParticle("h"));
-      }
-      if (currentOH < counts.oh) {
-        for (let i = 0; i < counts.oh - currentOH; i += 1) ions.push(makeParticle("oh"));
-      }
-
-      if (currentH > counts.h) {
-        let remove = currentH - counts.h;
-        ions = ions.filter((p) => p.type !== "h" || remove-- <= 0);
-      }
-      if (currentOH > counts.oh) {
-        let remove = currentOH - counts.oh;
-        ions = ions.filter((p) => p.type !== "oh" || remove-- <= 0);
+      for (const [type, target] of Object.entries(counts)) {
+        const current = ions.filter((ion) => ion.type === type).length;
+        let excess = current - target;
+        if (excess > 0) {
+          ions = ions.filter((ion) => ion.type !== type || excess-- <= 0);
+        } else if (current < target) {
+          const retainIncoming = incoming?.type === type;
+          const extra = target - current - (retainIncoming ? 1 : 0);
+          for (let i = 0; i < extra; i += 1) ions.push(makeParticle(type));
+          if (retainIncoming) ions.push(makeParticle(type, incoming));
+        }
       }
     }
 
-    function updateBufferForms() {
+    function updateBufferForms(preferred) {
       if (!state.buffered) return;
       const netAcid = state.acid - state.base;
       const neutralHA = Math.ceil(buffers.length / 2);
@@ -820,66 +828,79 @@
       if (netAcid > 0) haCount = clamp(neutralHA + converted, neutralHA, buffers.length);
       if (netAcid < 0) haCount = clamp(neutralHA - converted, 0, neutralHA);
 
-      buffers.forEach((buffer, index) => {
-        buffer.type = index < haCount ? "HA" : "A⁻";
+      const currentHA = buffers.filter((buffer) => buffer.type === "HA").length;
+      const from = haCount > currentHA ? "A⁻" : "HA";
+      const to = from === "HA" ? "A⁻" : "HA";
+      const eligible = buffers.filter((buffer) => buffer.type === from && buffer !== preferred);
+      if (preferred?.type === from) eligible.unshift(preferred);
+      eligible.slice(0, Math.abs(haCount - currentHA)).forEach((buffer) => {
+        buffer.type = to;
       });
     }
 
-    function spawnDrops(kind, amount) {
-      const count = clamp(Math.ceil(amount / 18), 1, 5);
-      const dropperX = kind === "acid" ? beaker.x + 178 : beaker.x + 418;
-      for (let i = 0; i < count; i += 1) {
-        drops.push({
+    function startNextDose() {
+      if (activeDose) return;
+      for (const [kind, reagent] of Object.entries(reagents)) {
+        const target = Number(reagent.slider.value);
+        const amount = target - state[kind];
+        if (amount <= 0) continue;
+        activeDose = { kind, target, reaction: null };
+        const count = clamp(Math.ceil(amount / 18), 1, 5);
+        drops = Array.from({ length: count }, (_, i) => ({
           kind,
-          x: dropperX + rand(-16, 16),
-          y: beaker.y + 20 - i * 18,
-          vy: rand(60, 78),
-          label: kind === "acid" ? "HCl" : "NaOH"
-        });
+          x: reagent.x,
+          y: nozzleY + 10,
+          delay: i * 0.33,
+          target: i === count - 1 ? target : state[kind] + amount * (i + 1) / count,
+          last: i === count - 1,
+          index: i
+        }));
+        updateUI();
+        return;
       }
     }
 
-    function chooseBuffer(type) {
-      const options = buffers.filter((buffer) => buffer.type === type);
-      return options.length ? options[Math.floor(Math.random() * options.length)] : buffers[Math.floor(Math.random() * buffers.length)];
-    }
+    function createBufferedReaction(kind, incoming) {
+      const isAcid = kind === "acid";
+      const type = isAcid ? "A⁻" : "HA";
+      const distance = (buffer) => Math.hypot(buffer.x - incoming.x, buffer.y - incoming.y);
+      const target = buffers
+        .filter((buffer) => buffer.type === type)
+        .sort((a, b) => distance(a) - distance(b))[0];
+      if (!target) return null;
 
-    function spawnBufferedReaction(kind, amount) {
-      if (!state.buffered) return;
       reactionPopups[kind] = 2.8;
-      const activeCount = reactions.filter((reaction) => reaction.kind === kind).length;
-      const maxVisible = kind === "acid" ? 1 : 2;
-      const requested = kind === "acid" ? 1 : clamp(Math.ceil(amount / 35), 1, 2);
-      const count = Math.max(0, Math.min(requested, maxVisible - activeCount));
-      for (let i = 0; i < count; i += 1) {
-        if (kind === "acid") {
-          const target = chooseBuffer("A⁻");
-          reactions.push({
-            kind: "acid",
-            startX: beaker.x + 178 + rand(-28, 28),
-            startY: bounds.top + 18,
-            endX: target.x,
-            endY: target.y,
-            t: 0,
-            duration: rand(1.2, 1.7),
-            label: "H⁺",
-            target
-          });
-        } else {
-          const source = chooseBuffer("HA");
-          reactions.push({
-            kind: "base",
-            startX: source.x,
-            startY: source.y,
-            endX: beaker.x + 418 + rand(-30, 30),
-            endY: rand(bounds.top + 24, bounds.bottom - 24),
-            t: 0,
-            duration: rand(1.2, 1.7),
-            label: "H⁺",
-            target: source
-          });
-        }
-      }
+      return {
+        kind,
+        startX: isAcid ? incoming.x : target.x,
+        startY: isAcid ? incoming.y : target.y,
+        endX: isAcid ? target.x : incoming.x,
+        endY: isAcid ? target.y : incoming.y,
+        t: 0,
+        duration: 1.25,
+        target,
+        incoming
+      };
+    }
+
+    function applyDrop(kind, target, incoming, preferred) {
+      applyAmounts(kind === "acid" ? target : state.acid, kind === "base" ? target : state.base, preferred, incoming);
+    }
+
+    function finishDose(incoming) {
+      const { kind, target, reaction } = activeDose;
+      if (reaction) reaction.target.flash = 0.55;
+      activeDose = null;
+      applyDrop(kind, target, incoming, reaction?.target);
+      startNextDose();
+    }
+
+    function clearDose() {
+      drops = [];
+      ripples = [];
+      splits = [];
+      activeDose = null;
+      reactionPopups = { acid: 0, base: 0 };
     }
 
     function regionText() {
@@ -931,37 +952,53 @@
 
     function updateUI() {
       state.pH = pHFromSliders();
-      acidValue.textContent = state.acid;
-      baseValue.textContent = state.base;
+      acidValue.textContent = acidSlider.value;
+      baseValue.textContent = baseSlider.value;
       phValue.textContent = state.pH.toFixed(1);
       phRegion.textContent = regionText();
       phIndicator.style.top = `${(14 - state.pH) / 14 * 100}%`;
-      explanation.textContent = state.explanationText;
+      if (activeDose?.reaction) {
+        explanation.textContent = activeDose.kind === "acid"
+          ? "Follow the added H⁺ as it moves toward A⁻."
+          : "Follow the H⁺ released by HA as it moves toward the added base.";
+      } else if (activeDose) {
+        explanation.textContent = activeDose.kind === "acid"
+          ? "HCl separates into H⁺ and Cl⁻. Follow the red H⁺ into the solution."
+          : "NaOH separates into Na⁺ and OH⁻. Follow the blue OH⁻ into the solution.";
+      } else {
+        explanation.textContent = state.explanationText;
+      }
       modeBadge.textContent = state.buffered ? "Buffered solution" : "Unbuffered solution";
       bufferButton.textContent = state.buffered ? "Switch to unbuffered solution" : "Switch to buffered solution";
       bufferLegend.classList.toggle("is-visible", state.buffered);
       updateComparisonBars();
     }
 
-    function handleSliderInput() {
-      const nextAcid = Number(acidSlider.value);
-      const nextBase = Number(baseSlider.value);
-      if (nextAcid > state.acid) {
-        spawnDrops("acid", nextAcid - state.acid);
-        spawnBufferedReaction("acid", nextAcid - state.acid);
-      }
-      if (nextBase > state.base) {
-        spawnDrops("base", nextBase - state.base);
-        spawnBufferedReaction("base", nextBase - state.base);
-      }
+    function applyAmounts(acid, base, preferred, incoming) {
       state.lastAcid = state.acid;
       state.lastBase = state.base;
-      state.acid = nextAcid;
-      state.base = nextBase;
+      state.acid = acid;
+      state.base = base;
       state.explanationText = buildExplanation();
-      updateBufferForms();
-      adjustIons();
+      updateBufferForms(preferred);
+      adjustIons(incoming);
       updateUI();
+    }
+
+    function handleSliderInput() {
+      const acid = Number(acidSlider.value);
+      const base = Number(baseSlider.value);
+      const requested = { acid, base };
+      if (activeDose && requested[activeDose.kind] < activeDose.target) clearDose();
+
+      const nextAcid = Math.min(acid, state.acid);
+      const nextBase = Math.min(base, state.base);
+      if (nextAcid !== state.acid || nextBase !== state.base) {
+        applyAmounts(nextAcid, nextBase);
+      } else {
+        updateUI();
+      }
+      startNextDose();
     }
 
     function createTicks() {
@@ -997,64 +1034,186 @@
       ctx.fillText(text, x, y);
     }
 
-    function drawDropper(x, label, accent) {
+    function drawDropper({ x, label, color, highlight }) {
       ctx.save();
-      ctx.fillStyle = "#ffffff";
-      ctx.strokeStyle = "#334155";
-      ctx.lineWidth = 3;
-      drawRoundRect(x - 38, 34, 76, 30, 6);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = accent;
-      drawRoundRect(x - 28, 40, 56, 16, 4);
-      ctx.fill();
-      ctx.fillStyle = "#e2e8f0";
+      ctx.lineWidth = 1.25;
+
+      const glass = ctx.createLinearGradient(x - 13, 0, x + 13, 0);
+      glass.addColorStop(0, "#688296");
+      glass.addColorStop(0.18, "#e3f0f6");
+      glass.addColorStop(0.46, "#ffffff");
+      glass.addColorStop(0.74, "#c4dbe7");
+      glass.addColorStop(1, "#7894a8");
+      ctx.fillStyle = glass;
+      ctx.strokeStyle = "#567385";
       ctx.beginPath();
-      ctx.moveTo(x - 12, 64);
-      ctx.lineTo(x + 12, 64);
-      ctx.lineTo(x + 4, 92);
-      ctx.lineTo(x - 4, 92);
+      ctx.moveTo(x - 12, 52);
+      ctx.lineTo(x + 12, 52);
+      ctx.lineTo(x + 9, 78);
+      ctx.quadraticCurveTo(x + 7, 89, x + 2.5, nozzleY);
+      ctx.quadraticCurveTo(x, nozzleY + 2, x - 2.5, nozzleY);
+      ctx.quadraticCurveTo(x - 7, 89, x - 9, 78);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      drawText(label, x, 19, 20, "#111827");
+
+      ctx.fillStyle = highlight;
+      ctx.globalAlpha = 0.64;
+      ctx.beginPath();
+      ctx.moveTo(x - 6, 69);
+      ctx.quadraticCurveTo(x, 72, x + 6, 69);
+      ctx.quadraticCurveTo(x + 5, 88, x, nozzleY - 4);
+      ctx.quadraticCurveTo(x - 5, 88, x - 6, 69);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      const bulb = ctx.createLinearGradient(x - 25, 31, x + 24, 57);
+      bulb.addColorStop(0, highlight);
+      bulb.addColorStop(0.46, color);
+      bulb.addColorStop(1, "#233344");
+      ctx.fillStyle = bulb;
+      ctx.strokeStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x - 22, 56);
+      ctx.bezierCurveTo(x - 24, 40, x - 16, 30, x, 30);
+      ctx.bezierCurveTo(x + 16, 30, x + 24, 40, x + 22, 56);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      const collar = ctx.createLinearGradient(x - 23, 0, x + 23, 0);
+      collar.addColorStop(0, "#283847");
+      collar.addColorStop(0.34, "#687b89");
+      collar.addColorStop(1, "#25313d");
+      ctx.fillStyle = collar;
+      drawRoundRect(x - 23, 51, 46, 14, 3);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+      ctx.beginPath();
+      for (let offset = -16; offset <= 16; offset += 4) {
+        ctx.moveTo(x + offset, 54);
+        ctx.lineTo(x + offset, 62);
+      }
+      ctx.stroke();
+
+      drawText(label, x, 16, 17, "#263747");
       ctx.restore();
     }
 
     function drawBeaker() {
-      const liquid = solutionColor();
+      const { x, y, w, h, liquidTop } = beaker;
+      const center = x + w / 2;
+      const rimY = y + 28;
+      const rimRadius = w / 2 - 20;
+      const footY = y + h - 26;
+      const liquidRadius = w / 2 - 26;
       ctx.save();
+
+      const shadow = ctx.createRadialGradient(center, footY + 19, 20, center, footY + 19, 250);
+      shadow.addColorStop(0, "rgba(37, 71, 100, 0.30)");
+      shadow.addColorStop(1, "rgba(37, 71, 100, 0)");
+      ctx.save();
+      ctx.translate(0, footY + 19);
+      ctx.scale(1, 0.13);
+      ctx.translate(0, -footY - 19);
+      ctx.fillStyle = shadow;
+      ctx.fillRect(center - 260, footY - 245, 520, 520);
+      ctx.restore();
+
+      const body = new Path2D();
+      body.moveTo(center - rimRadius, rimY);
+      body.ellipse(center, rimY, rimRadius, 26, 0, Math.PI, 2 * Math.PI);
+      body.lineTo(x + w - 56, footY);
+      body.bezierCurveTo(x + w - 58, footY + 25, x + 58, footY + 25, x + 56, footY);
+      body.closePath();
+
+      const glass = ctx.createLinearGradient(x, 0, x + w, 0);
+      glass.addColorStop(0, "rgba(121, 169, 196, 0.38)");
+      glass.addColorStop(0.12, "rgba(224, 245, 254, 0.61)");
+      glass.addColorStop(0.48, "rgba(241, 250, 254, 0.18)");
+      glass.addColorStop(0.88, "rgba(213, 235, 247, 0.50)");
+      glass.addColorStop(1, "rgba(105, 152, 181, 0.38)");
+      ctx.fillStyle = glass;
+      ctx.fill(body);
+
+      ctx.save();
+      ctx.clip(body);
+      const liquid = ctx.createLinearGradient(0, liquidTop, 0, footY + 15);
+      liquid.addColorStop(0, "#f3faff");
+      liquid.addColorStop(0.16, solutionColor());
+      liquid.addColorStop(1, solutionColor());
       ctx.fillStyle = liquid;
-      ctx.globalAlpha = 0.74;
+      ctx.globalAlpha = 0.68;
       ctx.beginPath();
-      ctx.moveTo(beaker.x + 25, beaker.liquidTop);
-      ctx.bezierCurveTo(beaker.x + 110, beaker.liquidTop + 22, beaker.x + beaker.w - 110, beaker.liquidTop + 22, beaker.x + beaker.w - 25, beaker.liquidTop);
-      ctx.lineTo(beaker.x + beaker.w - 58, beaker.y + beaker.h - 26);
-      ctx.quadraticCurveTo(beaker.x + beaker.w / 2, beaker.y + beaker.h + 8, beaker.x + 58, beaker.y + beaker.h - 26);
+      ctx.moveTo(center - liquidRadius, liquidTop);
+      ctx.ellipse(center, liquidTop, liquidRadius, 23, 0, Math.PI, 2 * Math.PI);
+      ctx.lineTo(x + w, footY + 28);
+      ctx.lineTo(x, footY + 28);
       ctx.closePath();
       ctx.fill();
       ctx.globalAlpha = 1;
 
-      ctx.strokeStyle = "#1f2937";
-      ctx.lineWidth = 4;
+      const surface = ctx.createLinearGradient(0, liquidTop - 23, 0, liquidTop + 23);
+      surface.addColorStop(0, "rgba(255, 255, 255, 0.63)");
+      surface.addColorStop(1, "rgba(255, 255, 255, 0.20)");
+      ctx.fillStyle = surface;
+      ctx.strokeStyle = "rgba(59, 112, 141, 0.43)";
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.moveTo(beaker.x + 20, beaker.y + 28);
-      ctx.lineTo(beaker.x + 56, beaker.y + beaker.h - 26);
-      ctx.quadraticCurveTo(beaker.x + beaker.w / 2, beaker.y + beaker.h + 10, beaker.x + beaker.w - 56, beaker.y + beaker.h - 26);
-      ctx.lineTo(beaker.x + beaker.w - 20, beaker.y + 28);
+      ctx.ellipse(center, liquidTop, liquidRadius, 23, 0, 0, 2 * Math.PI);
+      ctx.fill();
       ctx.stroke();
 
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.86)";
+      ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.ellipse(beaker.x + beaker.w / 2, beaker.y + 28, beaker.w / 2 - 20, 27, 0, 0, Math.PI * 2);
+      ctx.moveTo(x + 32, rimY + 30);
+      ctx.lineTo(x + 60, footY - 24);
+      ctx.moveTo(x + w - 34, rimY + 33);
+      ctx.lineTo(x + w - 63, footY - 18);
       ctx.stroke();
 
-      ctx.strokeStyle = "rgba(31, 41, 55, 0.45)";
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(47, 93, 121, 0.46)";
+      ctx.lineWidth = 1.7;
       ctx.beginPath();
-      ctx.ellipse(beaker.x + beaker.w / 2, beaker.liquidTop, beaker.w / 2 - 28, 22, 0, 0, Math.PI * 2);
+      for (let i = 0; i < 8; i += 1) {
+        const markY = 221 + i * 27;
+        const markX = liquidXLimits(markY, 17).right;
+        ctx.moveTo(markX, markY);
+        ctx.lineTo(markX - (i % 2 === 0 ? 17 : 10), markY);
+      }
       ctx.stroke();
+      ctx.restore();
 
-      drawText("Water solution", beaker.x + beaker.w / 2, beaker.y + beaker.h - 8, 22, "#0f172a");
+      ctx.strokeStyle = "#7c9daf";
+      ctx.lineWidth = 2.1;
+      ctx.stroke(body);
+      ctx.beginPath();
+      ctx.ellipse(center, rimY, rimRadius, 26, 0, 0, 2 * Math.PI);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.ellipse(center, rimY + 2, rimRadius - 4, 24, 0, 0.07, Math.PI - 0.07);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x + 71, footY - 1);
+      ctx.quadraticCurveTo(center, footY + 24, x + w - 71, footY - 1);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawRipples() {
+      ctx.save();
+      ctx.lineWidth = 1.7;
+      ctx.strokeStyle = "#3b789d";
+      for (const ripple of ripples) {
+        ctx.globalAlpha = (1 - ripple.t) * 0.62;
+        ctx.beginPath();
+        ctx.ellipse(ripple.x, beaker.liquidTop + 4, 6 + 27 * ripple.t, 2 + 7 * ripple.t, 0, 0, 2 * Math.PI);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -1074,34 +1233,71 @@
       ctx.moveTo(0, 0);
       ctx.lineTo(12, 12);
       ctx.stroke();
-      ctx.fillStyle = "#e85a4f";
+      const oxygen = ctx.createRadialGradient(-3, -4, 1, 0, 0, 10);
+      oxygen.addColorStop(0, "#82c5f2");
+      oxygen.addColorStop(1, "#2669ab");
+      ctx.fillStyle = oxygen;
       ctx.beginPath();
       ctx.arc(0, 0, 9, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = "#f8fafc";
       ctx.beginPath();
       ctx.arc(-12, 12, 6, 0, Math.PI * 2);
+      ctx.moveTo(18, 12);
       ctx.arc(12, 12, 6, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = "#a9bfd1";
+      ctx.lineWidth = 1;
+      ctx.stroke();
       ctx.restore();
-
-      if (molecule.label) {
-        drawText("H₂O", x, y + 31, 17, "#0f172a");
-      }
     }
 
-    function drawIon(particle) {
-      const isH = particle.type === "h";
+    function drawIon(particle, opacity = 1) {
+      const { label, color, radius } = ionStyles[particle.type];
       ctx.save();
-      ctx.fillStyle = isH ? "#cf2f2f" : "#245fc7";
+      ctx.globalAlpha = opacity;
+      ctx.fillStyle = color;
       ctx.strokeStyle = "#ffffff";
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(particle.x, particle.y, isH ? 16 : 19, 0, Math.PI * 2);
+      ctx.arc(particle.x, particle.y, radius, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      drawText(isH ? "H⁺" : "OH⁻", particle.x, particle.y + 1, isH ? 17 : 16, "#ffffff");
+      drawText(label, particle.x, particle.y + 1, 16, "#ffffff");
       ctx.restore();
+    }
+
+    function createSplit(drop) {
+      const isAcid = drop.kind === "acid";
+      const direction = drop.index % 2 === 0 ? 1 : -1;
+      const distance = 47 + (drop.index % 3) * 15;
+      const endY = bounds.top + 54 + (drop.index % 3) * 23;
+      return {
+        ...drop, t: 0, joined: false, direction,
+        end: { type: isAcid ? "h" : "oh", x: drop.x + direction * distance, y: endY },
+        spectator: isAcid ? "chloride" : "sodium"
+      };
+    }
+
+    function drawSplit(split) {
+      const spectatorProgress = clamp(split.t / spectatorDuration, 0, 1);
+      const separation = 1 - (1 - spectatorProgress) ** 2;
+      const spectatorOpacity = 1 - clamp((spectatorProgress - 0.32) / 0.68, 0, 1);
+      drawIon({
+        type: split.spectator,
+        x: split.x - split.direction * separation * 65,
+        y: beaker.liquidTop + 22 + separation * 41
+      }, spectatorOpacity);
+
+      if (!split.joined) {
+        const p = clamp(split.t / splitDuration, 0, 1);
+        const drift = 1 - (1 - p) ** 1.45;
+        drawIon({
+          type: split.end.type,
+          x: split.x + (split.end.x - split.x) * drift,
+          y: beaker.liquidTop + 20 + (split.end.y - beaker.liquidTop - 20) * drift
+        });
+      }
     }
 
     function drawBuffer(buffer, time) {
@@ -1120,14 +1316,19 @@
     }
 
     function drawDrop(drop) {
+      if (drop.delay > 0) return;
       ctx.save();
-      ctx.fillStyle = drop.kind === "acid" ? "#d94a38" : "#2f61c5";
+      const { color, highlight } = reagents[drop.kind];
+      const gradient = ctx.createRadialGradient(drop.x - 2, drop.y - 2, 1, drop.x, drop.y + 2, 10);
+      gradient.addColorStop(0, highlight);
+      gradient.addColorStop(1, color);
+      ctx.fillStyle = gradient;
       ctx.beginPath();
-      ctx.moveTo(drop.x, drop.y - 14);
-      ctx.quadraticCurveTo(drop.x + 13, drop.y + 2, drop.x, drop.y + 18);
-      ctx.quadraticCurveTo(drop.x - 13, drop.y + 2, drop.x, drop.y - 14);
+      ctx.moveTo(drop.x, drop.y - 9);
+      ctx.bezierCurveTo(drop.x + 2, drop.y - 5, drop.x + 7, drop.y, drop.x + 7, drop.y + 3);
+      ctx.bezierCurveTo(drop.x + 7, drop.y + 11, drop.x - 7, drop.y + 11, drop.x - 7, drop.y + 3);
+      ctx.bezierCurveTo(drop.x - 7, drop.y, drop.x - 2, drop.y - 5, drop.x, drop.y - 9);
       ctx.fill();
-      drawText(drop.label, drop.x, drop.y + 30, 15, "#0f172a");
       ctx.restore();
     }
 
@@ -1140,6 +1341,9 @@
       }, 18);
       const x = movingParticle.x;
       const y = movingParticle.y;
+      if (reaction.kind === "base") {
+        drawIon(reaction.incoming, 1 - clamp((progress - 0.82) / 0.18, 0, 1));
+      }
       ctx.save();
       ctx.strokeStyle = reaction.kind === "acid" ? "#b91c1c" : "#1d4ed8";
       ctx.lineWidth = 2;
@@ -1156,9 +1360,9 @@
       ctx.arc(x, y, 15, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      drawText(reaction.label, x, y + 1, 16, "#ffffff");
+      drawText("H⁺", x, y + 1, 16, "#ffffff");
       if (reaction.kind === "base" && progress > 0.72) {
-        drawText("H⁺ + OH⁻ → H₂O", x + 58, y - 20, 17, "#0f172a", "left");
+        drawText("H⁺ + OH⁻ → H₂O", reaction.endX, bounds.top + 22, 17, "#0f172a");
       }
       ctx.restore();
     }
@@ -1188,34 +1392,53 @@
     }
 
     function updateMotion(dt) {
-      drops.forEach((drop) => {
-        drop.y += drop.vy * dt;
+      ripples = ripples.filter((ripple) => {
+        ripple.t += dt * 1.35;
+        return ripple.t < 1;
       });
+
       drops = drops.filter((drop) => {
-        if (drop.y < beaker.liquidTop + 10) return true;
-        if (drop.kind === "acid") ions.push(makeParticle("h"));
-        if (drop.kind === "base") ions.push(makeParticle("oh"));
+        if (drop.delay > 0) {
+          drop.delay -= dt;
+          return true;
+        }
+        drop.y += 62 * dt;
+        if (drop.y < beaker.liquidTop - 5) return true;
+        ripples.push({ x: drop.x, t: 0 });
+        splits.push(createSplit(drop));
         return false;
       });
+
+      splits = splits.filter((split) => {
+        split.t += dt;
+        if (!split.joined && split.t >= splitDuration) {
+          split.joined = true;
+          if (split.last) {
+            activeDose.reaction = state.buffered ? createBufferedReaction(split.kind, split.end) : null;
+            if (activeDose.reaction) updateUI();
+            else finishDose(split.end);
+          } else {
+            applyDrop(split.kind, split.target, split.end);
+          }
+        }
+        return split.t < spectatorDuration;
+      });
+
+      if (activeDose?.reaction) {
+        const reaction = activeDose.reaction;
+        reaction.t += dt;
+        if (reaction.t >= reaction.duration) finishDose(reaction.incoming);
+      }
 
       ions.forEach((particle) => {
         particle.x += particle.vx * dt;
         particle.y += particle.vy * dt;
-        particle.vx += Math.sin(performance.now() * 0.001 + particle.phase) * 0.04;
-        particle.vy += Math.cos(performance.now() * 0.001 + particle.phase) * 0.04;
+        particle.vx += Math.sin(motionTime * 0.001 + particle.phase) * 2.4 * dt;
+        particle.vy += Math.cos(motionTime * 0.001 + particle.phase) * 2.4 * dt;
         const maxSpeed = particle.type === "h" ? 23 : 21;
         particle.vx = clamp(particle.vx, -maxSpeed, maxSpeed);
         particle.vy = clamp(particle.vy, -maxSpeed, maxSpeed);
         constrainToLiquid(particle, particle.type === "h" ? 19 : 22);
-      });
-
-      reactions.forEach((reaction) => {
-        reaction.t += dt;
-      });
-      reactions = reactions.filter((reaction) => {
-        if (reaction.t < reaction.duration) return true;
-        if (reaction.target) reaction.target.flash = 0.5;
-        return false;
       });
 
       buffers.forEach((buffer) => {
@@ -1223,8 +1446,6 @@
       });
       reactionPopups.acid = Math.max(0, reactionPopups.acid - dt);
       reactionPopups.base = Math.max(0, reactionPopups.base - dt);
-
-      adjustIons();
     }
 
     function draw(time) {
@@ -1232,14 +1453,15 @@
       ctx.fillStyle = "#f8fbfc";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      drawDropper(beaker.x + 178, "HCl acid", "#e9654d");
-      drawDropper(beaker.x + 418, "NaOH base", "#4f86df");
       drawBeaker();
+      drawRipples();
+      Object.values(reagents).forEach(drawDropper);
 
       water.forEach((molecule) => drawWaterMolecule(molecule, time));
       if (state.buffered) buffers.forEach((buffer) => drawBuffer(buffer, time));
-      ions.forEach(drawIon);
-      reactions.forEach(drawReaction);
+      ions.forEach((ion) => drawIon(ion));
+      splits.forEach(drawSplit);
+      if (activeDose?.reaction) drawReaction(activeDose.reaction);
       drops.forEach(drawDrop);
       drawReactionPopup("acid", reactionPopups.acid);
       drawReactionPopup("base", reactionPopups.base);
@@ -1248,8 +1470,12 @@
     function loop(time) {
       const dt = Math.min((time - lastTime) / 1000, 0.04);
       lastTime = time;
-      if (state.running) updateMotion(dt);
-      draw(time);
+      if (state.running) {
+        const scaledDt = dt * motionRate;
+        motionTime += scaledDt * 1000;
+        updateMotion(scaledDt);
+      }
+      draw(motionTime);
       requestAnimationFrame(loop);
     }
 
@@ -1262,9 +1488,8 @@
       state.explanationText = "pH measures how acidic or basic a solution is. Pure water has small amounts of H⁺ and OH⁻.";
       acidSlider.value = 0;
       baseSlider.value = 0;
-      drops = [];
-      reactions = [];
-      reactionPopups = { acid: 0, base: 0 };
+      clearDose();
+      motionTime = 0;
       createWater();
       createBuffers();
       ions = [];
@@ -1277,6 +1502,7 @@
 
     bufferButton.addEventListener("click", () => {
       state.buffered = !state.buffered;
+      clearDose();
       state.explanationText = state.buffered
         ? "HA is a weak acid that donates H\u207A. A\u207B is its conjugate base and accepts H\u207A. Together they resist changes in pH."
         : "Unbuffered solution: acid and base cause larger pH changes.";
@@ -1284,6 +1510,7 @@
       updateBufferForms();
       adjustIons();
       updateUI();
+      startNextDose();
     });
 
     resetButton.addEventListener("click", resetAnimation);
