@@ -263,7 +263,7 @@
       <button class="drug-button" type="button" data-mode="ssri" aria-pressed="false">Add SSRI</button>
     </div>
     <div class="scene-shell">
-      <canvas id="scene" width="1120" height="720" aria-label="Animated synapse model showing vesicle fusion, neurotransmitter diffusion, receptor binding, reuptake, drug action, chloride flow, and a response trace"></canvas>
+      <canvas id="scene" width="1120" height="720" aria-label="Close-up of a presynaptic axon terminal and postsynaptic dendrite showing vesicle fusion, neurotransmitter diffusion, receptor binding, reuptake, drug action, chloride flow, and a response trace"></canvas>
     </div>
   </section>
 
@@ -895,29 +895,169 @@
     ctx.fillRect(0, 0, W, H);
   }
 
+  // Keep membrane contact faces aligned with the modeled receptors and transporters.
+  const terminalOutline = new Path2D(
+    "M50 117 C54 143 60 155 63 183 C64 209 54 237 59 261 " +
+    "C62 277 67 289 78 300 C83 285 87 269 85 249 " +
+    "C81 220 91 188 113 169 C148 135 215 130 270 132 " +
+    "C337 133 377 153 377 201 L377 521 " +
+    "C377 553 351 575 308 580 C261 585 135 561 102 526 " +
+    "C78 500 79 459 74 421 C71 396 57 375 52 354 " +
+    "C46 332 44 311 46 285 C48 259 46 246 48 225 " +
+    "C52 199 54 182 47 160 C43 149 36 137 33 124 Z"
+  );
+  const presynapticSoma = new Path2D(
+    "M6 47 C16 51 19 69 28 70 C40 68 44 63 43 49 " +
+    "Q46 44 54 39 C51 62 54 68 65 72 Q76 65 83 56 " +
+    "L93 54 C81 70 82 79 84 90 C97 90 111 84 122 81 " +
+    "L128 86 Q96 100 85 105 C78 119 62 126 57 141 " +
+    "C54 153 43 150 33 142 C29 127 15 126 11 114 " +
+    "C5 112 0 116 -7 123 L-9 112 C4 105 15 96 17 87 " +
+    "C14 77 9 63 0 59 Z"
+  );
+  const postsynapticOutline = new Path2D(
+    "M649 180 C649 146 671 126 703 125 " +
+    "C730 125 760 140 780 124 C799 108 815 103 843 100 " +
+    "C866 96 880 87 891 72 C900 59 916 45 936 38 " +
+    "C949 33 957 25 967 10 L983 10 C968 31 960 39 945 49 " +
+    "C929 57 917 67 908 82 Q934 85 963 70 " +
+    "C980 60 995 47 1011 40 L1033 40 C1023 47 1004 61 994 76 " +
+    "C972 96 953 103 941 112 C958 126 982 127 1005 149 " +
+    "C1029 170 1039 188 1057 203 C1079 219 1106 223 1140 215 " +
+    "L1140 499 C1110 490 1088 479 1062 489 " +
+    "C1024 505 1005 526 965 534 C931 541 906 526 868 541 " +
+    "C841 556 819 561 797 568 C780 576 777 588 759 599 " +
+    "L731 601 C742 589 759 575 762 562 C732 550 710 550 686 550 " +
+    "C662 549 649 531 649 507 Z"
+  );
+  const synapticGap = new Path2D(
+    "M302 114 C394 126 520 130 710 115 L672 173 L672 541 " +
+    "Q677 565 710 588 C580 575 478 590 301 595 " +
+    "L354 542 L354 184 Z"
+  );
+
+  function drawNeuronSurface(path, fill, border) {
+    ctx.save();
+    ctx.fillStyle = fill;
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = border;
+    ctx.fill(path);
+    ctx.stroke(path);
+    ctx.restore();
+  }
+
+  function drawNucleus(x, y, rx, ry, angle, tones) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    const stain = ctx.createRadialGradient(-rx * 0.32, -ry * 0.31, 2, 0, 0, rx);
+    stain.addColorStop(0, tones.light);
+    stain.addColorStop(1, tones.dark);
+    ctx.fillStyle = stain;
+    ctx.strokeStyle = tones.border;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = tones.border;
+    ctx.beginPath();
+    ctx.ellipse(rx * 0.14, ry * 0.08, rx * 0.22, ry * 0.22, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawMembraneEdge(d, border, sheen, insideOffset) {
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 6;
+    ctx.stroke(new Path2D(d));
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = sheen;
+    ctx.translate(insideOffset, 0);
+    ctx.stroke(new Path2D(d));
+    ctx.restore();
+  }
+
+  function drawNeuronLabel(text, x, y, targetX, targetY, size) {
+    ctx.save();
+    ctx.strokeStyle = "#526f82";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(x, y + 12);
+    ctx.lineTo(targetX, targetY);
+    ctx.stroke();
+    ctx.fillStyle = "#526f82";
+    ctx.beginPath();
+    ctx.arc(targetX, targetY, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    label(text, x, y, size);
+  }
+
   function drawNeurons(m) {
-    rounded(15, 304, 80, 72, 35, "#d8ecff", "#5b83a8", 3);
-    rounded(PRE.x, PRE.y, PRE.w, PRE.h, 120, "#d8ecff", "#5b83a8", 3);
-    rounded(CLEFT.left, CLEFT.top, CLEFT.right - CLEFT.left, CLEFT.bottom - CLEFT.top, 8, "rgba(255,255,255,0.74)", "#cad9e5", 1.5);
-    rounded(POST.x, POST.y, POST.w, POST.h, 120, "#ffe9ef", "#b96b7c", 3);
+    ctx.save();
+    const gapLight = ctx.createLinearGradient(0, 113, 0, 596);
+    gapLight.addColorStop(0, "rgba(255,255,255,0)");
+    gapLight.addColorStop(0.18, "rgba(255,255,255,0.82)");
+    gapLight.addColorStop(0.82, "rgba(255,255,255,0.82)");
+    gapLight.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = gapLight;
+    ctx.fill(synapticGap);
 
-    ctx.strokeStyle = "#446b8d";
+    const preTone = ctx.createRadialGradient(166, 238, 34, 192, 340, 275);
+    preTone.addColorStop(0, "#f0f8fe");
+    preTone.addColorStop(0.62, "#d1e8fa");
+    preTone.addColorStop(1, "#a2c5e2");
+    drawNeuronSurface(terminalOutline, preTone, "#5b80a4");
+
+    ctx.save();
+    ctx.clip(terminalOutline);
+    ctx.lineCap = "round";
     ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(PRE.x + PRE.w, PRE.y + 38);
-    ctx.lineTo(PRE.x + PRE.w, PRE.y + PRE.h - 38);
-    ctx.stroke();
-    ctx.strokeStyle = "#9d5064";
-    ctx.beginPath();
-    ctx.moveTo(POST.x, POST.y + 38);
-    ctx.lineTo(POST.x, POST.y + POST.h - 38);
-    ctx.stroke();
+    ctx.strokeStyle = "rgba(250,254,255,0.77)";
+    ctx.stroke(new Path2D("M53 155 C75 218 48 272 60 327 C70 377 86 410 89 452"));
+    ctx.lineWidth = 6;
+    ctx.stroke(new Path2D("M121 187 C174 140 289 143 329 164"));
+    ctx.restore();
 
-    label("Presynaptic neuron", 170, 84, 18);
-    label("Axon terminal", 212, 138, 17);
+    const somaTone = ctx.createRadialGradient(37, 79, 5, 48, 97, 58);
+    somaTone.addColorStop(0, "#f0faff");
+    somaTone.addColorStop(1, "#b3d1ea");
+    drawNeuronSurface(presynapticSoma, somaTone, "#5b80a4");
+    drawNucleus(44, 99, 16, 18, -0.31,
+      { light: "#d5ebfa", dark: "#98bcec", border: "#748dbb" });
+
+    const postTone = ctx.createRadialGradient(841, 235, 38, 856, 351, 335);
+    postTone.addColorStop(0, "#fff6f7");
+    postTone.addColorStop(0.62, "#fbe1e9");
+    postTone.addColorStop(1, "#e6b3c1");
+    drawNeuronSurface(postsynapticOutline, postTone, "#a96579");
+
+    ctx.save();
+    ctx.clip(postsynapticOutline);
+    ctx.strokeStyle = "rgba(255,255,255,0.75)";
+    ctx.lineWidth = 6;
+    ctx.lineCap = "round";
+    ctx.stroke(new Path2D("M667 160 C710 128 743 155 780 138 C818 111 861 121 894 102 C914 95 927 87 950 90"));
+    ctx.stroke(new Path2D("M673 521 C715 553 754 525 793 553"));
+    drawNucleus(1112, 345, 68, 79, -0.28,
+      { light: "#fae1ee", dark: "#d79cb6", border: "#b87d9c" });
+    ctx.restore();
+
+    drawMembraneEdge("M377 186 L377 517", "#456d90", "#eaf7ff", -3.8);
+    drawMembraneEdge("M649 172 L649 517", "#9d5064", "#fff2f5", 3.8);
+
+    drawNeuronLabel("Presynaptic neuron", 186, 78, 74, 103, 17);
+    drawNeuronLabel("Axon", 106, 268, 56, 251, 15);
+    drawNeuronLabel("Axon terminal", 230, 111, 233, 135, 17);
     label("Synaptic cleft", (CLEFT.left + CLEFT.right) / 2, 96, 17);
-    label("Postsynaptic neuron", 856, 76, 18);
+    drawNeuronLabel("Postsynaptic neuron", 1003, 87, 1076, 253, 17);
+    label("Dendrite", 848, 117, 15);
     label(m.title, 560, 36, 23, "#172033");
+    ctx.restore();
   }
 
   function drawStaticVesicles(m) {
