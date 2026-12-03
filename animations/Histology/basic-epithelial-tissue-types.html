@@ -273,59 +273,45 @@
     }
 
     .callout {
-      stroke: var(--line);
-      stroke-width: 2;
+      stroke: #536d79;
+      stroke-width: 1.4;
       stroke-linecap: round;
-      stroke-linejoin: round;
       fill: none;
     }
 
+    .callout-dot {
+      fill: #536d79;
+    }
+
     .cell-shape {
-      stroke: var(--line);
-      stroke-width: 2.4;
+      stroke: #9a6074;
+      stroke-width: 1.35;
       stroke-linejoin: round;
     }
 
     .nucleus {
-      fill: var(--nucleus);
-      stroke: #353372;
-      stroke-width: 1.5;
+      fill: url(#chromatin);
+      stroke: #59466f;
+      stroke-width: 1.05;
     }
 
     .basement {
-      stroke: var(--membrane);
-      stroke-width: 8;
+      fill: none;
+      stroke: #984e6c;
+      stroke-width: 3.4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .cilia, .microvilli {
+      fill: none;
+      stroke: #7d557b;
+      stroke-width: 1.4;
       stroke-linecap: round;
     }
 
-    .basement-highlight {
-      stroke: #c4946e;
-      stroke-width: 3;
-      stroke-linecap: round;
-    }
-
-    .lumen-band {
-      fill: #eaf7fb;
-      stroke: #c7e5ee;
-      stroke-width: 1;
-    }
-
-    .cilia {
-      stroke: #2f7d8b;
-      stroke-width: 2.2;
-      stroke-linecap: round;
-    }
-
-    .goblet {
-      fill: #dff1cd;
-      stroke: #527b4b;
-      stroke-width: 2.4;
-    }
-
-    .keratin {
-      fill: var(--keratin);
-      stroke: #8a6730;
-      stroke-width: 2.2;
+    .microvilli {
+      stroke-width: 1.2;
     }
 
     @media (max-width: 980px) {
@@ -462,13 +448,13 @@
           "Gallbladder",
           "Uterine tubes if ciliated"
         ],
-        note: "Goblet cells are shown as pale green mucus-secreting cells.",
+        note: "This intestinal example shows a brush border on absorptive cells and pale mucus in goblet cells.",
         diagram: { type: "simpleColumnar" }
       },
       {
         id: "pseudostratified-columnar",
         name: "Pseudostratified columnar epithelium",
-        clue: "Looks layered; every cell touches the basement membrane",
+        clue: "One layer with nuclei at different heights",
         functionText: "Secretes and moves mucus.",
         locations: [
           "Trachea",
@@ -476,13 +462,13 @@
           "Nasal cavity",
           "Upper respiratory tract"
         ],
-        note: "Different nucleus heights make it look layered, but all cells touch the basement membrane.",
+        note: "In this respiratory example, short basal cells touch the basement membrane without reaching the lumen. Ciliated cells reach the surface.",
         diagram: { type: "pseudostratified" }
       },
       {
         id: "transitional",
         name: "Transitional epithelium",
-        clue: "Many rounded layers that can stretch",
+        clue: "Rounded surface cells flatten as the tissue stretches",
         functionText: "Stretches and recoils while forming a protective barrier against urine.",
         locations: [
           "Urinary bladder",
@@ -490,7 +476,7 @@
           "Renal pelvis",
           "Part of urethra"
         ],
-        note: "The dome-shaped surface cells flatten when the tissue is stretched.",
+        note: "This view shows relaxed urothelium. The wide umbrella cells can have two nuclei and flatten when the tissue stretches.",
         diagram: { type: "transitional" }
       },
       {
@@ -502,7 +488,7 @@
           "Epidermis of skin",
           "Especially palms and soles"
         ],
-        note: "The top keratin layer has no nuclei and acts as a dry protective layer.",
+        note: "The stratum corneum is made of flattened, anucleate cells. Living layers underneath retain their nuclei.",
         diagram: { type: "keratinized" }
       },
       {
@@ -543,40 +529,58 @@
       return el;
     }
 
-    function makeCell(parent, attrs, fill = "var(--cell)") {
-      return makeSvg("path", {
-        ...attrs,
-        class: "cell-shape",
-        fill
-      }, parent);
+    const tissueLeft = 147;
+    const tissueRight = 753;
+    const tissueWidth = tissueRight - tissueLeft;
+    const basalY = 320;
+
+    function defineTissueColors(svg) {
+      const defs = makeSvg("defs", {}, svg);
+      const colors = {
+        flat: ["#fce6e3", "#eda9b1"],
+        flatLight: ["#fff0eb", "#f2b6bd"],
+        epithelial: ["#ffe9e6", "#efa9b4"],
+        epithelialLight: ["#fff2ec", "#f5bbc1"],
+        basal: ["#f0bdc8", "#d891a7"],
+        middle: ["#f5c9ce", "#e8aab3"],
+        upper: ["#fee2dc", "#f0b8ba"],
+        umbrella: ["#ffebe0", "#eab0ac"],
+        goblet: ["#edf7ea", "#a6cdae"],
+        cornified: ["#fae5c0", "#ecc18d"],
+        connective: ["#f3e0df", "#fdf4ef"]
+      };
+      for (const [id, [light, shade]] of Object.entries(colors)) {
+        const gradient = makeSvg("linearGradient", { id, x2: "0%", y2: "100%" }, defs);
+        makeSvg("stop", { offset: "0%", "stop-color": light }, gradient);
+        makeSvg("stop", { offset: "100%", "stop-color": shade }, gradient);
+      }
+      const nucleus = makeSvg("radialGradient", { id: "chromatin", cx: "32%", cy: "27%", r: "78%" }, defs);
+      makeSvg("stop", { offset: "0%", "stop-color": "#a99ac7" }, nucleus);
+      makeSvg("stop", { offset: "100%", "stop-color": "#665484" }, nucleus);
     }
 
-    function makeRectCell(parent, x, y, width, height, fill = "var(--cell)", radius = 4) {
-      makeSvg("rect", {
-        x,
-        y,
-        width,
-        height,
-        rx: radius,
-        ry: radius,
+    function makeCell(parent, d, color, kind) {
+      return makeSvg("path", {
+        d,
         class: "cell-shape",
-        fill
+        fill: `url(#${color})`,
+        "data-cell": kind
       }, parent);
     }
 
     function makeNucleus(parent, cx, cy, rx, ry, rotation = 0) {
-      makeSvg("ellipse", {
-        cx,
-        cy,
-        rx,
-        ry,
+      const shape = makeSvg("ellipse", {
+        cx, cy, rx, ry,
         transform: `rotate(${rotation} ${cx} ${cy})`,
         class: "nucleus"
       }, parent);
-    }
-
-    function makeLine(parent, x1, y1, x2, y2, className = "callout") {
-      makeSvg("line", { x1, y1, x2, y2, class: className }, parent);
+      if (rx >= 10 && ry >= 10) {
+        makeSvg("ellipse", {
+          cx: cx - rx * 0.18, cy: cy - ry * 0.15,
+          rx: rx * 0.19, ry: ry * 0.17, fill: "#5b4877", opacity: 0.77
+        }, parent);
+      }
+      return shape;
     }
 
     function makeText(parent, x, y, text, className = "label", anchor = "middle") {
@@ -585,273 +589,295 @@
       return el;
     }
 
-    function drawCommonFrame(svg, group) {
-      makeSvg("rect", { x: 16, y: 16, width: 868, height: 78, rx: 8, class: "lumen-band" }, group);
-      makeText(group, 450, 45, "free surface / lumen", "label");
-      makeLine(group, 450, 58, 450, 93);
-      makeSvg("path", {
-        d: "M94 328 C250 336 380 320 536 329 C660 337 748 324 806 330",
-        class: "basement"
-      }, group);
-      makeSvg("path", {
-        d: "M94 318 C250 326 380 310 536 319 C660 327 748 314 806 320",
-        class: "basement-highlight"
-      }, group);
-      makeText(group, 712, 365, "basement membrane", "label");
-      makeLine(group, 690, 345, 656, 323);
+    function annotate(parent, text, x, y, fromX, fromY, targetX, targetY, anchor = "middle") {
+      makeSvg("line", { x1: fromX, y1: fromY, x2: targetX, y2: targetY, class: "callout" }, parent);
+      makeSvg("circle", { cx: targetX, cy: targetY, r: 2.4, class: "callout-dot" }, parent);
+      makeText(parent, x, y, text, "label", anchor);
     }
 
-    function drawBaseLabels(svg, group, nucleusPoint, cellPoint) {
-      makeText(group, 114, 166, "cell", "label", "start");
-      makeLine(group, 154, 160, cellPoint.x, cellPoint.y);
-      makeText(group, 110, 216, "nucleus", "label", "start");
-      makeLine(group, 172, 210, nucleusPoint.x, nucleusPoint.y);
+    function surface(y, offsets = [0, 0]) {
+      return offsets.map((offset, i) => ({ x: tissueLeft + tissueWidth * i / (offsets.length - 1), y: y + offset }));
     }
 
-    function drawSimpleSquamous(svg, group) {
-      drawCommonFrame(svg, group);
-      const starts = [130, 234, 338, 442, 546, 650];
-      starts.forEach((x, index) => {
-        const top = 276;
-        const bottom = 318;
-        makeCell(group, {
-          d: `M${x} ${top} C${x + 32} ${top - 12}, ${x + 72} ${top - 10}, ${x + 104} ${top}
-              L${x + 104} ${bottom} C${x + 76} ${bottom + 8}, ${x + 31} ${bottom + 8}, ${x} ${bottom} Z`
-        }, index % 2 ? "var(--cell-cool)" : "var(--cell)");
-        makeNucleus(group, x + 52, top + 21, 23, 6, -3);
+    function heightAt(profile, x) {
+      const index = profile.findIndex(point => point.x >= x);
+      if (index === 0) return profile[0].y;
+      if (index < 0) return profile.at(-1).y;
+      const a = profile[index - 1];
+      const b = profile[index];
+      return a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x);
+    }
+
+    function edge(profile, from, to) {
+      const min = Math.min(from, to);
+      const max = Math.max(from, to);
+      const points = profile.filter(point => point.x > min && point.x < max);
+      if (from > to) points.reverse();
+      return [...points, { x: to, y: heightAt(profile, to) }].map(point => `L${point.x} ${point.y}`).join(" ");
+    }
+
+    function drawFoundation(group, floor = surface(basalY)) {
+      const beginning = `M${tissueLeft} ${floor[0].y} ${edge(floor, tissueLeft, tissueRight)}`;
+      makeSvg("path", { d: `${beginning} V351 Q${tissueRight} 360 ${tissueRight - 9} 360 H${tissueLeft + 9}
+        Q${tissueLeft} 360 ${tissueLeft} 351 Z`, fill: "url(#connective)" }, group);
+      makeSvg("path", { d: beginning, class: "basement" }, group);
+      return floor;
+    }
+
+    function finishFrame(group, apicalX, apicalY, floor) {
+      const membraneX = 555;
+      annotate(group, "free (apical) surface", apicalX, 66, apicalX, 75, apicalX, apicalY);
+      annotate(group, "basement membrane", 647, 395, 622, 378, membraneX, heightAt(floor, membraneX));
+      makeText(group, 324, 382, "underlying connective tissue", "small-label");
+    }
+
+    function drawLayer(group, top, bottom, config) {
+      const { count, shift = 0, tilt = 0, variant = 0, color, alternate = color, kind, nucleus } = config;
+      const width = tissueWidth / count;
+      const boundaries = Array.from({ length: count + 1 }, (_, i) => {
+        const x = tissueLeft + width * i;
+        const change = i === 0 || i === count ? 0 : 1;
+        const topX = x + change * (shift + Math.sin(i * 1.53 + variant) * 8);
+        const bottomX = x + change * (shift - tilt + Math.cos(i * 1.67 + variant) * 6);
+        const topY = heightAt(top, topX);
+        const bottomY = heightAt(bottom, bottomX);
+        return {
+          topX, topY, bottomX, bottomY,
+          kinkX: (topX + bottomX) / 2 + change * Math.sin(i * 2.2 + variant) * 5,
+          kinkY: topY + (bottomY - topY) * (0.44 + Math.sin(i + variant) * 0.10)
+        };
       });
-      drawBaseLabels(svg, group, { x: 294, y: 294 }, { x: 262, y: 278 });
-    }
 
-    function drawSimpleCuboidal(svg, group) {
-      drawCommonFrame(svg, group);
-      const width = 86;
-      const x0 = 126;
-      for (let i = 0; i < 7; i++) {
-        const x = x0 + i * width;
-        makeRectCell(group, x, 216, width, 104, i % 2 ? "var(--cell-cool)" : "var(--cell)", 0);
-        makeNucleus(group, x + width / 2, 268, 21, 21);
-      }
-      drawBaseLabels(svg, group, { x: 298, y: 268 }, { x: 300, y: 226 });
-    }
+      return boundaries.slice(0, -1).map((left, i) => {
+        const right = boundaries[i + 1];
+        const shape = `M${left.topX} ${left.topY} ${edge(top, left.topX, right.topX)}
+          L${right.kinkX} ${right.kinkY} L${right.bottomX} ${right.bottomY}
+          ${edge(bottom, right.bottomX, left.bottomX)} L${left.kinkX} ${left.kinkY} Z`;
+        makeCell(group, shape, i % 2 ? alternate : color, kind);
 
-    function drawSimpleColumnar(svg, group) {
-      drawCommonFrame(svg, group);
-      const cells = [
-        { x: 136, w: 70, fill: "var(--cell)" },
-        { x: 206, w: 62, fill: "var(--cell-cool)" },
-        { x: 268, w: 74, fill: "var(--cell)" },
-        { x: 342, w: 70, fill: "goblet" },
-        { x: 412, w: 70, fill: "var(--cell-cool)" },
-        { x: 482, w: 74, fill: "var(--cell)" },
-        { x: 556, w: 70, fill: "goblet" },
-        { x: 626, w: 78, fill: "var(--cell)" },
-        { x: 704, w: 60, fill: "var(--cell-cool)" }
-      ];
-      cells.forEach((cell, index) => {
-        if (cell.fill === "goblet") {
-          makeSvg("path", {
-            d: `M${cell.x} 142 L${cell.x + cell.w} 142 L${cell.x + cell.w} 320 L${cell.x} 320 Z`,
-            class: "goblet"
-          }, group);
-          makeSvg("ellipse", {
-            cx: cell.x + cell.w / 2,
-            cy: 172,
-            rx: 22,
-            ry: 29,
-            fill: "#f2fbeb",
-            stroke: "#527b4b",
-            "stroke-width": 1.5
-          }, group);
-        } else {
-          makeRectCell(group, cell.x, 142, cell.w, 178, cell.fill, 0);
+        const cx = (left.topX + right.topX + left.bottomX + right.bottomX) / 4;
+        const topY = heightAt(top, cx);
+        const bottomY = heightAt(bottom, cx);
+        const cy = topY + (bottomY - topY) * (0.52 + Math.sin(i * 1.5 + variant) * 0.075);
+        if (nucleus) {
+          makeNucleus(group, cx, cy, nucleus[0] * (0.93 + i % 3 * 0.045), nucleus[1], Math.sin(i + variant) * 7);
         }
-        makeNucleus(group, cell.x + cell.w / 2, index % 3 === 0 ? 276 : 286, 14, 23, -4);
+        return { cx, cy, topY, bottomY };
       });
-      drawBaseLabels(svg, group, { x: 303, y: 286 }, { x: 301, y: 178 });
-      makeText(group, 612, 136, "goblet cell", "small-label");
-      makeLine(group, 612, 142, 590, 172);
     }
 
-    function drawPseudostratified(svg, group) {
-      drawCommonFrame(svg, group);
-      const boundaries = [
-        { top: 142, midA: 136, midB: 150, base: 142 },
-        { top: 198, midA: 184, midB: 212, base: 186 },
-        { top: 252, midA: 270, midB: 238, base: 252 },
-        { top: 320, midA: 306, midB: 336, base: 312 },
-        { top: 365, midA: 382, midB: 350, base: 374 },
-        { top: 432, midA: 414, midB: 450, base: 420 },
-        { top: 480, midA: 496, midB: 462, base: 492 },
-        { top: 546, midA: 532, midB: 562, base: 538 },
-        { top: 606, midA: 622, midB: 590, base: 608 },
-        { top: 656, midA: 640, midB: 676, base: 668 },
-        { top: 716, midA: 736, midB: 698, base: 716 },
-        { top: 764, midA: 756, midB: 772, base: 764 }
-      ];
-      const cells = [
-        { fill: "var(--cell)", nucleus: { x: 166, y: 206, rx: 13, ry: 20, rotation: -6 } },
-        { fill: "var(--cell-cool)", nucleus: { x: 226, y: 278, rx: 13, ry: 20, rotation: 5 } },
-        { fill: "goblet", nucleus: { x: 286, y: 230, rx: 13, ry: 20, rotation: -4 }, mucus: { x: 286, y: 160 } },
-        { fill: "var(--cell-alt)", nucleus: { x: 342, y: 292, rx: 13, ry: 20, rotation: 5 } },
-        { fill: "var(--cell)", nucleus: { x: 400, y: 218, rx: 13, ry: 20, rotation: -5 } },
-        { fill: "var(--cell-cool)", nucleus: { x: 454, y: 282, rx: 13, ry: 20, rotation: 5 } },
-        { fill: "var(--cell)", nucleus: { x: 514, y: 204, rx: 13, ry: 20, rotation: -5 } },
-        { fill: "goblet", nucleus: { x: 572, y: 188, rx: 13, ry: 20, rotation: 4 }, mucus: { x: 574, y: 160 } },
-        { fill: "var(--cell-alt)", nucleus: { x: 634, y: 276, rx: 13, ry: 20, rotation: -5 } },
-        { fill: "var(--cell)", nucleus: { x: 690, y: 232, rx: 13, ry: 20, rotation: 5 } },
-        { fill: "var(--cell-cool)", nucleus: { x: 738, y: 292, rx: 13, ry: 20, rotation: -4 } }
-      ];
-      function boundaryDown(boundary) {
-        return `C${boundary.midA} 190, ${boundary.midB} 262, ${boundary.base} 320`;
+    function drawSimpleSquamous(group) {
+      const floor = drawFoundation(group);
+      const count = 7;
+      const width = tissueWidth / count;
+      let apical;
+      for (let i = 0; i < count; i += 1) {
+        const left = tissueLeft + i * width;
+        const right = left + width;
+        const cx = left + width * (0.48 + Math.sin(i * 2.1) * 0.08);
+        const height = 18 + i % 3 * 2.5;
+        if (i === 2) apical = { x: cx, y: 313 - height };
+        makeCell(group, `M${left} 313 C${left + 15} 313 ${cx - 22} ${313 - height} ${cx} ${313 - height}
+          C${cx + 22} ${313 - height} ${right - 15} 313 ${right} 313 V320 H${left} Z`,
+          i % 2 ? "flatLight" : "flat", "squamous");
+        makeNucleus(group, cx, 306, 16 + i % 3 * 1.7, 4.9, Math.sin(i * 2) * 5);
       }
+      finishFrame(group, apical.x, apical.y, floor);
+      annotate(group, "thin cytoplasm", 110, 158, 132, 164, 226, 316);
+      annotate(group, "flattened nucleus", 594, 202, 594, 212, 552, 306);
+    }
 
-      function boundaryUp(boundary) {
-        return `C${boundary.midB} 262, ${boundary.midA} 190, ${boundary.top} 132`;
-      }
-
-      cells.forEach((cell, index) => {
-        const left = boundaries[index];
-        const right = boundaries[index + 1];
-        const cellPath = `M${left.top} 132 L${right.top} 132 ${boundaryDown(right)}
-            L${left.base} 320 ${boundaryUp(left)} Z`;
-        if (cell.fill === "goblet") {
-          makeSvg("path", {
-            d: cellPath,
-            class: "goblet"
-          }, group);
-          makeSvg("ellipse", {
-            cx: cell.mucus.x,
-            cy: cell.mucus.y,
-            rx: 19,
-            ry: 27,
-            fill: "#f2fbeb",
-            stroke: "#527b4b",
-            "stroke-width": 1.5
-          }, group);
-        } else {
-          makeSvg("path", {
-            d: cellPath,
-            class: "cell-shape",
-            fill: cell.fill
-          }, group);
-        }
-        makeNucleus(group, cell.nucleus.x, cell.nucleus.y, cell.nucleus.rx, cell.nucleus.ry, cell.nucleus.rotation);
-        const baseCenter = (left.base + right.base) / 2;
-        makeLine(group, baseCenter, 320, baseCenter, 331, "callout");
+    function drawSimpleCuboidal(group) {
+      const floor = drawFoundation(group);
+      const top = surface(243, [1, -3, 0, -2, 1, -4, 0, -2, 0]);
+      const cells = drawLayer(group, top, floor, {
+        count: 8, tilt: 3, color: "epithelial", alternate: "epithelialLight", kind: "cuboidal", nucleus: [15, 15]
       });
-      makeLine(group, 142, 132, 764, 132, "callout");
-      for (let x = 146; x <= 760; x += 18) {
-        makeSvg("path", {
-          d: `M${x} 132 C${x - 8} 114, ${x + 8} 114, ${x} 132`,
-          class: "cilia"
+      finishFrame(group, 456, heightAt(top, 456), floor);
+      annotate(group, "cuboidal cell", 103, 160, 126, 166, cells[0].cx - 9, 258);
+      annotate(group, "round nucleus", 620, 175, 620, 185, cells[6].cx, cells[6].cy);
+    }
+
+    function drawMucus(group, x, y, halfWidth) {
+      makeSvg("path", {
+        d: `M${x - halfWidth * 0.58} ${y}
+          C${x - halfWidth * 0.84} ${y + 14} ${x - halfWidth * 1.08} ${y + 31} ${x - halfWidth * 0.72} ${y + 48}
+          Q${x} ${y + 76} ${x + halfWidth * 0.72} ${y + 48}
+          C${x + halfWidth * 1.08} ${y + 31} ${x + halfWidth * 0.84} ${y + 14} ${x + halfWidth * 0.58} ${y} Z`,
+        fill: "#f0f8eb", stroke: "#709477", "stroke-width": 1.2
+      }, group);
+      for (let i = 0; i < 7; i += 1) {
+        makeSvg("circle", {
+          cx: x + Math.sin(i * 2.37) * halfWidth * (i < 3 ? 0.34 : 0.55),
+          cy: y + 13 + i * 5.6,
+          r: 2.2 + (i % 2) * 0.85,
+          fill: "#a6c6a9", opacity: 0.73
         }, group);
       }
-      drawBaseLabels(svg, group, { x: 394, y: 224 }, { x: 390, y: 160 });
-      makeText(group, 742, 142, "cilia", "small-label");
-      makeLine(group, 726, 137, 714, 115);
-      makeText(group, 656, 382, "all cells touch the basement membrane", "small-label");
     }
 
-    function drawTransitional(svg, group) {
-      drawCommonFrame(svg, group);
-      const layers = [
-        { y: 272, h: 48, count: 8, fill: "var(--cell)", surface: false },
-        { y: 224, h: 48, count: 7, fill: "var(--cell-cool)", surface: false },
-        { y: 176, h: 48, count: 6, fill: "var(--cell-alt)", surface: false },
-        { y: 128, h: 48, count: 5, fill: "var(--cell-green)", surface: true }
-      ];
-      layers.forEach(layer => {
-        const w = 626 / layer.count;
-        for (let i = 0; i < layer.count; i++) {
-          const x = 136 + i * w;
+    function drawSimpleColumnar(group) {
+      const floor = drawFoundation(group);
+      const count = 10;
+      const width = tissueWidth / count;
+      const gobletIndices = new Set([3, 7]);
+      const boundaries = Array.from({ length: count + 1 }, (_, i) => {
+        const x = tissueLeft + i * width;
+        const inset = gobletIndices.has(i) ? 1 : gobletIndices.has(i - 1) ? -1 : 0;
+        return { x, shoulder: x - inset * 10, waist: x + inset * 31, foot: x + inset * 22 };
+      });
+      boundaries.slice(0, -1).forEach((left, i) => {
+        const right = boundaries[i + 1];
+        const goblet = gobletIndices.has(i);
+        const cx = (left.x + right.x) / 2;
+        makeCell(group, `M${left.x} 145 H${right.x}
+          C${right.shoulder} 189 ${right.waist} 249 ${right.foot} 320 H${left.foot}
+          C${left.waist} 249 ${left.shoulder} 189 ${left.x} 145 Z`,
+          goblet ? "goblet" : i % 2 ? "epithelialLight" : "epithelial",
+          goblet ? "goblet" : "columnar");
+        if (goblet) {
+          drawMucus(group, cx, 145, 23);
+          makeNucleus(group, cx, 296, 6.7, 13, 6);
+        } else {
+          makeNucleus(group, (left.foot + right.foot) / 2, 278 + Math.sin(i * 1.45) * 6, 9.6, 17, Math.sin(i) * 6);
           makeSvg("path", {
-            d: layer.surface
-              ? `M${x} ${layer.y + layer.h}
-                 L${x} ${layer.y + 14}
-                 C${x + 10} ${layer.y}, ${x + w - 10} ${layer.y}, ${x + w} ${layer.y + 14}
-                 L${x + w} ${layer.y + layer.h} Z`
-              : `M${x} ${layer.y} L${x + w} ${layer.y} L${x + w} ${layer.y + layer.h} L${x} ${layer.y + layer.h} Z`,
-            class: "cell-shape",
-            fill: layer.fill
+            d: Array.from({ length: 13 }, (_, j) => `M${left.x + 3 + j * 4.3} 144 v-5`).join(" "),
+            class: "microvilli"
           }, group);
-          makeNucleus(group, x + w / 2, layer.y + layer.h * 0.58, 12, 15);
         }
       });
-      drawBaseLabels(svg, group, { x: 316, y: 296 }, { x: 292, y: 238 });
-      makeText(group, 706, 150, "dome-shaped surface cells", "small-label");
-      makeLine(group, 684, 157, 622, 134);
-      makeSvg("path", {
-        d: "M650 200 C704 188, 744 188, 798 200",
-        stroke: "#c05b5b",
-        "stroke-width": 3,
-        fill: "none",
-        "stroke-linecap": "round"
-      }, group);
-      makeSvg("path", {
-        d: "M786 193 L800 200 L786 207",
-        stroke: "#c05b5b",
-        "stroke-width": 3,
-        fill: "none",
-        "stroke-linecap": "round",
-        "stroke-linejoin": "round"
-      }, group);
-      makeText(group, 724, 222, "flattens when stretched", "small-label");
+      finishFrame(group, 444, 145, floor);
+      annotate(group, "basal nucleus", 99, 196, 121, 201, (boundaries[0].foot + boundaries[1].foot) / 2, 278);
+      annotate(group, "goblet cell", 612, 105, 612, 114, 601.5, 186);
+      annotate(group, "brush border", 251, 105, 251, 114, 251, 140);
     }
 
-    function drawStratified(svg, group, hasKeratin) {
-      drawCommonFrame(svg, group);
-      const palette = ["var(--cell)", "var(--cell-cool)", "var(--cell-alt)", "var(--cell-green)"];
+    function drawPseudostratified(group) {
+      const floor = drawFoundation(group);
+      const width = tissueWidth / 7;
+      const gobletIndex = 4;
+      const levels = [210, 249, 228, 259, 290, 212, 241];
+      for (let i = 0; i < 7; i += 1) {
+        const left = tissueLeft + i * width;
+        const right = left + width;
+        const goblet = i === gobletIndex;
+        const footLeft = left + (goblet ? 14 : 0);
+        const footRight = right - (goblet ? 51 : 26 + i % 3 * 3);
+        const shoulderY = goblet ? 220 : 265 + i % 3 * 8;
+        const controlX = right - (goblet ? 35 : 18);
+        const leftSide = goblet ? `V275 Q${left} 254 ${left} 232 V139` : `V139`;
+
+        makeCell(group, `M${left} 139 H${right} V${shoulderY}
+          Q${controlX} ${shoulderY + 18} ${footRight} 320 H${footLeft} ${leftSide} Z`,
+          goblet ? "goblet" : i % 2 ? "epithelialLight" : "epithelial",
+          goblet ? "goblet" : "ciliated-columnar");
+
+        makeCell(group, `M${right} ${shoulderY} V320 H${footRight}
+          Q${controlX} ${shoulderY + 18} ${right} ${shoulderY} Z`, "basal", "basal");
+        makeNucleus(group, right - (goblet ? 12 : 9), 307 - i % 2 * 2, 7.1, 8.2, 12);
+
+        if (goblet) {
+          makeCell(group, `M${left} 232 Q${left} 254 ${left + 14} 275 L${footLeft} 320 H${left} Z`,
+            "basal", "basal");
+          makeNucleus(group, left + 7, 307, 4.6, 7, -10);
+          drawMucus(group, (left + right) / 2, 139, 30);
+          makeNucleus(group, (footLeft + footRight) / 2 + 2, 291, 6.5, 13, 9);
+        } else {
+          const cx = left + width * (levels[i] > 238 ? 0.34 : 0.49);
+          makeNucleus(group, cx, levels[i], 10.5, 18, Math.sin(i * 1.2) * 11);
+          makeSvg("path", {
+            d: Array.from({ length: 11 }, (_, j) => {
+              const x = left + 4 + j * 7.5;
+              return `M${x} 139 Q${x + 2} 128 ${x + 4 + j % 2 * 2} ${120 - j % 3 * 2}`;
+            }).join(" "),
+            class: "cilia"
+          }, group);
+        }
+      }
+      finishFrame(group, 437, 139, floor);
+      annotate(group, "cilia", 298, 96, 298, 103, 299, 124);
+      annotate(group, "goblet cell", 561, 94, 561, 102, 537, 166);
+      annotate(group, "short basal cell", 791, 280, 782, 288, 741, 307);
+      makeText(group, 326, 347, "Every cell touches the basement membrane", "small-label");
+    }
+
+    function drawTransitional(group) {
+      const floor = drawFoundation(group);
+      const bottom = surface(274, [0, 7, -4, 3, -5, 4, 0]);
+      const middle = surface(228, [0, -5, 5, -8, 4, -4, 0]);
+      const top = surface(184, [0, 10, -2, 8, 1, 9, 0]);
+      drawLayer(group, bottom, floor, {
+        count: 11, variant: 3, tilt: -3, color: "basal", alternate: "middle", kind: "basal", nucleus: [10, 11]
+      });
+      drawLayer(group, middle, bottom, {
+        count: 9, shift: 10, tilt: 9, variant: 2, color: "middle", alternate: "epithelial", kind: "intermediate", nucleus: [12, 13]
+      });
+      drawLayer(group, top, middle, {
+        count: 8, shift: 7, tilt: -10, variant: 0, color: "middle", alternate: "upper", kind: "intermediate", nucleus: [13, 13]
+      });
+      const count = 5;
+      const width = tissueWidth / count;
+      for (let i = 0; i < count; i += 1) {
+        const left = tissueLeft + i * width;
+        const right = left + width;
+        const cx = (left + right) / 2;
+        const crown = 126 + i % 3 * 6;
+        makeCell(group, `M${left} 158 C${left + 16} ${crown - 9} ${right - 13} ${crown - 11} ${right} 158
+          L${right} ${heightAt(top, right)} ${edge(top, right, left)} Z`,
+          "umbrella", "umbrella");
+        if (i === 1 || i === 4) {
+          makeNucleus(group, cx - 18, 158, 10, 9, -8);
+          makeNucleus(group, cx + 15, 159, 10, 9, 9);
+        } else {
+          makeNucleus(group, cx, 159, 13, 10, -8);
+        }
+      }
+      finishFrame(group, 456, 135, floor);
+      annotate(group, "dome-shaped umbrella cell", 687, 90, 683, 97, 684, 135);
+      annotate(group, "two nuclei in one cell", 174, 86, 191, 94, 311, 159);
+      makeText(group, 342, 347, "Relaxed urothelium", "small-label");
+    }
+
+    function drawStratified(group, hasKeratin) {
+      const floor = drawFoundation(group, surface(313, [0, 8, -16, -5, 9, -12, -15, 9, 4, 0]));
+      const basalTop = surface(270, [0, 5, -10, -6, 6, -9, -10, 6, 4, 0]);
+      const middleTop = surface(225, [2, -4, 5, -5, 4, -6, 4, -3, 2, 0]);
+      const upperTop = surface(184, [2, 4, -5, -3, 3, -3, 2, -2, 2, 0]);
+      const surfaceBottom = surface(153, [0, -1, 4, 0, 3, -3, 1, -1, 2, 0]);
+      const surfaceTop = surface(133, [0, -3, 1, -2, 1, 2, -4, 0, -2, 0]);
       const rows = [
-        { y: 274, h: 46, count: 8, shape: "cuboidal" },
-        { y: 230, h: 44, count: 7, shape: "polyhedral" },
-        { y: 188, h: 42, count: 8, shape: "polyhedral" },
-        { y: 152, h: 36, count: 8, shape: "upper" },
-        { y: 124, h: 28, count: 9, shape: "surface" }
+        [basalTop, floor, { count: 13, tilt: 3, variant: 0, color: "basal", kind: "basal", nucleus: [7.6, 12] }],
+        [middleTop, basalTop, { count: 10, tilt: -8, variant: 4, color: "middle", alternate: "epithelial", kind: "polyhedral", nucleus: [10.8, 11] }],
+        [upperTop, middleTop, { count: 9, tilt: 9, variant: 2, color: "middle", alternate: "upper", kind: "polyhedral", nucleus: [11.2, 10.2] }],
+        [surfaceBottom, upperTop, { count: 9, tilt: -10, variant: 1, color: "upper", alternate: "epithelialLight", kind: "flattening", nucleus: [12.5, 7] }],
+        [surfaceTop, surfaceBottom, { count: 7, tilt: 15, variant: 3, color: "flat", alternate: "flatLight", kind: "surface", nucleus: [14.5, 4.7] }]
       ];
-      rows.forEach((row, rowIndex) => {
-        const isSurface = row.shape === "surface";
-        const w = 626 / row.count;
-        for (let i = 0; i < row.count; i++) {
-          const x = 136 + i * w;
-          const mid = x + w / 2;
-          makeSvg("path", {
-            d: isSurface
-              ? `M${x} ${row.y}
-                 L${x + w} ${row.y}
-                 L${x + w} ${row.y + row.h}
-                 L${x} ${row.y + row.h} Z`
-              : `M${x} ${row.y}
-                 L${x + w} ${row.y}
-                 L${x + w} ${row.y + row.h}
-                 L${x} ${row.y + row.h} Z`,
-            class: "cell-shape",
-            fill: palette[(i + rowIndex) % palette.length]
-          }, group);
-          const nucleusY = isSurface ? row.y + row.h - 8 : row.y + row.h * 0.56;
-          const nrx = isSurface ? 13 : 12;
-          const nry = isSurface ? 5 : 12;
-          makeNucleus(group, x + w / 2, nucleusY, nrx, nry, isSurface ? -3 : 0);
-        }
-      });
+      let surfaceCells;
+      for (const [top, bottom, config] of rows) {
+        surfaceCells = drawLayer(group, top, bottom, config);
+      }
 
       if (hasKeratin) {
-        makeSvg("rect", {
-          x: 136,
-          y: 96,
-          width: 626,
-          height: 28,
-          rx: 2,
-          ry: 2,
-          class: "keratin"
-        }, group);
-        makeText(group, 206, 92, "keratin layer", "small-label", "start");
-        makeLine(group, 306, 92, 354, 110);
+        const cornifiedMiddle = surface(109, [1, -1, 2, -1, -1, 1, 3, -1, 0, 0]);
+        const cornifiedTop = surface(86, [0, 2, -2, 3, 0, -3, 1, -1, 3, 0]);
+        drawLayer(group, cornifiedMiddle, surfaceTop, {
+          count: 8, shift: 5, tilt: -15, variant: 1, color: "cornified", kind: "cornified"
+        });
+        drawLayer(group, cornifiedTop, cornifiedMiddle, {
+          count: 7, shift: 4, tilt: 13, variant: 3, color: "cornified", kind: "cornified"
+        });
+        for (let i = 0; i < 37; i += 1) {
+          const x = tissueLeft + 8 + i * 16;
+          makeSvg("circle", { cx: x, cy: 140 + i % 4 * 2.7, r: 1.1, fill: "#815675", opacity: 0.6 }, group);
+        }
+        finishFrame(group, 447, heightAt(cornifiedTop, 447), floor);
+        annotate(group, "cornified cells have no nuclei", 674, 63, 675, 72, 669, 103);
+      } else {
+        finishFrame(group, 447, heightAt(surfaceTop, 447), floor);
+        const cell = surfaceCells[5];
+        annotate(group, "flattened surface nucleus", 673, 90, 672, 99, cell.cx, cell.cy);
       }
-
-      drawBaseLabels(svg, group, { x: 293, y: 296 }, { x: 304, y: 230 });
-      makeText(group, 700, 134, hasKeratin ? "dry surface, no nuclei" : "surface cells keep nuclei", "small-label");
-      makeLine(group, 672, 141, 620, hasKeratin ? 108 : 146);
+      annotate(group, "basal cells", 100, 254, 113, 263, 178, 295);
     }
 
     const drawers = {
@@ -860,8 +886,8 @@
       simpleColumnar: drawSimpleColumnar,
       pseudostratified: drawPseudostratified,
       transitional: drawTransitional,
-      keratinized: (svg, group) => drawStratified(svg, group, true),
-      nonkeratinized: (svg, group) => drawStratified(svg, group, false)
+      keratinized: group => drawStratified(group, true),
+      nonkeratinized: group => drawStratified(group, false)
     };
 
     // Render a crisp SVG diagram for the selected tissue.
@@ -873,8 +899,9 @@
       });
       makeSvg("title", { id: "svgTitle" }, svg).textContent = tissue.name;
       makeSvg("desc", { id: "svgDesc" }, svg).textContent = tissue.note;
+      defineTissueColors(svg);
       const group = makeSvg("g", { class: "fade-in" }, svg);
-      drawers[tissue.diagram.type](svg, group);
+      drawers[tissue.diagram.type](group);
       mount.replaceChildren(svg);
     }
 
