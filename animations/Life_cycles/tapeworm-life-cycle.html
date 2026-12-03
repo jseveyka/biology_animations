@@ -1124,7 +1124,6 @@
 
       drawLabel(`${hostName()} muscle tissue`, cx - 320, -180, cx - 205, -115);
       drawLabel("cysticercus larva", cx + 240, -155, cx + 120, -48);
-      drawLabel("immature scolex inside cyst", cx + 245, 168, cx - 38, 52, true);
       drawMiniCycleBadge(cx - 330, 214, "larval stage in muscle");
     }
 
@@ -1145,11 +1144,11 @@
         const t = Math.max(0, Math.min(1, p * 1.5 - i * 0.08));
         const x = lerp(cx - 234 + i * 22, mouthX, easeInOut(t));
         const y = lerp(104 + Math.sin(i) * 10, mouthY, easeInOut(t)) - Math.sin(t * Math.PI) * 38;
-        drawMeatEggBite(x, y, 0.38);
+        drawMeatCystBite(x, y, 0.38);
       }
 
       drawArrow(cx - 118, 88, mouthX, mouthY, "#8a4d16", 0.9);
-      drawLabel(`undercooked ${meatName()} with eggs`, cx - 335, -105, cx - 212, 116);
+      drawLabel(`undercooked ${meatName()} with cysticerci`, cx - 335, -105, cx - 212, 116);
       drawLabel("human definitive host", cx + 230, -168, humanX, humanY - 68);
       drawLabel("food enters mouth", cx + 170, 112, mouthX, mouthY, true);
       drawLabel("cysticerci in meat", cx - 14, 162, cx - 205, 112, true);
@@ -1200,74 +1199,160 @@
         drawConnectedProglottidChain(neckX + neckLength - 1, attachY + 18, earlySegments, p, { roundFirst: false });
       }
 
-      drawArrow(attachX + 70, attachY - 4, attachX + 258, attachY + 8, "#9a6a2c", 0.85);
+      if (count > 0) {
+        drawArrow(attachX + 70, attachY - 4, attachX + 258, attachY + 8, "#9a6a2c", 0.85);
+      }
       drawLabel("small portion of human intestine", cx - 328, -180, cx - 150, -95);
       drawLabel("cysticercus moves to wall", cx - 352, 176, cystX, cystY, true);
-      drawLabel("scolex attaches to intestinal wall", cx + 224, -178, attachX, attachY - 18);
-      drawLabel("scolex", cx + 258, -80, attachX, attachY, true);
-      drawLabel("neck region", cx + 270, 20, neckX + Math.max(14, neckLength), neckY, true);
+      if (count > 0) {
+        drawLabel("scolex attaches to intestinal wall", cx + 224, -178, attachX, attachY - 13);
+        drawLabel("scolex", cx + 258, -80, attachX, attachY, true);
+      }
       drawLabel("intestinal lumen", cx - 102, 114, cx, 24, true);
-      drawLabel("growth continues in the lumen", cx + 218, 138, attachX + 260, attachY + 26);
+      if (count > 0) drawLabel("growth continues in the lumen", cx + 218, 138, attachX + 260, attachY + 26);
     }
 
-    // Stage 8: adult tapeworm segment growth.
+    // Stage 8: adult tapeworm growing within an opened portion of small intestine.
+    function intestinalCenter(cx, distance) {
+      return {
+        x: cx - 390 + distance,
+        y: -15 + Math.sin((distance / 780 - 0.13) * Math.PI * 2) * 62
+      };
+    }
+
+    function intestinalWormPose(cx, distance) {
+      function position(d) {
+        const point = intestinalCenter(cx, d);
+        point.y -= 25 * Math.max(0, 1 - (d - 46) / 115);
+        return point;
+      }
+      const from = position(distance - 0.5);
+      const to = position(distance + 0.5);
+      return { ...position(distance), angle: Math.atan2(to.y - from.y, to.x - from.x) };
+    }
+
+    function drawIntestinalCutaway(cx) {
+      const lumen = new Path2D();
+      const start = intestinalCenter(cx, 0);
+      lumen.moveTo(start.x, start.y);
+      for (let distance = 5; distance <= 780; distance += 5) {
+        const { x, y } = intestinalCenter(cx, distance);
+        lumen.lineTo(x, y);
+      }
+
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "rgba(126, 63, 73, 0.16)";
+      ctx.lineWidth = 155;
+      ctx.translate(0, 6);
+      ctx.stroke(lumen);
+      ctx.translate(0, -6);
+      ctx.strokeStyle = "#a75765";
+      ctx.lineWidth = 147;
+      ctx.stroke(lumen);
+      ctx.strokeStyle = verticalTone(-142, 122, "#f5bcad", "#e4938d", "#bd6471");
+      ctx.lineWidth = 140;
+      ctx.stroke(lumen);
+      ctx.strokeStyle = "#c4747a";
+      ctx.lineWidth = 114;
+      ctx.stroke(lumen);
+      ctx.strokeStyle = verticalTone(-124, 112, "#fff3e5", "#ffe2d6", "#f5bfb5");
+      ctx.lineWidth = 107;
+      ctx.stroke(lumen);
+
+      ctx.strokeStyle = "rgba(160, 74, 89, 0.26)";
+      ctx.lineWidth = 3.2;
+      for (let distance = 19; distance < 780; distance += 28) {
+        const a = intestinalCenter(cx, distance - 1);
+        const b = intestinalCenter(cx, distance + 1);
+        const c = intestinalCenter(cx, distance);
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(Math.atan2(b.y - a.y, b.x - a.x));
+        ctx.stroke(new Path2D("M-5 -69 Q5 -61 0 -54 M-4 69 Q6 62 1 55"));
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
     function drawAdultTapeworm(p) {
       const cx = 7350;
-      drawCurvedIntestine(cx, 0, 0.95);
-      const count = Math.floor(4 + p * 18);
-      const startX = cx - 300;
-      const y = -22;
-      const neckX = startX + 30;
-      const neckLength = 54;
+      const poseAt = (distance) => intestinalWormPose(cx, distance);
+      drawIntestinalCutaway(cx);
 
-      drawScolex(startX, y, 0.56, 0);
-      drawAttachmentFibers(startX, y, 0.56);
-      drawNeck(neckX, y, neckLength);
-
-      const segments = [];
-      for (let i = 0; i < count; i += 1) {
-        segments.push({
-          color: i < 4 ? "#f7e8ca" : i < 13 ? "#e8c796" : "#d6ad79",
-          w: 21 + Math.min(i, 12) * 1.6,
-          h: 38 + Math.min(i, 12) * 2.2,
-          organ: i > 10
-        });
+      const head = poseAt(46);
+      const neckStart = 66;
+      const chainStart = 113;
+      const left = [];
+      const right = [];
+      for (let distance = neckStart; distance <= chainStart; distance += 1) {
+        const { x, y, angle } = poseAt(distance);
+        const halfWidth = lerp(9, 16, (distance - neckStart) / (chainStart - neckStart));
+        const dx = -Math.sin(angle) * halfWidth;
+        const dy = Math.cos(angle) * halfWidth;
+        left.push(`${x + dx},${y + dy}`);
+        right.unshift(`${x - dx},${y - dy}`);
       }
-      const chain = drawConnectedProglottidChain(neckX + neckLength - 1, y, segments, p, { roundFirst: false });
-      const immatureTarget = chain.centers[Math.min(1, chain.centers.length - 1)];
-      const olderTarget = chain.centers[chain.centers.length - 1];
+      paintShape(`M${left.join(" L")} L${right.join(" L")} Z`, "#edd1a5", colors.wormEdge, 2.1);
+      ctx.save();
+      ctx.translate(head.x, head.y);
+      ctx.rotate(head.angle);
+      drawAttachmentFibers(0, 0, 0.56);
+      drawScolex(0, 0, 0.56, 0);
+      ctx.restore();
 
-      drawArrow(startX + 70, y - 86, startX + 180, y - 86, "#9a6a2c", 0.8);
-      drawArrow(startX + 180, y - 86, startX + 290, y - 86, "#9a6a2c", 0.8);
-      drawLabel("scolex", cx - 345, -154, startX, y, true);
-      drawLabel("neck region", cx - 190, -164, neckX + 34, y, true);
-      drawLabel("new immature proglottids", cx - 90, 142, immatureTarget.x, y + 8);
-      drawLabel("older, larger proglottids", cx + 260, -160, olderTarget.x, y);
+      const count = Math.floor(4 + p * 18);
+      const segments = Array.from({ length: count }, (_, i) => ({
+        color: i < 4 ? "#f7e8ca" : i < 13 ? "#e8c796" : "#d6ad79",
+        w: 21 + Math.min(i, 12) * 1.6,
+        h: 34 + Math.min(i, 12) * 2.1,
+        organ: i > 10
+      }));
+      const naturalLength = segments.reduce((length, segment) => length + segment.w, 0);
+      const widthScale = Math.min(1, (741 - chainStart) / naturalLength);
+      segments.forEach((segment) => { segment.w *= widthScale; });
+      const chain = drawConnectedProglottidChain(chainStart - 3, 0, segments, p, {
+        roundFirst: false, poseAt
+      });
+      const immature = chain.centers[1];
+      const older = chain.centers.at(-1);
+
+      drawLabel("scolex", cx - 343, -185, head.x - 11, head.y - 6, true);
+      const exposedLumen = intestinalCenter(cx, 695);
+      drawLabel("small intestinal lumen", cx + 259, -192, exposedLumen.x, exposedLumen.y - 10);
+      drawLabel("new immature proglottids", cx - 227, 167, immature.x, immature.y);
+      drawLabel("older, larger proglottids", cx + 262, 181, older.x, older.y);
     }
 
     // Stage 9: proglottid maturation and fertilization.
     function drawProglottidMaturation(p) {
       const cx = 8400;
-      drawZoomBanner(cx, "Proglottids mature from neck to posterior end");
-      const baseX = cx - 390;
       const y = 10;
+      drawZoomBanner(cx, "Proglottids mature from neck to posterior end");
       const segments = [
-        { label: "immature", color: "#f7e8ca", w: 66, h: 86, organ: false },
-        { label: "immature", color: "#f3dfb4", w: 72, h: 92, organ: false },
-        { label: "mature", color: "#e8c796", w: 82, h: 106, organ: true },
-        { label: "mature", color: "#e0bd83", w: 88, h: 112, organ: true },
-        { label: "gravid", color: "#d0a16b", w: 96, h: 124, eggs: true },
-        { label: "gravid", color: "#c99158", w: 104, h: 132, eggs: true }
+        { color: "#f7e8ca", w: 82, h: 86 },
+        { color: "#f3dfb4", w: 90, h: 92 },
+        { color: "#e8c796", w: 104, h: 106, organ: true, poreSide: -1 },
+        { color: "#e0bd83", w: 112, h: 112, organ: true, poreSide: -1 },
+        { color: "#d0a16b", w: 118, h: 124, eggs: true },
+        { color: "#c99158", w: 126, h: 132, eggs: true }
       ];
+      const width = segments.reduce((sum, segment) => sum + segment.w - 1, 0);
+      const { centers } = drawConnectedProglottidChain(cx - width / 2, y, segments, p);
+      const [immature, , donor, recipient, , gravid] = centers;
+      const donorPore = genitalPore(donor, -1);
+      const recipientPore = genitalPore(recipient, -1);
+      drawSpermTransfer(donor, donorPore, recipient, recipientPore, p);
 
-      const chain = drawConnectedProglottidChain(baseX, y, segments, p);
-
-      drawFertilizationArrow(chain.centers[2].x + 18, y - 92, chain.centers[3].x - 18, y - 92, p);
-      drawTextBox("immature proglottid", cx - 360, -168);
-      drawTextBox("mature proglottid", cx - 74, -190);
-      drawTextBox("reproductive organs", cx + 20, 185, true);
-      drawTextBox("gravid proglottid", cx + 300, -175);
-      drawTextBox("self-fertilization or cross-fertilization between proglottids", cx - 20, -235, true, 250);
+      drawLabel("immature proglottid", immature.x, -148, immature.x, immature.y - immature.h / 2);
+      drawLabel("mature proglottid", donor.x - 22, -191, donor.x - 20, donor.y - donor.h / 2);
+      drawLabel("gravid proglottid", gravid.x, -170, gravid.x, gravid.y - gravid.h / 2);
+      drawLabel("genital pore", recipient.x + 112, -100, recipientPore.x, recipientPore.y - 6);
+      drawLabel("sperm transfer", (donorPore.x + recipientPore.x) / 2, -132,
+        (donorPore.x + recipientPore.x) / 2, Math.min(donorPore.y, recipientPore.y) - 34);
+      drawLabel("reproductive organs", donor.x, 145, donor.x + donor.w * 0.10, donor.y + donor.h * 0.18, true);
+      drawTextBox("Proglottids can self-fertilize or cross-fertilize", cx, 216, true, 400);
     }
 
     // Stage 10: eggs packed inside gravid proglottids.
@@ -1284,7 +1369,6 @@
           color: i < 2 ? "#d8ac76" : "#c99158",
           w: 96 + i * 22,
           h: 112 + i * 8,
-          organ: true,
           eggCount: Math.floor(6 + fullness * 26),
           fullness,
           bulge: i >= 2
@@ -1306,9 +1390,14 @@
 
       drawScolex(cx - 380, -36, 0.75, 0);
       drawNeck(cx - 348, -36, 42);
-      for (let i = 0; i < 7; i += 1) {
-        drawProglottidSegment(cx - 285 + i * 42, -36, 38 + i * 3, 58 + i * 4, i < 4 ? "#e8c796" : "#c99158", i >= 2, i >= 5);
-      }
+      const attachedSegments = Array.from({ length: 7 }, (_, i) => ({
+        w: 38 + i * 3,
+        h: 58 + i * 4,
+        color: i < 4 ? "#e8c796" : "#c99158",
+        organ: i >= 2 && i < 5,
+        eggs: i >= 5
+      }));
+      drawConnectedProglottidChain(cx - 307, -36, attachedSegments, p, { roundFirst: false });
 
       const move = easeInOut(Math.min(1, p * 1.35));
       const gx = lerp(cx + 30, cx + 230, move);
@@ -1393,7 +1482,7 @@
       drawScolex(cx + 5, 248, 0.8, 0);
       drawProglottidSegment(cx + 178, 248, 90, 84, "#e0bd83", true, false);
       drawReproductiveOrgans(cx + 178, 248, 90, 84, 1);
-      drawProglottidSegment(cx + 330, 248, 100, 92, "#c99158", false, true);
+      drawProglottidSegment(cx + 330, 248, 100, 92, "#c99158", false, false);
       drawEggsInsideSegment(cx + 330, 248, 100, 92, 18);
     }
 
@@ -1433,7 +1522,7 @@
       drawScolex(12680, -180, 1.15, 0);
       drawProglottidSegment(12480, 145, 96, 92, "#e0bd83", true, false);
       drawReproductiveOrgans(12480, 145, 96, 92, 0.8);
-      drawProglottidSegment(12730, 145, 108, 98, "#c99158", false, true);
+      drawProglottidSegment(12730, 145, 108, 98, "#c99158", false, false);
       drawEggsInsideSegment(12730, 145, 108, 98, 22);
     }
 
@@ -1555,7 +1644,7 @@
       ctx.restore();
     }
 
-    function drawMeatEggBite(x, y, scale = 1) {
+    function drawMeatCystBite(x, y, scale = 1) {
       ctx.save();
       ctx.translate(x, y);
       ctx.scale(scale, scale);
@@ -1566,8 +1655,8 @@
       ctx.ellipse(0, 0, 34, 22, -0.16, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      drawCysticercus(-8, -2, 0.18);
-      drawEgg(12, 5, 6);
+      drawCysticercus(-8, -2, 0.27);
+      drawCysticercus(13, 6, 0.15);
       ctx.restore();
     }
 
@@ -1575,29 +1664,47 @@
       ctx.save();
       ctx.translate(x, y);
       ctx.scale(scale, scale);
-      const blobs = [
-        { x: -62, y: 25, rx: 60, ry: 29 },
-        { x: 0, y: 15, rx: 70, ry: 34 },
-        { x: 60, y: 26, rx: 58, ry: 28 },
-        { x: -20, y: -16, rx: 58, ry: 30 },
-        { x: 34, y: -38, rx: 45, ry: 24 }
-      ];
-      blobs.forEach((blob, i) => {
-        ctx.fillStyle = i % 2 ? colors.feces : "#9c6639";
-        ctx.beginPath();
-        ctx.ellipse(blob.x, blob.y, blob.rx, blob.ry, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = colors.fecesDark;
-        ctx.lineWidth = 3;
-        ctx.stroke();
-      });
-      ctx.strokeStyle = "rgba(255,255,255,0.24)";
-      ctx.lineWidth = 3;
-      ctx.lineCap = "round";
+
+      ctx.fillStyle = "rgba(72, 47, 30, 0.17)";
       ctx.beginPath();
-      ctx.moveTo(-36, -24);
-      ctx.quadraticCurveTo(3, -42, 44, -28);
-      ctx.stroke();
+      ctx.ellipse(2, 39, 118, 15, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const pieces = [
+        { path: "M-111 24 C-118 10 -108 -6 -88 -10 C-76 -17 -61 -10 -47 -12 C-25 -12 -11 -2 -13 14 C-17 31 -39 39 -64 39 C-83 45 -103 39 -111 24Z", top: -15, bottom: 44 },
+        { path: "M11 22 C13 5 31 -4 51 -8 C71 -13 94 -10 107 0 C117 8 119 21 111 30 C101 41 78 43 53 37 C34 38 16 34 11 22Z", top: -13, bottom: 43 },
+        { path: "M-65 3 C-71 -9 -56 -24 -39 -27 C-23 -34 -3 -25 11 -30 C26 -35 45 -28 54 -20 C66 -12 67 1 59 13 C47 27 25 29 6 25 C-20 22 -53 29 -65 3Z", top: -33, bottom: 30 }
+      ];
+
+      for (const { path, top, bottom } of pieces) {
+        const shape = new Path2D(path);
+        const tone = ctx.createLinearGradient(0, top, 0, bottom);
+        tone.addColorStop(0, "#bc8a59");
+        tone.addColorStop(0.45, colors.feces);
+        tone.addColorStop(1, "#62432d");
+        ctx.fillStyle = tone;
+        ctx.strokeStyle = colors.fecesDark;
+        ctx.lineWidth = 2.5;
+        ctx.fill(shape);
+        ctx.stroke(shape);
+
+        ctx.save();
+        ctx.clip(shape);
+        for (let i = 0; i < 92; i += 1) {
+          const px = (i * 37 % 229) - 114;
+          const py = top + ((i * 29 % 67) / 67) * (bottom - top);
+          ctx.fillStyle = i % 2 ? "rgba(246, 199, 144, 0.22)" : "rgba(64, 39, 25, 0.27)";
+          ctx.beginPath();
+          ctx.ellipse(px, py, 0.9 + (i % 4) * 0.58, 0.8 + (i % 3) * 0.46, i * 0.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      ctx.lineCap = "round";
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(83, 52, 31, 0.46)";
+      ctx.stroke(new Path2D("M-17 -26 Q-25 -17 -19 -10 M24 -28 Q34 -19 32 -12 M82 -8 Q86 0 84 6 M-91 -7 Q-86 0 -87 6"));
       ctx.restore();
     }
 
@@ -1690,7 +1797,11 @@
       ctx.save();
       ctx.translate(x, y);
       ctx.scale(scale, scale);
-      ctx.fillStyle = colors.cyst;
+      const fluid = ctx.createRadialGradient(-16, -16, 7, 0, 0, 54);
+      fluid.addColorStop(0, "#e9faff");
+      fluid.addColorStop(0.64, colors.cyst);
+      fluid.addColorStop(1, "#9acfe0");
+      ctx.fillStyle = fluid;
       ctx.strokeStyle = colors.cystEdge;
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -1701,7 +1812,8 @@
       ctx.beginPath();
       ctx.ellipse(-16, -12, 16, 8, -0.35, 0, Math.PI * 2);
       ctx.fill();
-      drawLarva(8, 5, 0.55, -0.15, 0);
+      paintShape("M-27 28 C-10 27 -8 12 -7 3 C-4 -11 12 -15 24 -7 C31 -1 32 12 24 17 C16 21 11 18 5 23 C-4 32 -13 32 -27 28 Z",
+        "rgba(247, 230, 198, 0.85)", "rgba(132, 113, 82, 0.65)", 1.8);
       drawScolex(14, 0, 0.32, -0.2);
       ctx.restore();
     }
@@ -1718,123 +1830,127 @@
       ctx.restore();
     }
 
+    function paintShape(d, fill, stroke, width = 2.8) {
+      const path = new Path2D(d);
+      ctx.fillStyle = fill;
+      ctx.fill(path);
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = width;
+        ctx.lineJoin = "round";
+        ctx.stroke(path);
+      }
+      return path;
+    }
+
+    function verticalTone(top, bottom, light, mid, shade) {
+      const gradient = ctx.createLinearGradient(0, top, 0, bottom);
+      gradient.addColorStop(0, light);
+      gradient.addColorStop(0.5, mid);
+      gradient.addColorStop(1, shade);
+      return gradient;
+    }
+
+    function drawAnimalLeg(x, bend, y, fill, hoof, edge, width) {
+      ctx.save();
+      ctx.translate(x, 0);
+      paintShape(`M${-width},${y} C${-width - 3},${y + 22} ${bend - 8},91 ${bend - 8},105
+        L${bend - 11},122 Q${bend},130 ${bend + 11},122
+        L${bend + 9},105 Q${bend + 9},87 ${width},${y + 11} L${width},${y} Z`, fill, edge);
+      paintShape(`M${bend - 9},116 Q${bend},119 ${bend + 10},116 L${bend + 11},124
+        Q${bend + 7},130 ${bend - 10},127 Q${bend - 14},125 ${bend - 9},116 Z`, hoof, edge, 1.8);
+      ctx.strokeStyle = "#211d1b";
+      ctx.lineWidth = 1.5;
+      ctx.stroke(new Path2D(`M${bend - 3},121 L${bend - 3},127`));
+      ctx.restore();
+    }
+
+    function drawAnimalEye(x, y, size) {
+      ctx.fillStyle = "#372a27";
+      ctx.beginPath();
+      ctx.ellipse(x, y, size, size * 0.8, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fff2df";
+      ctx.beginPath();
+      ctx.arc(x - size * 0.3, y - size * 0.28, size * 0.27, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     function drawPig() {
-      ctx.fillStyle = "#eda6a5";
-      ctx.strokeStyle = "#a75e65";
+      const edge = "#9b6061";
+      const coat = verticalTone(-61, 91, "#fbd2be", "#eaa49c", "#c6807d");
+      const legs = verticalTone(62, 129, "#e7ada0", "#d5918a", "#b97475");
+      drawAnimalLeg(-48, 1, 66, "#c78983", "#77515a", edge, 12);
+      drawAnimalLeg(100, 8, 64, "#c78983", "#77515a", edge, 14);
+
+      ctx.lineCap = "round";
+      ctx.strokeStyle = edge;
       ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.ellipse(0, 18, 138, 72, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      ctx.stroke(new Path2D("M132 -8 C162 -28 177 -22 172 -5 C167 9 152 6 155 -5 C157 -12 165 -10 165 -4"));
+      paintShape(
+        "M-99 -28 C-81 -49 -45 -61 8 -60 C66 -61 110 -46 134 -15 C153 12 148 49 128 65 C115 78 89 86 61 87 C24 100 -32 91 -72 74 C-109 61 -124 30 -116 4 Z",
+        coat, edge);
+      drawAnimalLeg(-75, -3, 60, legs, "#744b51", edge, 16);
+      drawAnimalLeg(84, -7, 59, legs, "#744b51", edge, 17);
 
-      ctx.beginPath();
-      ctx.ellipse(-120, -8, 58, 48, 0.1, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = "#d97982";
-      ctx.beginPath();
-      ctx.ellipse(-166, -2, 29, 20, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = colors.ink;
-      ctx.beginPath();
-      ctx.arc(-174, -5, 3.5, 0, Math.PI * 2);
-      ctx.arc(-158, -5, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = "#eda6a5";
-      [
-        { baseA: [-154, -42], tip: [-165, -88], baseB: [-126, -54] },
-        { baseA: [-111, -50], tip: [-96, -94], baseB: [-78, -46] }
-      ].forEach((ear) => {
-        ctx.beginPath();
-        ctx.moveTo(ear.baseA[0], ear.baseA[1]);
-        ctx.lineTo(ear.tip[0], ear.tip[1]);
-        ctx.lineTo(ear.baseB[0], ear.baseB[1]);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      });
-
-      ctx.fillStyle = "#805554";
-      ctx.beginPath();
-      ctx.arc(-118, -20, 5, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = "#7f5154";
-      ctx.lineWidth = 5;
-      [-72, -10, 58, 106].forEach((legX) => {
-        ctx.beginPath();
-        ctx.moveTo(legX, 76);
-        ctx.lineTo(legX - 4, 128);
-        ctx.stroke();
-      });
-      ctx.strokeStyle = "#a75e65";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(140, 4);
-      ctx.bezierCurveTo(180, -28, 178, 30, 145, 20);
-      ctx.stroke();
+      paintShape("M-146 -41 Q-159 -55 -160 -77 Q-143 -71 -126 -47 Q-127 -37 -146 -41 Z", "#cc8b85", edge);
+      paintShape(
+        "M-93 -27 C-104 -47 -129 -54 -147 -39 C-156 -33 -163 -22 -178 -19 C-191 -17 -198 -9 -195 1 C-190 12 -171 18 -157 17 C-146 30 -132 38 -115 34 C-97 31 -87 12 -86 -4 Q-86 -16 -93 -27 Z",
+        verticalTone(-57, 40, "#f8c9b7", "#e5a398", "#c8847c"), edge);
+      paintShape("M-131 -40 C-125 -61 -107 -79 -94 -80 C-92 -65 -100 -48 -106 -35 Q-121 -28 -131 -40 Z", "#e6a398", edge);
+      paintShape("M-123 -41 Q-114 -61 -101 -65 Q-103 -50 -112 -40 Z", "#b86f73");
+      paintShape("M-192 -12 C-177 -18 -163 -15 -160 -6 C-158 5 -170 11 -185 9 C-195 7 -201 -4 -192 -12 Z",
+        verticalTone(-17, 12, "#eaa498", "#d48282", "#bc6971"), edge);
+      paintShape("M-188 -5 Q-189 -10 -184 -10 Q-178 -9 -179 -5 Q-182 -1 -188 -5 Z", "#75434a");
+      paintShape("M-173 -3 Q-174 -8 -169 -8 Q-164 -7 -165 -3 Q-168 1 -173 -3 Z", "#75434a");
+      drawAnimalEye(-135, -23, 4.2);
+      ctx.strokeStyle = "#925c59";
+      ctx.lineWidth = 2;
+      ctx.stroke(new Path2D("M-168 11 Q-157 16 -145 12 M-106 5 Q-106 18 -116 25"));
     }
 
     function drawCow() {
-      ctx.fillStyle = "#f2efe5";
-      ctx.strokeStyle = "#5d4f43";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.ellipse(0, 15, 145, 70, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#2f2f2f";
-      [
-        [-48, -8, 38, 24],
-        [28, 36, 34, 18],
-        [80, -2, 30, 26]
-      ].forEach((spot) => {
-        ctx.beginPath();
-        ctx.ellipse(spot[0], spot[1], spot[2], spot[3], 0.4, 0, Math.PI * 2);
-        ctx.fill();
-      });
+      const edge = "#65574f";
+      const coat = verticalTone(-60, 87, "#fffdf5", "#eee7da", "#bbb1a5");
+      const legs = verticalTone(65, 128, "#f0e8d9", "#cec2b5", "#a49a90");
+      drawAnimalLeg(-49, 3, 63, "#aba49a", "#49423e", edge, 13);
+      drawAnimalLeg(111, 4, 61, "#aba49a", "#49423e", edge, 14);
 
-      ctx.fillStyle = "#f2efe5";
-      ctx.beginPath();
-      ctx.ellipse(-124, -10, 56, 42, 0.1, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#d9b2a0";
-      ctx.beginPath();
-      ctx.ellipse(-160, -4, 30, 18, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.strokeStyle = "#8a6a35";
+      ctx.strokeStyle = edge;
       ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(-145, -44);
-      ctx.quadraticCurveTo(-164, -74, -190, -64);
-      ctx.moveTo(-105, -46);
-      ctx.quadraticCurveTo(-88, -76, -62, -66);
-      ctx.stroke();
+      ctx.lineCap = "round";
+      ctx.stroke(new Path2D("M131 -17 C156 -16 161 16 155 47 C151 63 154 69 158 79"));
+      paintShape("M155 72 Q166 76 166 92 Q162 96 158 93 Q151 89 155 72 Z", "#403b38");
+      const body = paintShape(
+        "M-101 -29 C-84 -47 -57 -57 -20 -59 C20 -57 67 -62 108 -52 C131 -43 141 -21 145 9 C146 36 130 64 107 72 C59 89 11 83 -24 76 C-50 81 -82 73 -99 53 C-113 34 -113 2 -101 -29 Z",
+        coat, edge);
+      ctx.save();
+      ctx.clip(body);
+      const markings = verticalTone(-60, 96, "#544b47", "#393431", "#2a2624");
+      paintShape("M-77 -59 C-63 -45 -65 -34 -55 -32 C-41 -36 -36 -25 -42 -15 C-50 2 -33 11 -46 22 C-60 35 -78 20 -81 7 C-91 -4 -109 3 -115 -10 L-116 -52 Z", markings);
+      paintShape("M3 -67 C28 -54 28 -34 49 -33 C64 -34 79 -17 65 -3 C58 4 40 -4 34 8 C29 21 16 20 8 10 C1 0 8 -12 -5 -19 C-17 -26 -10 -46 -21 -58 Z", markings);
+      paintShape("M83 82 C74 66 83 55 98 53 C111 52 110 33 121 27 C131 21 142 27 151 31 L152 93 Z", markings);
+      ctx.restore();
 
-      ctx.fillStyle = colors.ink;
-      ctx.beginPath();
-      ctx.arc(-125, -20, 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#5d4f43";
-      ctx.lineWidth = 5;
-      [-82, -18, 52, 116].forEach((legX) => {
-        ctx.beginPath();
-        ctx.moveTo(legX, 75);
-        ctx.lineTo(legX - 2, 132);
-        ctx.stroke();
-      });
-      ctx.strokeStyle = "#5d4f43";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(144, 0);
-      ctx.quadraticCurveTo(178, 28, 160, 84);
-      ctx.stroke();
+      drawAnimalLeg(-75, -7, 57, legs, "#47423e", edge, 17);
+      drawAnimalLeg(89, -9, 56, legs, "#47423e", edge, 17);
+      paintShape("M-132 -38 Q-144 -62 -164 -65 Q-152 -50 -148 -37 Z", "#d6bd92", edge, 1.8);
+      paintShape("M-107 -45 Q-101 -67 -84 -73 Q-87 -57 -94 -42 Z", "#e4cda6", edge, 1.8);
+      paintShape("M-102 -34 C-87 -40 -75 -41 -69 -32 C-78 -21 -91 -18 -105 -24 Z", "#a29a8c", edge);
+      paintShape(
+        "M-108 -45 C-91 -43 -83 -26 -87 -10 C-92 6 -104 21 -114 28 C-122 35 -135 37 -146 29 C-157 22 -171 13 -182 3 C-193 -6 -190 -20 -177 -24 C-162 -28 -150 -25 -142 -36 C-133 -46 -121 -49 -108 -45 Z",
+        verticalTone(-50, 35, "#fffaf0", "#e6ded2", "#b9aca0"), edge);
+      paintShape("M-149 -34 C-131 -52 -114 -50 -107 -41 C-102 -30 -121 -32 -127 -19 C-133 -8 -149 -18 -149 -34 Z", markings);
+      paintShape("M-130 -38 Q-147 -54 -163 -48 Q-166 -38 -153 -31 Q-142 -25 -132 -30 Z", "#d9cbc0", edge, 2.2);
+      paintShape("M-136 -34 Q-148 -44 -157 -43 Q-152 -33 -141 -33 Z", "#aa7f77");
+      paintShape("M-177 -20 C-194 -23 -201 -13 -196 -4 C-189 9 -173 14 -161 9 C-151 4 -154 -12 -163 -17 Z",
+        verticalTone(-24, 12, "#dfb0a1", "#c7958c", "#a46d68"), edge);
+      paintShape("M-188 -9 Q-187 -15 -181 -14 Q-176 -12 -179 -8 Q-183 -4 -188 -9 Z", "#73534d");
+      paintShape("M-172 -6 Q-170 -11 -166 -9 Q-161 -7 -165 -3 Q-169 -1 -172 -6 Z", "#73534d");
+      drawAnimalEye(-122, -21, 4.6);
+      ctx.strokeStyle = "#8c6c61";
+      ctx.lineWidth = 2;
+      ctx.stroke(new Path2D("M-169 11 Q-159 16 -145 12 M-106 0 Q-109 12 -121 22"));
     }
 
     function drawDigestivePath(x1, y1, x2, y2, p) {
@@ -1989,55 +2105,38 @@
       ctx.save();
       ctx.translate(x, y);
       ctx.scale(scale, scale);
-      ctx.strokeStyle = colors.ink;
-      ctx.lineWidth = 4;
-      ctx.fillStyle = "#f2c7a1";
-      ctx.beginPath();
-      ctx.arc(0, -88, 48, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#704e38";
-      ctx.beginPath();
-      ctx.arc(-8, -112, 44, Math.PI, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = colors.ink;
-      ctx.beginPath();
-      ctx.arc(-16, -92, 4, 0, Math.PI * 2);
-      ctx.arc(16, -92, 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#934a42";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(0, -76, 11, 0, Math.PI);
-      ctx.stroke();
-      ctx.fillStyle = "#6fb3c5";
-      ctx.strokeStyle = "#346070";
-      ctx.lineWidth = 4;
-      roundRect(-52, -38, 104, 138, 26, true, true);
-      ctx.strokeStyle = "#346070";
-      ctx.lineWidth = 8;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(-48, 0);
-      ctx.lineTo(-100, 62);
-      ctx.moveTo(48, 0);
-      ctx.lineTo(112, eating ? -40 : 58);
-      ctx.stroke();
-      ctx.strokeStyle = "#394e56";
-      ctx.beginPath();
-      ctx.moveTo(-28, 100);
-      ctx.lineTo(-52, 168);
-      ctx.moveTo(28, 100);
-      ctx.lineTo(58, 168);
-      ctx.stroke();
+
+      const skin = verticalTone(-129, -30, "#f9d8b8", "#e9b58f", "#ca916f");
+      const shirt = verticalTone(-42, 108, "#83c7ce", "#589eae", "#3d798e");
+      const trousers = verticalTone(85, 167, "#587681", "#405a64", "#2b424b");
+      paintShape("M-42 91 Q-3 99 44 91 L59 159 Q49 170 35 165 L5 114 L-4 114 L-34 164 Q-47 170 -57 159 Z", trousers, "#374d54");
+      paintShape("M-35 160 Q-37 171 -47 174 L-67 174 Q-75 172 -68 167 L-52 159 Z", "#415058");
+      paintShape("M39 162 L53 157 Q66 169 74 169 Q79 175 69 176 L48 174 Z", "#415058");
+
+      paintShape("M-37 -27 Q-56 -26 -64 -13 C-71 5 -79 26 -98 44 Q-103 49 -96 57 Q-87 65 -78 57 C-59 40 -50 25 -44 5 Z", "#dfb18f", "#956d59");
+      paintShape("M-19 -55 H19 L24 -25 Q0 -10 -24 -25 Z", skin, "#946b58");
+      paintShape("M-24 -33 Q-10 -20 0 -22 Q12 -22 24 -34 Q44 -31 54 -16 C61 3 55 23 51 41 L49 93 Q4 109 -47 93 L-51 44 C-61 17 -65 -12 -46 -25 Z", shirt, "#346070");
+      paintShape("M-21 -33 Q1 -16 24 -33 Q16 -23 12 -17 Q-1 -12 -13 -17 Z", "#437f90");
       if (eating) {
-        ctx.strokeStyle = "#777";
+        paintShape("M45 -20 Q62 -14 66 6 L72 31 Q75 39 81 32 L91 -22 Q93 -34 105 -33 Q113 -30 109 -20 L104 38 Q100 69 81 68 Q60 69 51 48 L42 16 Z", skin, "#946b58");
+        paintShape("M41 -23 Q57 -24 65 -6 L68 11 Q55 22 42 17 L36 1 Z", shirt, "#346070");
+        ctx.strokeStyle = "#64737a";
         ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(94, -30);
-        ctx.lineTo(4, -74);
-        ctx.stroke();
+        ctx.lineCap = "round";
+        ctx.stroke(new Path2D("M103 -25 L20 -68 M20 -68 L10 -74 M21 -70 L12 -78 M19 -65 L9 -71"));
       }
+
+      paintShape("M-39 -96 C-50 -103 -52 -81 -42 -76 L-34 -75 M37 -97 C49 -104 50 -83 42 -77 L34 -76", skin, "#946b58");
+      paintShape("M-39 -106 C-31 -129 23 -140 37 -111 C46 -89 37 -65 22 -54 C11 -45 -9 -44 -22 -53 C-36 -63 -44 -82 -39 -106 Z", skin, "#946b58");
+      paintShape("M-42 -88 C-51 -108 -42 -130 -24 -139 C-4 -149 22 -144 36 -133 C48 -124 48 -107 42 -92 C37 -100 34 -113 27 -119 C17 -110 3 -111 -6 -118 C-21 -107 -29 -110 -36 -99 L-39 -86 Z",
+        verticalTone(-145, -86, "#8b5d43", "#694635", "#4b3028"), "#5c3c2d");
+      drawAnimalEye(-14, -92, 3.5);
+      drawAnimalEye(15, -92, 3.5);
+      ctx.strokeStyle = "#a47761";
+      ctx.lineWidth = 1.9;
+      ctx.lineCap = "round";
+      ctx.stroke(new Path2D("M2 -89 Q0 -84 -2 -82 Q0 -79 4 -81"));
+      paintShape("M-10 -76 Q0 -71 11 -76 Q7 -66 0 -66 Q-6 -66 -10 -76 Z", "#8c4843", "#865048", 1.5);
       ctx.restore();
     }
 
@@ -2079,8 +2178,6 @@
         drawCysticercus(-38, 3, 0.26);
         drawCysticercus(2, -11, 0.25);
         drawCysticercus(34, 16, 0.23);
-        drawEgg(-18, 18, 6);
-        drawEgg(22, -4, 5.5);
       }
       ctx.fillStyle = colors.ink;
       ctx.font = "700 16px Arial";
@@ -2152,58 +2249,58 @@
       ctx.rotate(rotation);
       const hooked = state.host === "pig";
 
-      ctx.fillStyle = colors.worm;
-      ctx.strokeStyle = colors.wormEdge;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 36, 31, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      const head = ctx.createRadialGradient(-13, -14, 4, 0, 0, 43);
+      head.addColorStop(0, "#fff7dc");
+      head.addColorStop(0.56, "#efd4a7");
+      head.addColorStop(1, "#bc8c59");
+      paintShape("M32 -19 C41 -11 42 8 31 20 C23 29 9 29 0 29 C-14 33 -27 25 -34 15 C-41 4 -39 -11 -32 -22 C-24 -31 -12 -33 0 -30 C12 -33 24 -30 32 -19 Z",
+        head, "#9b693e", 3);
 
-      ctx.fillStyle = "rgba(255,255,255,0.28)";
-      ctx.beginPath();
-      ctx.ellipse(-10, -10, 12, 7, -0.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = "#f8ebcf";
-      ctx.strokeStyle = "#b9874e";
-      ctx.lineWidth = 2.5;
-      [[0, -15], [15, 0], [0, 15], [-15, 0]].forEach((spot) => {
-        ctx.beginPath();
-        ctx.ellipse(spot[0], spot[1], 8.5, 7, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      });
-
-      ctx.fillStyle = hooked ? "#dfbd82" : "#ecd5aa";
-      ctx.strokeStyle = "#9a6a2c";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(0, 0, hooked ? 9 : 6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      if (hooked) {
-        ctx.strokeStyle = "#7f551d";
-        ctx.lineWidth = 2;
-        for (let i = 0; i < 10; i += 1) {
-          const a = i * Math.PI * 2 / 10;
-          const innerX = Math.cos(a) * 8;
-          const innerY = Math.sin(a) * 8;
-          const outerX = Math.cos(a) * 17;
-          const outerY = Math.sin(a) * 15;
-          ctx.beginPath();
-          ctx.moveTo(innerX, innerY);
-          ctx.quadraticCurveTo(outerX, outerY, Math.cos(a + 0.32) * 13, Math.sin(a + 0.32) * 13);
-          ctx.stroke();
-        }
-      } else {
-        ctx.strokeStyle = "rgba(154, 106, 44, 0.5)";
+      const suckers = [
+        { x: -15, y: -12, angle: -0.45 },
+        { x: 14, y: -12, angle: 0.45 },
+        { x: -15, y: 13, angle: 0.45 },
+        { x: 14, y: 13, angle: -0.45 }
+      ];
+      for (const cup of suckers) {
+        ctx.save();
+        ctx.translate(cup.x, cup.y);
+        ctx.rotate(cup.angle);
+        const rim = verticalTone(-10, 10, "#fff9e1", "#eacc9b", "#cca170");
+        const recess = ctx.createRadialGradient(0, 2, 1, 0, 0, 8);
+        recess.addColorStop(0, "#8f613f");
+        recess.addColorStop(1, "#e4bf90");
+        ctx.fillStyle = rim;
+        ctx.strokeStyle = "#af7e54";
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.arc(0, 0, 10, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, 11, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
         ctx.stroke();
+        ctx.fillStyle = recess;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 7.3, 5.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
+
+      if (hooked) {
+        paintShape("M0 -8 C6 -8 9 -4 8 1 C8 7 2 10 -3 7 C-8 6 -10 1 -8 -4 Q-6 -9 0 -8 Z",
+          verticalTone(-8, 8, "#ffedbd", "#e0b67e", "#aa7548"), "#9a6a45", 1.3);
+        ctx.strokeStyle = "#7b502e";
+        ctx.lineWidth = 1.45;
+        ctx.lineCap = "round";
+        for (let i = 0; i < 16; i += 1) {
+          const a = i * Math.PI * 2 / 16;
+          const reach = i % 2 ? 13 : 16;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * 6, Math.sin(a) * 6);
+          ctx.quadraticCurveTo(Math.cos(a) * reach, Math.sin(a) * reach,
+            Math.cos(a + 0.16) * (reach - 3), Math.sin(a + 0.16) * (reach - 3));
+          ctx.stroke();
+        }
+      }
+
       ctx.restore();
     }
 
@@ -2224,29 +2321,19 @@
     }
 
     function drawNeck(x, y, length) {
+      if (length <= 1) return;
       ctx.save();
-      ctx.fillStyle = "#f7e8ca";
-      ctx.strokeStyle = colors.wormEdge;
-      ctx.lineWidth = 3;
-      roundRect(x, y - 15, length, 30, 12, true, true);
+      const w = length + 2;
+      paintShape(`M${x - 2},${y - 11} Q${x + w * 0.42},${y - 7} ${x + w},${y - 15}
+        L${x + w},${y + 15} Q${x + w * 0.42},${y + 7} ${x - 2},${y + 11} Z`,
+        verticalTone(y - 15, y + 15, "#fff0d3", "#ecd2a9", "#be8e5a"), colors.wormEdge, 2.1);
       ctx.restore();
     }
 
     function drawProglottidSegment(x, y, w, h, fill, hasOrgans, hasEggs) {
-      ctx.save();
-      ctx.fillStyle = fill || colors.worm;
-      ctx.strokeStyle = colors.wormEdge;
-      ctx.lineWidth = 3;
-      roundRect(x - w / 2, y - h / 2, w, h, 7, true, true);
-      ctx.strokeStyle = "rgba(135, 91, 44, 0.25)";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(x - w / 2 + 8, y);
-      ctx.lineTo(x + w / 2 - 8, y);
-      ctx.stroke();
+      drawConnectedProglottidSegment(x - w / 2, y, w, h, fill, true, true);
       if (hasOrgans) drawReproductiveOrgans(x, y, w, h, 0);
       if (hasEggs) drawEggsInsideSegment(x, y, w, h, 13);
-      ctx.restore();
     }
 
     function drawConnectedProglottidChain(startX, y, segments, phase = 0, options = {}) {
@@ -2254,92 +2341,131 @@
       const centers = [];
 
       segments.forEach((seg, i) => {
-        const centerX = cursor + seg.w / 2;
+        const position = cursor + seg.w / 2;
+        const pose = options.poseAt ? options.poseAt(position) : { x: position, y, angle: 0 };
         const isFirst = i === 0 && options.roundFirst !== false;
         const isLast = i === segments.length - 1;
-        drawConnectedProglottidSegment(cursor, y, seg.w, seg.h, seg.color, isFirst, isLast);
+        ctx.save();
+        ctx.translate(pose.x, pose.y);
+        ctx.rotate(pose.angle);
+        drawConnectedProglottidSegment(-seg.w / 2, 0, seg.w, seg.h, seg.color, isFirst, isLast);
 
-        if (seg.organ) drawReproductiveOrgans(centerX, y, seg.w, seg.h, phase + i);
-        if (seg.eggCount) drawEggsInsideSegment(centerX, y, seg.w, seg.h, seg.eggCount);
-        else if (seg.eggs) drawEggsInsideSegment(centerX, y, seg.w, seg.h, 14);
-        if (seg.bulge) drawBulgeLines(centerX, y, seg.w, seg.h, seg.fullness || 1);
+        if (seg.organ) {
+          drawReproductiveOrgans(0, 0, seg.w, seg.h, phase + i, seg.poreSide ?? (i % 2 ? 1 : -1));
+        }
+        if (seg.eggCount) drawEggsInsideSegment(0, 0, seg.w, seg.h, seg.eggCount);
+        else if (seg.eggs) drawEggsInsideSegment(0, 0, seg.w, seg.h, 14);
+        if (seg.bulge) drawBulgeLines(0, 0, seg.w, seg.h, seg.fullness || 1);
+        ctx.restore();
 
-        centers.push({ x: centerX, y, w: seg.w, h: seg.h });
-        cursor += seg.w - 1;
+        centers.push({ x: pose.x, y: pose.y, w: seg.w, h: seg.h });
+        cursor += seg.w - (options.poseAt ? 3.6 : 1);
       });
 
       return { centers, endX: cursor };
     }
 
     function drawConnectedProglottidSegment(x, y, w, h, fill, roundLeft, roundRight) {
-      const r = 8;
       const top = y - h / 2;
       const bottom = y + h / 2;
       const right = x + w;
+      const corner = Math.min(8, w * 0.23);
+      const left = roundLeft ? corner : 2;
+      const end = roundRight ? corner : 2;
 
       ctx.save();
-      ctx.fillStyle = fill || colors.worm;
-      ctx.strokeStyle = colors.wormEdge;
-      ctx.lineWidth = 3;
+      const outline = paintShape(
+        `M${x + left},${top + 1}
+        Q${x + w * 0.48},${top + 4} ${right - end},${top}
+        Q${right},${top} ${right},${top + end}
+        Q${right - 2},${y} ${right},${bottom - end}
+        Q${right},${bottom} ${right - end},${bottom}
+        Q${x + w * 0.48},${bottom - 3} ${x + left},${bottom - 1}
+        Q${x},${bottom - 1} ${x},${bottom - left}
+        Q${x + 1.5},${y} ${x},${top + left}
+        Q${x},${top} ${x + left},${top + 1} Z`,
+        fill || colors.worm, "#a67549", 2.1);
 
-      ctx.beginPath();
-      ctx.moveTo(x + (roundLeft ? r : 0), top);
-      ctx.lineTo(right - (roundRight ? r : 0), top);
-      if (roundRight) ctx.quadraticCurveTo(right, top, right, top + r);
-      else ctx.lineTo(right, top);
-      ctx.lineTo(right, bottom - (roundRight ? r : 0));
-      if (roundRight) ctx.quadraticCurveTo(right, bottom, right - r, bottom);
-      else ctx.lineTo(right, bottom);
-      ctx.lineTo(x + (roundLeft ? r : 0), bottom);
-      if (roundLeft) ctx.quadraticCurveTo(x, bottom, x, bottom - r);
-      else ctx.lineTo(x, bottom);
-      ctx.lineTo(x, top + (roundLeft ? r : 0));
-      if (roundLeft) ctx.quadraticCurveTo(x, top, x + r, top);
-      else ctx.lineTo(x, top);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+      ctx.clip(outline);
+      const volume = ctx.createLinearGradient(0, top, 0, bottom);
+      volume.addColorStop(0, "rgba(116, 70, 44, 0.14)");
+      volume.addColorStop(0.24, "rgba(255, 251, 228, 0.55)");
+      volume.addColorStop(0.50, "rgba(255, 244, 223, 0.20)");
+      volume.addColorStop(1, "rgba(123, 76, 48, 0.25)");
+      ctx.fillStyle = volume;
+      ctx.fillRect(x, top, w, h);
 
-      ctx.strokeStyle = "rgba(135, 91, 44, 0.28)";
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(x + 8, y);
-      ctx.lineTo(right - 8, y);
-      ctx.stroke();
-
-      if (!roundLeft) {
-        ctx.strokeStyle = "rgba(135, 91, 44, 0.55)";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(x, top + 7);
-        ctx.lineTo(x, bottom - 7);
-        ctx.stroke();
-      }
-
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = "rgba(255, 246, 221, 0.68)";
+      ctx.stroke(new Path2D(`M${x + left + 2},${top + 7} Q${x + w / 2},${top + 9} ${right - end - 2},${top + 6}`));
+      ctx.strokeStyle = "rgba(138, 84, 51, 0.35)";
+      ctx.stroke(new Path2D(`M${right - 3},${top + 6} Q${right - 7},${y} ${right - 3},${bottom - 6}`));
       ctx.restore();
     }
 
-    function drawReproductiveOrgans(x, y, w, h, phase = 0) {
+    function genitalPore({ x, y, w, h }, side) {
+      return { x: x + w * 0.10, y: y + side * h / 2 };
+    }
+
+    function drawReproductiveOrgans(x, y, w, h, phase = 0, poreSide = -1) {
+      const pore = genitalPore({ x, y, w, h }, poreSide);
       ctx.save();
-      ctx.strokeStyle = colors.organs;
-      ctx.lineWidth = 3;
-      ctx.lineCap = "round";
-      const pulseSize = 1 + Math.sin((state.time + phase) * 4) * 0.03;
       ctx.translate(x, y);
-      ctx.scale(pulseSize, pulseSize);
+      ctx.lineWidth = 2.8;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = colors.organs;
       ctx.beginPath();
-      ctx.moveTo(-w * 0.25, -h * 0.2);
-      ctx.bezierCurveTo(-w * 0.05, -h * 0.35, w * 0.18, -h * 0.18, w * 0.08, 0);
-      ctx.bezierCurveTo(-w * 0.08, h * 0.22, w * 0.22, h * 0.26, w * 0.25, h * 0.04);
+      ctx.moveTo(-w * 0.31, -h * 0.20);
+      ctx.bezierCurveTo(-w * 0.12, -h * 0.34, w * 0.13, -h * 0.16, w * 0.06, 0);
+      ctx.bezierCurveTo(-w * 0.05, h * 0.12, -w * 0.22, h * 0.29, -w * 0.27, h * 0.15);
       ctx.stroke();
+
+      ctx.strokeStyle = "#915276";
+      ctx.stroke(new Path2D(`M${w * 0.1} ${poreSide * h / 2}
+        Q${w * 0.23} ${poreSide * h * 0.24} ${w * 0.04} 0
+        Q${-w * 0.30} ${poreSide * h * 0.09} ${-w * 0.25} ${poreSide * h * 0.24}
+        M${w * 0.1} ${poreSide * h / 2}
+        Q${w * 0.32} ${poreSide * h * 0.18} ${w * 0.1} ${-poreSide * h * 0.18}`));
+
+      ctx.fillStyle = colors.organs;
+      const ovaryRadius = Math.min(w * 0.13, 9);
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(w * (0.10 + side * 0.12), -poreSide * h * 0.18,
+          ovaryRadius, ovaryRadius * 0.60, side * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const pulse = 1 + Math.sin((state.time + phase) * 4) * 0.07;
+      ctx.fillStyle = "#612b57";
+      ctx.strokeStyle = "#fff0db";
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.arc(-w * 0.18, h * 0.16, 7, 0, Math.PI * 2);
-      ctx.arc(w * 0.18, -h * 0.14, 7, 0, Math.PI * 2);
+      ctx.ellipse(pore.x - x, pore.y - y, Math.min(6, w * 0.14) * pulse, Math.min(3.8, w * 0.09), 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.stroke();
       ctx.restore();
     }
 
     function drawEggsInsideSegment(x, y, w, h, count) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(139, 73, 47, 0.58)";
+      ctx.lineWidth = 2.8;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(x, y - h * 0.35);
+      ctx.lineTo(x, y + h * 0.35);
+      const rows = Math.max(3, Math.floor(h / 16));
+      for (let i = 0; i < rows; i += 1) {
+        const branchY = y - h * 0.28 + i * (h * 0.60 / (rows - 1));
+        const reach = w * (0.29 + 0.06 * Math.sin(i * 1.6));
+        for (const side of [-1, 1]) {
+          ctx.moveTo(x, branchY);
+          ctx.quadraticCurveTo(x + side * reach * 0.48, branchY - 7, x + side * reach, branchY + 1);
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
+
       const cols = Math.max(3, Math.floor(w / 22));
       for (let i = 0; i < count; i += 1) {
         const col = i % cols;
@@ -2433,24 +2559,63 @@
       ctx.restore();
     }
 
-    function drawFertilizationArrow(x1, y1, x2, y2, p) {
+    function drawSpermTransfer(donor, out, recipient, into, p) {
+      const bridgeY = Math.min(out.y, into.y) - 44;
+      const donorStart = { x: donor.x - donor.w * 0.25, y: donor.y - donor.h * 0.24 };
+      const recipientEnd = { x: recipient.x + recipient.w * 0.10, y: recipient.y + recipient.h * 0.18 };
+      const legs = [
+        [donorStart, { x: donor.x - donor.w * 0.30, y: donor.y - 2 },
+          { x: out.x + 11, y: out.y + 27 }, out],
+        [out, { x: out.x + 22, y: bridgeY },
+          { x: into.x + 22, y: bridgeY }, into],
+        [into, { x: into.x + 16, y: into.y + 28 },
+          { x: recipientEnd.x + 21, y: recipientEnd.y - 18 }, recipientEnd]
+      ];
+      function pointAlong(legIndex, t) {
+        const [a, b, c, d] = legs[legIndex];
+        const u = 1 - t;
+        return {
+          x: u ** 3 * a.x + 3 * u * u * t * b.x + 3 * u * t * t * c.x + t ** 3 * d.x,
+          y: u ** 3 * a.y + 3 * u * u * t * b.y + 3 * u * t * t * c.y + t ** 3 * d.y
+        };
+      }
+
+      // The raised bridge represents contact between the two reproductive openings.
+      // Sperm enter the receiving duct at the lateral pore, then travel inward.
+      const [, c1, c2] = legs[1];
+      const bridge = new Path2D(`M${out.x},${out.y} C${c1.x},${c1.y} ${c2.x},${c2.y} ${into.x},${into.y}`);
       ctx.save();
-      ctx.strokeStyle = colors.organs;
-      ctx.fillStyle = colors.organs;
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#94537e";
+      ctx.lineWidth = 7;
       ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.bezierCurveTo(x1 + 38, y1 - 45, x2 - 38, y2 - 45, x2, y2);
-      ctx.stroke();
-      drawArrowHead(x1, y1, x2, y2, colors.organs);
-      const beadT = (state.time * 0.7 + p) % 1;
-      const bx = lerp(x1, x2, beadT);
-      const by = y1 - Math.sin(beadT * Math.PI) * 38;
-      ctx.fillStyle = "#f49ab0";
-      ctx.beginPath();
-      ctx.arc(bx, by, 7, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.stroke(bridge);
+      ctx.strokeStyle = "#f3bed0";
+      ctx.lineWidth = 3;
+      ctx.stroke(bridge);
+
+      for (let i = 0; i < 5; i += 1) {
+        const progress = (state.time * 0.62 + p * 0.1 + i * 0.56) % 3;
+        const leg = Math.floor(progress);
+        const t = progress - leg;
+        const point = pointAlong(leg, t);
+        const before = pointAlong(leg, Math.max(0, t - 0.01));
+        const after = pointAlong(leg, Math.min(1, t + 0.01));
+        ctx.save();
+        ctx.translate(point.x, point.y);
+        ctx.rotate(Math.atan2(after.y - before.y, after.x - before.x));
+        const wave = Math.sin(state.time * 17 + i) * 3.2;
+        ctx.strokeStyle = "#48274f";
+        ctx.lineWidth = 1.8;
+        ctx.stroke(new Path2D(`M-2,0 Q-6,${wave} -10,0 Q-14,${-wave} -17,0`));
+        ctx.fillStyle = "#48274f";
+        ctx.strokeStyle = "#fff0dc";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 4.0, 2.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
       ctx.restore();
     }
 
