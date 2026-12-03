@@ -255,24 +255,6 @@
       fill: #172033;
     }
 
-    .cell {
-      fill: var(--cell);
-      stroke: var(--cell-line);
-      stroke-width: 8;
-    }
-
-    .membrane-band {
-      fill: rgba(43, 138, 110, 0.13);
-      stroke: rgba(43, 138, 110, 0.35);
-      stroke-width: 2;
-    }
-
-    .nucleus {
-      fill: var(--nucleus);
-      stroke: var(--nucleus-line);
-      stroke-width: 5;
-    }
-
     .leader {
       stroke: #617083;
       stroke-width: 2;
@@ -462,6 +444,50 @@
           <marker id="arrowSoft" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
             <path d="M2,2 L10,6 L2,10 Z" fill="#7b8794"></path>
           </marker>
+          <linearGradient id="cytoplasmFill" x1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#d0ede2"></stop>
+            <stop offset="0.38" stop-color="#eefaf4"></stop>
+            <stop offset="1" stop-color="#dff3e9"></stop>
+          </linearGradient>
+          <linearGradient id="membraneFill" x1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#a9dacc"></stop>
+            <stop offset="0.5" stop-color="#e4f2ea"></stop>
+            <stop offset="1" stop-color="#9bd0be"></stop>
+          </linearGradient>
+          <pattern id="membraneLipids" width="12" height="34" patternUnits="userSpaceOnUse">
+            <path d="M4 9 L4.5 15 M8 9 L7.5 15 M4 25 L4.5 19 M8 25 L7.5 19"
+              stroke="#38856f" stroke-width="1.1" stroke-linecap="round"></path>
+            <circle cx="6" cy="5.5" r="3" fill="#c1e8d9" stroke="#38856f"></circle>
+            <circle cx="6" cy="28.5" r="3" fill="#c1e8d9" stroke="#38856f"></circle>
+          </pattern>
+          <radialGradient id="nuclearFill" cx="0.35" cy="0.26" r="0.81">
+            <stop offset="0" stop-color="#fdfcff"></stop>
+            <stop offset="0.67" stop-color="#eaebff"></stop>
+            <stop offset="1" stop-color="#ced4f6"></stop>
+          </radialGradient>
+          <linearGradient id="proteinRest" x1="0" x2="1">
+            <stop offset="0" stop-color="#7299c7"></stop>
+            <stop offset="0.37" stop-color="#d2e5f8"></stop>
+            <stop offset="0.63" stop-color="#a4c3e6"></stop>
+            <stop offset="1" stop-color="#5f87b7"></stop>
+          </linearGradient>
+          <linearGradient id="proteinOpen" x1="0" x2="1">
+            <stop offset="0" stop-color="#3c9870"></stop>
+            <stop offset="0.37" stop-color="#c1edcb"></stop>
+            <stop offset="0.63" stop-color="#84cc9f"></stop>
+            <stop offset="1" stop-color="#3a986f"></stop>
+          </linearGradient>
+          <linearGradient id="proteinBlocked" x1="0" x2="1">
+            <stop offset="0" stop-color="#ac6673"></stop>
+            <stop offset="0.37" stop-color="#f5c2c7"></stop>
+            <stop offset="0.63" stop-color="#de9ba5"></stop>
+            <stop offset="1" stop-color="#ae6473"></stop>
+          </linearGradient>
+          <linearGradient id="poreFill" x1="0" x2="1">
+            <stop offset="0" stop-color="#4c718a" stop-opacity="0.46"></stop>
+            <stop offset="0.5" stop-color="#f1fbff" stop-opacity="0.91"></stop>
+            <stop offset="1" stop-color="#4c718a" stop-opacity="0.46"></stop>
+          </linearGradient>
           <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
             <feGaussianBlur stdDeviation="4" result="blur"></feGaussianBlur>
             <feMerge>
@@ -494,9 +520,15 @@
     function cellFrame(x, y, width, height) {
       return `
         <g>
-          <rect x="${x}" y="${y}" width="${width}" height="${height}" rx="0" class="cell"></rect>
-          <rect x="${x + 5}" y="${y + 5}" width="${width - 10}" height="34" class="membrane-band"></rect>
-          <text x="${x + 18}" y="${y + 32}" class="small-label">plasma membrane</text>
+          <rect x="${x + 3}" y="${y + 6}" width="${width}" height="${height}" rx="32" fill="#366b61" opacity="0.12"></rect>
+          <rect x="${x}" y="${y}" width="${width}" height="${height}" rx="32" fill="url(#cytoplasmFill)" stroke="#397f6b" stroke-width="4"></rect>
+          <rect x="${x + 6}" y="${y + 6}" width="${width - 12}" height="${height - 12}" rx="26" fill="none" stroke="#a0cfbe" stroke-width="2"></rect>
+          <g transform="translate(${x + 7} ${y + 5})">
+            <rect width="${width - 14}" height="34" rx="11" fill="url(#membraneFill)" stroke="#6aa794" stroke-width="1.4"></rect>
+            <rect x="4" width="${width - 22}" height="34" rx="10" fill="url(#membraneLipids)" opacity="0.63"></rect>
+          </g>
+          <path d="M${x + 27},${y + 35} V${y + 44}" class="leader"></path>
+          <text x="${x + 18}" y="${y + 59}" class="tiny-label">plasma membrane</text>
           <text x="${x + 18}" y="${y + height - 20}" class="small-label">cytoplasm</text>
         </g>`;
     }
@@ -510,7 +542,8 @@
       if (type === "antagonist") {
         return `
           <g transform="translate(${x} ${y}) scale(${scale})" ${glow}>
-            <rect x="-32" y="-22" width="64" height="44" rx="8" fill="${fill}" stroke="#8d2323" stroke-width="3"></rect>
+            <path d="M-26,-26 H26 Q32,-26 32,-20 V-15 Q32,-11 27,-8 L18,24 H-18 L-27,-8 Q-32,-11 -32,-15 V-20 Q-32,-26 -26,-26 Z"
+              fill="${fill}" stroke="#8d2323" stroke-width="3" stroke-linejoin="round"></path>
             <text class="molecule-text" y="1" font-size="13">ANT</text>
             ${showLabels ? `<text x="0" y="-32" class="small-label" text-anchor="middle">${name}</text>` : ""}
           </g>`;
@@ -518,7 +551,8 @@
 
       return `
         <g transform="translate(${x} ${y}) scale(${scale})" ${glow}>
-          <path d="M0,-29 L28,-10 L18,24 L-18,24 L-28,-10 Z" fill="${fill}" stroke="#184f98" stroke-width="3"></path>
+          <path d="M0,-29 L28,-10 L18,24 L-18,24 L-28,-10 Z" fill="${fill}"
+            stroke="${type === "agonist" ? "#58369b" : "#184f98"}" stroke-width="3" stroke-linejoin="round"></path>
           <circle cx="-8" cy="-4" r="5" fill="#ffffff" opacity="0.9"></circle>
           <circle cx="10" cy="6" r="5" fill="#ffffff" opacity="0.9"></circle>
           ${showLabels ? `<text class="molecule-text" y="41">${label}</text>` : ""}
@@ -553,19 +587,63 @@
         </g>`;
     }
 
-    function receptorChannel(cx, y, openAmount, blocked) {
-      const leftX = cx - 36 - openAmount;
-      const rightX = cx + 14 + openAmount;
-      const fill = blocked ? "#eaa0a0" : openAmount > 9 ? "#71d28f" : "#83a8d8";
-      const gateColor = blocked ? colors.red : "#30517d";
+    function proteinFill(active, blocked) {
+      return blocked ? "url(#proteinBlocked)" : active ? "url(#proteinOpen)" : "url(#proteinRest)";
+    }
+
+    function bindingPocket(x, y, fill, stroke) {
+      // The opening follows the tapered contact surface shared by all three signals.
+      return `
+        <g transform="translate(${x} ${y})" data-role="binding-pocket">
+          <path d="M-35,-12 H-24 L-15,18 Q-14,20 -11,20 H11 Q14,20 15,18 L24,-12 H35
+                   Q41,-12 41,-5 V12 Q41,29 23,32 H-23 Q-41,29 -41,12 V-5 Q-41,-12 -35,-12 Z"
+            fill="${fill}" stroke="${stroke}" stroke-width="2.7" stroke-linejoin="round"></path>
+          <path d="M-23,-10 L-14,17 Q-13,20 -10,20 H10 Q13,20 14,17 L23,-10"
+            fill="none" stroke="#f2fbff" stroke-opacity="0.85" stroke-width="2" stroke-linecap="round"></path>
+          <path d="M-34,3 V11 Q-34,23 -21,25 M33,3 V11 Q33,23 21,25"
+            fill="none" stroke="#ffffff" stroke-opacity="0.33" stroke-width="2.5" stroke-linecap="round"></path>
+        </g>`;
+    }
+
+    function dockedSignal(x, y, type, bound) {
+      return `<g data-role="docking-signal" data-docked="${bound}" data-x="${x}" data-y="${y}">
+        ${ligandShape(x, y, type, 0.76, bound, false)}
+      </g>`;
+    }
+
+    function receptorChannel(cx, y, openAmount, blocked, dock) {
+      const open = openAmount > 9;
+      const left = cx - 34 - openAmount;
+      const right = cx + 34 + openAmount;
+      const fill = proteinFill(open, blocked);
+      const stroke = blocked ? "#863c49" : open ? "#286b56" : "#355579";
+
+      function subunit(x, side) {
+        return `<g transform="translate(${x} ${y}) scale(${side} 1)">
+          <path d="M-17,-19 Q-14,-30 0,-27 Q17,-25 20,-7
+                   C22,11 16,24 16,39 C16,55 23,65 18,77
+                   Q12,88 -1,84 Q-17,82 -19,67 C-20,52 -13,42 -14,27 C-14,13 -23,-5 -17,-19 Z"
+            fill="${fill}" stroke="${stroke}" stroke-width="3.5"></path>
+          <path d="M-9,-17 Q-5,-23 6,-19 C16,-11 13,9 11,21 C8,37 9,49 13,61"
+            fill="none" stroke="#ffffff" stroke-width="4" opacity="0.56" stroke-linecap="round"></path>
+          <path d="M-10,67 Q-6,77 5,77" fill="none" stroke="#203f56" stroke-width="2" opacity="0.28" stroke-linecap="round"></path>
+        </g>`;
+      }
 
       return `
-        <g>
-          <rect x="${leftX}" y="${y - 15}" width="26" height="96" rx="10" fill="${fill}" stroke="#24415f" stroke-width="4"></rect>
-          <rect x="${rightX}" y="${y - 15}" width="26" height="96" rx="10" fill="${fill}" stroke="#24415f" stroke-width="4"></rect>
-          <path d="M${leftX + 26},${y + 30} L${rightX},${y + 30}" stroke="${gateColor}" stroke-width="${openAmount > 9 ? 3 : 8}" stroke-linecap="round" opacity="${blocked ? 1 : openAmount > 9 ? 0.25 : 1}"></path>
-          <path d="M${cx - 42},${y - 17} C${cx - 20},${y - 43} ${cx + 20},${y - 43} ${cx + 42},${y - 17}" fill="none" stroke="#24415f" stroke-width="4"></path>
-          <path d="M${cx + 28},${y - 10} C${cx + 45},${y - 12} ${cx + 46},${y - 27} ${cx + 63},${y - 27}" fill="none" stroke="#24415f" stroke-width="7" stroke-linecap="round"></path>
+        <g data-role="ion-channel" data-open="${open}">
+          <path d="M${left + 7},${y + 1} Q${cx},${y + 14} ${right - 7},${y + 1}
+                   L${right - 7},${y + 60} Q${cx},${y + 47} ${left + 7},${y + 60} Z"
+            fill="url(#poreFill)"></path>
+          <path d="M${right},${y + 9} C${right + 12},${y - 14} ${dock.x - 17},${dock.y + 41} ${dock.x - 6},${dock.y + 29}"
+            fill="none" stroke="${stroke}" stroke-width="15" stroke-linecap="round"></path>
+          <path d="M${right},${y + 9} C${right + 12},${y - 14} ${dock.x - 17},${dock.y + 41} ${dock.x - 6},${dock.y + 29}"
+            fill="none" stroke="${fill}" stroke-width="9" stroke-linecap="round"></path>
+          ${subunit(left, 1)}
+          ${subunit(right, -1)}
+          ${open ? "" : `<path d="M${left + 17},${y + 33} Q${cx},${y + 39} ${right - 17},${y + 33}"
+            fill="none" stroke="${blocked ? "#a43844" : "#365577"}" stroke-width="7" stroke-linecap="round"></path>`}
+          ${bindingPocket(dock.x, dock.y, fill, stroke)}
         </g>`;
     }
 
@@ -573,17 +651,18 @@
       const t = Math.min(elapsed / 1000, 10);
       const type = state.signalType;
       const blocked = type === "antagonist";
-      const ligandY = mix(54, 101, segment(t, 0.2, 1.8));
+      const dock = { x: 405, y: 101 };
+      const ligandY = mix(47, dock.y, segment(t, 0.2, 1.8));
       const blockApproach = segment(t, 0.2, 1.6);
       const blockRetreat = segment(t, 1.6, 2.8);
       const blockedSignalX = blockRetreat > 0 ? mix(445, 505, blockRetreat) : mix(500, 445, blockApproach);
       const blockedSignalY = blockRetreat > 0 ? mix(80, 40, blockRetreat) : mix(35, 80, blockApproach);
-      const bound = t >= 1.75;
+      const bound = t >= 1.8;
       const active = bound && !blocked;
       const openAmount = active ? mix(0, 24, segment(t, 2.0, 3.1)) : 0;
       const ionsVisible = active && t > 3.0;
       const step = blocked
-        ? t < 1.6 ? "Signal approaches blocked receptor" : "Signal deflects away; channel closed"
+        ? t < 1.6 ? "Signal approaches occupied site" : "Signal deflects; channel closed"
         : t < 1.8
           ? "Step 1: signal molecule binds"
           : t < 3.1
@@ -612,31 +691,40 @@
           "allowing ions to cross",
           "the membrane."
         ], step)}
-        ${blocked ? `<path d="M500,35 C482,50 462,68 445,80" class="soft-arrow"></path>` : `<path d="M405,54 C405,72 405,86 405,101" class="soft-arrow"></path>`}
+        ${blocked ? `<path d="M500,35 C482,50 462,68 445,80" class="soft-arrow"></path>` : !bound ? `<path d="M405,47 C405,66 405,76 405,85" class="soft-arrow"></path>` : ""}
         ${text(425, 68, blocked ? "antagonist bound" : type === "normal" ? "ligand" : type, "small-label")}
-        ${text(430, 170, "ligand-gated ion channel", "small-label")}
-        <path d="M426,176 L360,162" class="leader"></path>
+        ${text(419, 190, "ligand-gated ion channel", "tiny-label")}
+        <path d="M414,187 L360,163" class="leader"></path>
         ${text(400, 266, openAmount > 9 ? "channel open" : "channel closed", "label")}
         <path d="M398,272 L356,201" class="leader"></path>
-        ${active ? text(182, 430, "ions enter cell", "label") : ""}
+        ${active ? text(182, 407, "ions enter cell", "label") : ""}
         ${blocked ? text(165, 420, "signal deflects away: no ions enter", "label") : ""}
         ${active ? `<path d="M318,190 C318,246 318,318 318,384" class="arrow"></path>` : ""}
-        <g>${ions}</g>
-        ${receptorChannel(318, 128, openAmount, blocked)}
-        ${blocked ? ligandShape(405, 101, "antagonist", 0.68, true, false) : ligandShape(405, bound ? 101 : ligandY, type, 0.82, bound, false)}
+        ${receptorChannel(318, 128, openAmount, blocked, dock)}
+        <g data-role="permeant-ions">${ions}</g>
+        ${dockedSignal(dock.x, blocked ? dock.y : ligandY, type, blocked || bound)}
         ${blocked ? ligandShape(blockedSignalX, blockedSignalY, "normal", 0.65, false, false) : ""}
         ${blocked && t >= 1.6 ? text(468, 98, "deflected", "small-label") : ""}
       `;
     }
 
-    function gpcrShape(x, y, active, blocked) {
-      const stroke = blocked ? colors.red : active ? colors.green : "#355579";
-      const fill = active ? "#9ee2b2" : blocked ? "#efb2b2" : "#b8d7ff";
+    function gpcrShape(x, y, active, blocked, dock) {
+      const stroke = blocked ? "#863c49" : active ? "#286b56" : "#355579";
+      const fill = proteinFill(active, blocked);
+      const helices = Array.from({length: 7}, (_, index) => {
+        const dx = (index - 3) * 12;
+        const lean = index % 2 === 0 ? 5 : -5;
+        const path = `M${dx + lean},-35 C${dx - lean},-14 ${dx + lean},14 ${dx - lean},38`;
+        return `<path d="${path}" fill="none" stroke="${stroke}" stroke-width="14" stroke-linecap="round"></path>
+          <path d="${path}" fill="none" stroke="${fill}" stroke-width="10" stroke-linecap="round"></path>`;
+      }).join("");
       return `
-        <g transform="translate(${x} ${y})">
-          <path d="M-46,-44 C-24,-20 -24,20 -46,44 M-24,-44 C-2,-20 -2,20 -24,44 M-2,-44 C20,-20 20,20 -2,44 M20,-44 C42,-20 42,20 20,44"
-            fill="none" stroke="${stroke}" stroke-width="10" stroke-linecap="round"></path>
-          <ellipse cx="-13" cy="-54" rx="44" ry="18" fill="${fill}" stroke="${stroke}" stroke-width="4"></ellipse>
+        <g>
+          <g transform="translate(${x} ${y})" data-role="gpcr" data-active="${active}">
+            <path d="M-35,-33 Q0,-59 35,-33 V29 Q3,56 -35,30 Z" fill="${fill}" opacity="0.52"></path>
+            ${helices}
+          </g>
+          ${bindingPocket(dock.x, dock.y, fill, stroke)}
         </g>`;
     }
 
@@ -664,12 +752,13 @@
       const t = Math.min(elapsed / 1000, 11);
       const type = state.signalType;
       const blocked = type === "antagonist";
-      const ligandY = mix(45, 85, segment(t, 0.2, 1.6));
+      const dock = { x: 238, y: 85 };
+      const ligandY = mix(38, dock.y, segment(t, 0.2, 1.6));
       const blockApproach = segment(t, 0.2, 1.5);
       const blockRetreat = segment(t, 1.5, 2.7);
       const blockedSignalX = blockRetreat > 0 ? mix(277, 330, blockRetreat) : mix(330, 277, blockApproach);
       const blockedSignalY = blockRetreat > 0 ? mix(58, 20, blockRetreat) : mix(20, 58, blockApproach);
-      const bound = t >= 1.55;
+      const bound = t >= 1.6;
       const receptorActive = bound && !blocked;
       const gActive = receptorActive && t >= 2.1;
       const gMove = receptorActive ? segment(t, 2.4, 3.8) : 0;
@@ -678,7 +767,7 @@
       const kinaseActive = receptorActive && t >= 6.4;
       const enzymeActive = receptorActive && t >= 8.2;
       const step = blocked
-        ? t < 1.5 ? "Signal approaches blocked receptor" : "Signal deflects away; pathway blocked"
+        ? t < 1.5 ? "Signal approaches occupied site" : "Signal deflects; pathway blocked"
         : t < 1.7
           ? "Step 1: ligand binds receptor"
           : t < 3.8
@@ -707,14 +796,14 @@
           "lead to production of many",
           "second messengers."
         ], step)}
-        ${blocked ? `<path d="M330,20 C312,32 292,47 277,58" class="soft-arrow"></path>` : `<path d="M238,45 C238,58 238,72 238,85" class="soft-arrow"></path>`}
+        ${blocked ? `<path d="M330,20 C312,32 292,47 277,58" class="soft-arrow"></path>` : !bound ? `<path d="M238,38 C238,49 238,62 238,73" class="soft-arrow"></path>` : ""}
         ${text(292, 73, blocked ? "antagonist bound" : type === "normal" ? "ligand" : type, "small-label")}
-        ${gpcrShape(238, 134, receptorActive, blocked)}
-        ${blocked ? ligandShape(238, 85, "antagonist", 0.64, true, false) : ligandShape(238, bound ? 85 : ligandY, type, 0.76, bound, false)}
+        ${gpcrShape(238, 134, receptorActive, blocked, dock)}
+        ${dockedSignal(dock.x, blocked ? dock.y : ligandY, type, blocked || bound)}
         ${blocked ? ligandShape(blockedSignalX, blockedSignalY, "normal", 0.62, false, false) : ""}
         ${blocked && t >= 1.5 ? text(292, 47, "deflected", "small-label") : ""}
-        ${text(92, 205, "G-protein linked receptor", "small-label")}
-        <path d="M254,202 L237,160" class="leader"></path>
+        ${text(104, 204, "GPCR", "small-label")}
+        <path d="M158,198 L202,160" class="leader"></path>
         ${gProtein(gX, 190, gActive)}
         ${text(104, 248, "G protein", "small-label")}
         <path d="M190,242 L238,204" class="leader"></path>
@@ -726,8 +815,7 @@
         ${acActive ? `<path d="M490,234 C496,210 490,190 475,184" class="arrow"></path>` : ""}
         ${acActive ? `<text x="505" y="218" class="small-label">ATP to cAMP</text>` : ""}
         ${campBurst}
-        ${text(255, 342, "cAMP", "small-label")}
-        <path d="M322,336 L358,336" class="leader"></path>
+        ${acActive ? `${text(255, 342, "cAMP", "small-label")}<path d="M322,336 L358,336" class="leader"></path>` : ""}
         ${enzymeShape(302, 365, "PK", kinaseActive ? "#8ee0d0" : "#c8d4df", kinaseActive, 112, 62)}
         ${text(170, 375, "protein kinase", "small-label")}
         <path d="M284,357 L246,371" class="leader"></path>
@@ -736,8 +824,8 @@
         ${kinaseActive ? `<path d="M356,375 C395,382 420,405 452,428" class="arrow"></path>` : ""}
         ${kinaseActive ? moleculeCircle(mix(360, 444, segment(t, 7.0, 8.2)), mix(350, 414, segment(t, 7.0, 8.2)), "P", colors.orange, 16, "#a24418") : ""}
         ${receptorActive && t > 2.4 ? `<path d="M282,190 C330,178 372,170 424,164" class="arrow"></path>` : ""}
-        ${blocked ? text(136, 320, "G protein stays inactive", "label") : ""}
-        ${blocked ? text(150, 354, "no cAMP, no kinase activation", "small-label") : ""}
+        ${blocked ? text(136, 303, "G protein stays inactive", "label") : ""}
+        ${blocked ? text(136, 327, "no cAMP, no kinase activation", "small-label") : ""}
       `;
     }
 
@@ -795,9 +883,9 @@
       return `<path d="M${x1},${y1} C${(x1 + x2) / 2},${y1 - 30} ${(x1 + x2) / 2},${y2 + 30} ${x},${y}" fill="none" stroke="${stroke}" stroke-width="6" stroke-linecap="round"></path>`;
     }
 
-    function mrnaStrand(x, y) {
+    function mrnaStrand(x, y, location) {
       return `
-        <path data-mrna-location="moving" transform="translate(${x} ${y})"
+        <path data-mrna-location="${location}" transform="translate(${x} ${y})"
           d="M-58,0 C-42,-12 -26,12 -10,0 C6,-12 22,12 38,0 C47,-7 54,-5 58,0"
           fill="none" stroke="${colors.green}" stroke-width="6" stroke-linecap="round"></path>`;
     }
@@ -844,8 +932,15 @@
       const mrnaInNucleus = transcription > 0 && mrnaExit === 0
         ? mrnaPath([400, 240, 470, 260], transcription, colors.green)
         : "";
-      const mrnaMoving = mrnaExit > 0 && translation === 0
-        ? mrnaStrand(mix(430, 320, mrnaExit), mix(275, 405, mrnaExit))
+      const exportToPore = clamp(mrnaExit / 0.72);
+      const exportFromPore = clamp((mrnaExit - 0.72) / 0.28);
+      const ribosomeFeed = segment(t, 8.45, 8.85);
+      const mrnaX = mrnaFullyOutside ? mix(320, 305, ribosomeFeed)
+        : exportFromPore > 0 ? mix(355, 320, exportFromPore) : mix(430, 355, exportToPore);
+      const mrnaY = mrnaFullyOutside ? mix(405, 430, ribosomeFeed)
+        : exportFromPore > 0 ? mix(375, 405, exportFromPore) : mix(275, 375, exportToPore);
+      const mrnaMoving = mrnaExit > 0
+        ? mrnaStrand(mrnaX, mrnaY, mrnaFullyOutside ? "cytoplasm" : "exporting")
         : "";
       const proteinProgress = translation > 0 ? segment(t, 9.1, 10.6) : 0;
 
@@ -859,8 +954,10 @@
           "plasma membrane and",
           "regulate gene expression."
         ], step)}
-        <ellipse cx="400" cy="270" rx="150" ry="110" class="nucleus"></ellipse>
-        <ellipse cx="540" cy="270" rx="13" ry="25" fill="#ffffff" stroke="#5967c6" stroke-width="4"></ellipse>
+        <ellipse cx="404" cy="275" rx="152" ry="111" fill="#6779ae" opacity="0.13"></ellipse>
+        <ellipse cx="400" cy="270" rx="150" ry="110" fill="url(#nuclearFill)" stroke="#5967b0" stroke-width="4"></ellipse>
+        <ellipse cx="400" cy="270" rx="144" ry="104" fill="none" stroke="#a2ace4" stroke-width="2"></ellipse>
+        <ellipse cx="355" cy="375" rx="15" ry="9" transform="rotate(14 355 375)" fill="#eaf6fb" stroke="#5967b0" stroke-width="3"></ellipse>
         ${text(322, 170, "nucleus", "label")}
         <path d="M366,174 L386,188" class="leader"></path>
         ${text(458, 175, "nuclear membrane", "small-label")}
@@ -870,18 +967,18 @@
         ${text(258, 340, "RNA polymerase", "small-label")}
         <path d="M354,326 L380,292" class="leader"></path>
         ${mrnaInNucleus}
-        ${mrnaMoving}
-        ${text(482, 304, "mRNA", "small-label")}
-        <path d="M520,300 L476,266" class="leader"></path>
         ${ribosome(300, 435, translation > 0)}
-        ${text(318, 404, "mRNA", "small-label")}
-        ${translation > 0 ? `<path d="M250,430 C285,418 322,424 360,438" fill="none" stroke="${colors.green}" stroke-width="6" stroke-linecap="round"></path>` : ""}
+        ${mrnaMoving}
+        ${mrnaFullyOutside ? `<g data-role="mrna-label">
+          ${text(390, 407, "mRNA", "small-label")}
+          <path d="M385,412 L${mrnaX + 53},${mrnaY - 1}" class="leader"></path>
+        </g>` : ""}
         ${translation > 0 ? `<path d="M348,435 C382,435 408,435 436,435" class="arrow"></path>` : ""}
         ${foldedProtein(475, 435, proteinProgress)}
         ${!complexFormed ? steroidHormone(hormoneX, hormoneY, true, 0.88) : ""}
         ${!complexFormed ? receptorCytoplasm(220, 435, false) : ""}
         ${complexFormed ? hormoneReceptorComplex(complexMove > 0 ? complexX : 220, complexMove > 0 ? complexY : 435, true) : ""}
-        <path d="M148,86 C164,120 188,152 205,185" class="soft-arrow"></path>
+        ${t < 2 ? `<path d="M148,86 C164,120 188,152 205,185" class="soft-arrow"></path>` : ""}
         ${text(84, 230, "hormone crosses membrane", "small-label")}
         ${text(84, 252, "then binds receptor", "small-label")}
         <path d="M236,236 L204,195" class="leader"></path>
