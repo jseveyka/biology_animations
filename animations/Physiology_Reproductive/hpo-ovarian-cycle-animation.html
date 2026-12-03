@@ -320,7 +320,7 @@
 
     .meter {
       display: grid;
-      grid-template-columns: 86px minmax(0, 1fr) 38px;
+      grid-template-columns: 86px minmax(0, 1fr);
       align-items: center;
       gap: 8px;
       font-size: 0.86rem;
@@ -342,42 +342,6 @@
       width: 0%;
       border-radius: inherit;
       transition: width 160ms linear;
-    }
-
-    .legend {
-      display: grid;
-      gap: 6px;
-    }
-
-    .legend h3 {
-      margin: 0 0 2px;
-      font-size: 0.95rem;
-      letter-spacing: 0;
-    }
-
-    .legend-row {
-      display: grid;
-      grid-template-columns: 18px minmax(0, 1fr);
-      align-items: center;
-      gap: 8px;
-      color: #344556;
-      font-size: 0.85rem;
-      font-weight: 700;
-      min-width: 0;
-    }
-
-    .swatch {
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      border: 2px solid rgba(0, 0, 0, 0.12);
-      background: var(--line);
-    }
-
-    .swatch.line {
-      height: 4px;
-      border: 0;
-      border-radius: 999px;
     }
 
     .graphs-panel {
@@ -444,6 +408,14 @@
 
     .leader:not([stroke]) {
       stroke: #506174;
+    }
+
+    #mainSvg .diagram-label {
+      font-size: 20px;
+    }
+
+    #mainSvg .small-label {
+      font-size: 16px;
     }
 
     #mainSvg text.diagram-label,
@@ -630,7 +602,7 @@
             <marker id="arrowSignal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
               <path d="M 0 0 L 10 5 L 0 10 z" fill="#335c81"></path>
             </marker>
-            <marker id="arrowFsh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+            <marker id="arrowFsh" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="19" markerHeight="19" orient="auto-start-reverse">
               <path d="M 0 0 L 10 5 L 0 10 z" fill="#1565c0"></path>
             </marker>
             <marker id="arrowLh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
@@ -683,7 +655,6 @@
 
           <g id="feedbackGroup">
             <path id="feedbackArrow" d="M798 132 C690 25 380 44 270 117" fill="none" stroke="var(--negative)" stroke-width="0.8" stroke-linecap="round" marker-end="url(#arrowNeg)" opacity="0"></path>
-            <text id="feedbackLabel" x="578" y="80" text-anchor="middle" class="small-label" opacity="0">estrogen negative feedback</text>
           </g>
 
           <g id="ovaryGroup">
@@ -692,8 +663,7 @@
             <path d="M1071 212 C1097 252 1112 296 1114 344 C1113 390 1100 432 1077 471" fill="none" stroke="#d46a88" stroke-width="2" stroke-dasharray="6 8" opacity="0.55"></path>
             <g id="follicleLayer"></g>
             <g id="fshNetworkLayer">
-              <path id="fshArrow" class="hormone-route" d="M268 225 C360 246 504 266 604 318" stroke="var(--fsh)"></path>
-              <g id="fshBranchLayer"></g>
+              <g id="fshBranchLayer" stroke="var(--fsh)"></g>
               <g id="fshParticleLayer"></g>
             </g>
             <g id="bindingLayer"></g>
@@ -703,6 +673,7 @@
 
           <g id="scenarioLayer"></g>
           <g id="signalLabelLayer">
+            <text id="feedbackLabel" text-anchor="middle" class="small-label" opacity="0"></text>
             <text id="fshArrowLabel" x="370" y="222" class="diagram-label" fill="var(--fsh)">FSH</text>
             <text id="lhArrowLabel" x="472" y="211" class="diagram-label" fill="var(--lh)">LH</text>
             <text id="lhSurgeLabel" x="610" y="136" text-anchor="middle" class="small-label" fill="var(--lh)">LH surge</text>
@@ -717,23 +688,11 @@
         </div>
 
         <div class="meter-grid" aria-label="Relative hormone levels">
-          <div class="meter"><span>FSH</span><span class="meter-track"><span id="meterFsh" class="meter-fill" style="background: var(--fsh);"></span></span><span id="valFsh">0</span></div>
-          <div class="meter"><span>LH</span><span class="meter-track"><span id="meterLh" class="meter-fill" style="background: var(--lh);"></span></span><span id="valLh">0</span></div>
-          <div class="meter"><span id="estrogenMeterLabel">Estrogen</span><span class="meter-track"><span id="meterEstrogen" class="meter-fill" style="background: var(--estrogen);"></span></span><span id="valEstrogen">0</span></div>
-          <div class="meter"><span id="progesteroneMeterLabel">Progesterone</span><span class="meter-track"><span id="meterProgesterone" class="meter-fill" style="background: var(--progesterone);"></span></span><span id="valProgesterone">0</span></div>
-          <div id="hcgMeter" class="meter" hidden><span>hCG</span><span class="meter-track"><span id="meterHcg" class="meter-fill" style="background: #7c3aed;"></span></span><span id="valHcg">0</span></div>
-        </div>
-
-        <div class="legend" aria-label="Legend">
-          <h3>Legend</h3>
-          <div class="legend-row"><span class="swatch line" style="background: var(--fsh);"></span><span>FSH from anterior pituitary</span></div>
-          <div class="legend-row"><span class="swatch line" style="background: var(--lh);"></span><span>LH from anterior pituitary</span></div>
-          <div class="legend-row"><span class="swatch" style="background: var(--oocyte);"></span><span>Oocyte</span></div>
-          <div class="legend-row"><span class="swatch" style="background: var(--granulosa);"></span><span>Granulosa cells</span></div>
-          <div class="legend-row"><span class="swatch" style="background: var(--antrum);"></span><span>Antrum</span></div>
-          <div class="legend-row"><span class="swatch" style="background: var(--corpus);"></span><span>Corpus luteum</span></div>
-          <div class="legend-row"><span class="swatch line" style="background: var(--negative);"></span><span>Negative feedback</span></div>
-          <div class="legend-row"><span class="swatch line" style="background: var(--positive);"></span><span>Positive feedback</span></div>
+          <div class="meter"><span id="fshMeterLabel">FSH</span><span class="meter-track" role="meter" aria-labelledby="fshMeterLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="meterFsh" class="meter-fill" style="background: var(--fsh);"></span></span></div>
+          <div class="meter"><span id="lhMeterLabel">LH</span><span class="meter-track" role="meter" aria-labelledby="lhMeterLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="meterLh" class="meter-fill" style="background: var(--lh);"></span></span></div>
+          <div class="meter"><span id="estrogenMeterLabel">Estrogen</span><span class="meter-track" role="meter" aria-labelledby="estrogenMeterLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="meterEstrogen" class="meter-fill" style="background: var(--estrogen);"></span></span></div>
+          <div class="meter"><span id="progesteroneMeterLabel">Progesterone</span><span class="meter-track" role="meter" aria-labelledby="progesteroneMeterLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="meterProgesterone" class="meter-fill" style="background: var(--progesterone);"></span></span></div>
+          <div id="hcgMeter" class="meter" hidden><span id="hcgMeterLabel">hCG</span><span class="meter-track" role="meter" aria-labelledby="hcgMeterLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="meterHcg" class="meter-fill" style="background: #7c3aed;"></span></span></div>
         </div>
       </aside>
     </section>
@@ -780,12 +739,14 @@
         placentalProgesterone: "#a44910"
       };
 
+      const playbackScale = 0.25;
+
       const state = {
         mode: "cycle",
         day: 1,
         playing: false,
         lastFrame: 0,
-        playRate: 2.35
+        playRate: 2.35 * playbackScale
       };
 
       const modes = {
@@ -830,7 +791,6 @@
         bindingLayer: document.getElementById("bindingLayer"),
         releaseLayer: document.getElementById("releaseLayer"),
         labelLayer: document.getElementById("labelLayer"),
-        fshArrow: document.getElementById("fshArrow"),
         fshNetworkLayer: document.getElementById("fshNetworkLayer"),
         fshBranchLayer: document.getElementById("fshBranchLayer"),
         lhArrow: document.getElementById("lhArrow"),
@@ -847,13 +807,6 @@
           lh: document.getElementById("meterLh"),
           estrogen: document.getElementById("meterEstrogen"),
           progesterone: document.getElementById("meterProgesterone")
-        },
-        values: {
-          hcg: document.getElementById("valHcg"),
-          fsh: document.getElementById("valFsh"),
-          lh: document.getElementById("valLh"),
-          estrogen: document.getElementById("valEstrogen"),
-          progesterone: document.getElementById("valProgesterone")
         },
         graphs: {
           pituitaryMarker: null,
@@ -872,10 +825,22 @@
         { id: "f6", x: 957, y: 412, startR: 8, maxR: 28, pace: 0.68 }
       ];
 
-      const fshPathway = {
-        main: "M268 225 C360 246 504 266 604 318",
-        hub: { x: 604, y: 318 }
-      };
+      const fshStem = "M268 225 C360 246 556 306 604 318";
+      const fshStemPath = svgEl("path", { d: fshStem, class: "hormone-route" });
+      elements.fshBranchLayer.appendChild(fshStemPath);
+
+      const fshBranches = [
+        { angle: Math.PI * 0.86, controlX: 655, controlY: 334, delay: 0.05, duration: 3.2 },
+        { angle: Math.PI * 1.03, controlX: 614, controlY: 416, delay: 0.42, duration: 3.35 },
+        { angle: Math.PI * 1.18, controlX: 719, controlY: 489, delay: 0.79, duration: 3.55 },
+        { angle: Math.PI * 0.78, controlX: 763, controlY: 269, delay: 1.16, duration: 3.4 },
+        { angle: Math.PI * 0.98, controlX: 658, controlY: 243, delay: 1.53, duration: 3.25 }
+      ].map(spec => {
+        const path = svgEl("path", { class: "hormone-route", "marker-end": "url(#arrowFsh)" });
+        elements.fshBranchLayer.appendChild(path);
+        const particle = drawHormoneParticle(elements.fshParticleLayer, fshStem, colors.fsh, spec.delay, spec.duration, 3.7);
+        return { ...spec, path, particle, motion: particle.firstElementChild };
+      });
 
       function svgEl(tag, attrs = {}, children = []) {
         const el = document.createElementNS(ns, tag);
@@ -1277,78 +1242,35 @@
           rotate: "auto"
         }));
         parent.appendChild(particle);
+        return particle;
       }
 
-      function drawFshBranchPaths(day, positions, opacity, branchWidth) {
-        clear(elements.fshBranchLayer);
-        clear(elements.fshParticleLayer);
-        if (day > 14.5) return;
+      function drawFshBranchPaths(positions, level) {
+        elements.fshBranchLayer.setAttribute("opacity", clamp(0.45 + level / 90, 0.45, 1));
+        elements.fshBranchLayer.setAttribute("stroke-width", (3.4 + level / 14).toFixed(2));
 
-        const branchStart = fshPathway.hub;
-        const branchSpecs = [
-          { pos: positions[0], angle: Math.PI * 0.86, node: { x: 646, y: 326 }, c1: { x: 628, y: 315 }, c2: { x: 655, y: 334 }, delay: 0.05, duration: 3.2 },
-          { pos: positions[1], angle: Math.PI * 1.03, node: { x: 588, y: 372 }, c1: { x: 570, y: 358 }, c2: { x: 607, y: 432 }, delay: 0.42, duration: 3.35 },
-          { pos: positions[2], angle: Math.PI * 1.18, node: { x: 637, y: 390 }, c1: { x: 628, y: 363 }, c2: { x: 720, y: 516 }, delay: 0.79, duration: 3.55 },
-          { pos: positions[3], angle: Math.PI * 0.78, node: { x: 651, y: 286 }, c1: { x: 680, y: 320 }, c2: { x: 763, y: 280 }, delay: 1.16, duration: 3.4 },
-          { pos: positions[4], angle: Math.PI * 0.98, node: { x: 624, y: 282 }, c1: { x: 610, y: 302 }, c2: { x: 666, y: 286 }, delay: 1.53, duration: 3.25 }
-        ];
+        fshBranches.forEach(({ angle, controlX, controlY, path, particle, motion }, index) => {
+          const pos = positions[index];
+          const visible = pos && pos.r >= 8 && !pos.atretic;
+          path.style.display = visible ? "" : "none";
+          particle.style.display = visible ? "" : "none";
+          if (!visible) return;
 
-        const visibleBranchNodes = [];
-
-        branchSpecs.forEach(spec => {
-          const pos = spec.pos;
-          if (!pos || pos.r < 8 || pos.atretic) return;
           const bindingR = Math.max(5.5, pos.r - 8);
-          const target = {
-            x: pos.x + Math.cos(spec.angle) * bindingR,
-            y: pos.y + Math.sin(spec.angle) * bindingR
-          };
-          const branchTail = `C ${spec.c1.x} ${spec.c1.y}, ${spec.node.x} ${spec.node.y}, ${spec.node.x} ${spec.node.y} C ${spec.node.x} ${spec.node.y}, ${spec.c2.x} ${spec.c2.y}, ${target.x.toFixed(1)} ${target.y.toFixed(1)}`;
-          const pathD = `M ${branchStart.x} ${branchStart.y} ${branchTail}`;
-          elements.fshBranchLayer.appendChild(svgEl("path", {
-            d: pathD,
-            class: "hormone-route",
-            stroke: colors.fsh,
-            "stroke-width": branchWidth.toFixed(2),
-            opacity: Math.max(0.36, opacity * 0.88),
-            "marker-end": "url(#arrowFsh)"
-          }));
-          visibleBranchNodes.push(spec.node);
-          drawHormoneParticle(elements.fshParticleLayer, `${fshPathway.main} ${branchTail}`, colors.fsh, spec.delay, spec.duration, 3.7);
+          const x = (pos.x + Math.cos(angle) * bindingR).toFixed(1);
+          const y = (pos.y + Math.sin(angle) * bindingR).toFixed(1);
+          // Reflect the stem's final control point to keep the tangent continuous at the fork.
+          const branch = `C652 330 ${controlX} ${controlY} ${x} ${y}`;
+          path.setAttribute("d", `M604 318 ${branch}`);
+          motion.setAttribute("path", `${fshStem} ${branch}`);
         });
-
-        visibleBranchNodes.forEach(node => {
-          elements.fshBranchLayer.appendChild(svgEl("circle", {
-            cx: node.x,
-            cy: node.y,
-            r: 4.5,
-            fill: colors.fsh,
-            stroke: "#ffffff",
-            "stroke-width": 1.2,
-            opacity: Math.max(0.45, opacity * 0.9)
-          }));
-        });
-
-        elements.fshBranchLayer.appendChild(svgEl("circle", {
-          cx: branchStart.x,
-          cy: branchStart.y,
-          r: 7.2,
-          fill: colors.fsh,
-          stroke: "#ffffff",
-          "stroke-width": 1.8,
-          opacity
-        }));
       }
 
       function drawFshBinding(day, positions) {
-        clear(elements.bindingLayer);
-        clear(elements.fshBranchLayer);
-        clear(elements.fshParticleLayer);
         if (day > 14.5) return;
         const level = hormones(day).fsh;
         const opacity = clamp(level / 55, 0.35, 1);
-        const branchWidth = clamp(2.3 + level / 28, 2.8, 5.8);
-        drawFshBranchPaths(day, positions, opacity, branchWidth);
+        drawFshBranchPaths(positions, level);
         positions.slice(0, 5).forEach((pos, index) => {
           if (!pos || pos.r < 8) return;
           const g = svgEl("g", { class: "fsh-bind", opacity, style: `transform-origin: ${pos.x}px ${pos.y}px;` });
@@ -1393,7 +1315,7 @@
         list.forEach((line, index) => {
           const tspan = svgEl("tspan", {
             x: tx + (anchor === "start" ? 8 : -8),
-            dy: index === 0 ? 0 : 18
+            dy: index === 0 ? 0 : 20
           });
           tspan.textContent = line;
           text.appendChild(tspan);
@@ -1406,7 +1328,8 @@
         clear(elements.labelLayer);
 
         if (day < 5.6) {
-          addLabel(elements.labelLayer, "Primordial follicle", nonPositions[4].x, nonPositions[4].y, 580, 202, "end");
+          const primordial = nonPositions[4];
+          addLabel(elements.labelLayer, "Primordial follicle", primordial.x - primordial.r * 0.7, primordial.y + primordial.r * 0.7, 930, 447);
           addLabel(elements.labelLayer, "Oocyte", dom.x, dom.y, 612, 385, "end");
           addLabel(elements.labelLayer, ["Granulosa", "cells forming"], dom.x + dom.r * 0.63, dom.y - dom.r * 0.26, 640, 260, "end", colors.granulosa);
           return;
@@ -1414,7 +1337,7 @@
 
         if (day < 10.5) {
           addLabel(elements.labelLayer, "Primary follicle", nonPositions[1].x + nonPositions[1].r, nonPositions[1].y, 610, 500, "end");
-          addLabel(elements.labelLayer, "Secondary follicle", dom.x + dom.r * 0.55, dom.y + dom.r * 0.1, 1055, 420, "start");
+          addLabel(elements.labelLayer, "Secondary follicle", dom.x + dom.r * 0.55, dom.y + dom.r * 0.1, 1030, 420, "start");
           addLabel(elements.labelLayer, "Antrum", dom.x - dom.r * 0.16, dom.y + dom.r * 0.08, 1070, 468, "start", "#267f95");
           addLabel(elements.labelLayer, ["Granulosa", "cells"], dom.x - dom.r * 0.45, dom.y - dom.r * 0.52, 595, 244, "end", colors.granulosa);
           return;
@@ -1422,22 +1345,19 @@
 
         if (day < 13.5) {
           addLabel(elements.labelLayer, ["Dominant", "follicle"], dom.x, dom.y - dom.r, 1044, 186, "start", "#8a2442");
-          addLabel(elements.labelLayer, ["Tertiary / Graafian", "follicle"], dom.x + dom.r * 0.85, dom.y, 1084, 339, "start", "#8a2442");
+          addLabel(elements.labelLayer, ["Tertiary / Graafian", "follicle"], dom.x + dom.r * 0.85, dom.y, 1040, 339, "start", "#8a2442");
           addLabel(elements.labelLayer, "Antrum", dom.x - dom.r * 0.18, dom.y + dom.r * 0.12, 1094, 410, "start", "#267f95");
           addLabel(elements.labelLayer, ["Corona", "radiata"], dom.x + dom.r * 0.52, dom.y - dom.r * 0.2, 1074, 245, "start", colors.corona);
           return;
         }
 
         if (day < 15) {
-          addLabel(elements.labelLayer, "Ovulation", 1078, 276, 1120, 146, "start", colors.lh);
-          addLabel(elements.labelLayer, ["Released oocyte", "+ corona radiata"], 1122, 210, 1120, 366, "start", colors.corona);
+          addLabel(elements.labelLayer, "Ovulation", 1078, 276, 1074, 146, "start", colors.lh);
+          addLabel(elements.labelLayer, ["Released oocyte", "+ corona radiata"], 1122, 210, 1180, 366, "end", colors.corona);
           return;
         }
 
         addLabel(elements.labelLayer, ["Corpus", "luteum"], 939, 306, 1070, 232, "start", colors.corpusEdge);
-        if (state.mode !== "pregnancy" || day < 54) {
-          addLabel(elements.labelLayer, ["Progesterone", "negative feedback"], 925, 228, 1075, 171, "start", colors.progesterone);
-        }
       }
 
       function drawOvary(day) {
@@ -1447,8 +1367,6 @@
 
         if (state.mode === "pill") {
           clear(elements.labelLayer);
-          clear(elements.fshBranchLayer);
-          clear(elements.fshParticleLayer);
           follicles.forEach(f => drawFollicle(elements.follicleLayer, {
             x: f.x, y: f.y, r: f.startR, day: 1
           }));
@@ -1494,12 +1412,8 @@
 
       function updateArrows(day) {
         const h = hormones(day);
-        const fshWidth = 3.4 + h.fsh / 14;
         const lhWidth = 3.0 + h.lh / 8.7;
         const fshActive = state.mode !== "pill" && day <= 14.5;
-        elements.fshArrow.setAttribute("d", fshPathway.main);
-        elements.fshArrow.setAttribute("stroke-width", fshWidth.toFixed(2));
-        elements.fshArrow.setAttribute("opacity", clamp(0.45 + h.fsh / 90, 0.45, 1));
         elements.fshNetworkLayer.style.display = fshActive ? "" : "none";
         elements.fshArrowLabel.style.display = fshActive ? "" : "none";
 
@@ -1541,9 +1455,9 @@
           elements.feedbackArrow.setAttribute("marker-end", "url(#arrowPos)");
           elements.feedbackArrow.style.display = "";
           elements.feedbackArrow.classList.add("surge-glow");
-          elements.feedbackLabel.textContent = "high estrogen positive feedback";
+          elements.feedbackLabel.textContent = "(+) High estrogen positive feedback";
           elements.feedbackLabel.setAttribute("x", "588");
-          elements.feedbackLabel.setAttribute("y", "78");
+          elements.feedbackLabel.setAttribute("y", "46");
           elements.feedbackLabel.setAttribute("fill", colors.positive);
           elements.feedbackLabel.setAttribute("opacity", "1");
           elements.feedbackLabel.style.display = "";
@@ -1555,9 +1469,9 @@
           elements.feedbackArrow.setAttribute("marker-end", "url(#arrowProg)");
           elements.feedbackArrow.style.display = "";
           elements.feedbackArrow.classList.remove("surge-glow");
-          elements.feedbackLabel.textContent = "progesterone negative feedback";
-          elements.feedbackLabel.setAttribute("x", "594");
-          elements.feedbackLabel.setAttribute("y", "218");
+          elements.feedbackLabel.textContent = "(−) Progesterone negative feedback";
+          elements.feedbackLabel.setAttribute("x", "428");
+          elements.feedbackLabel.setAttribute("y", "222");
           elements.feedbackLabel.setAttribute("fill", colors.progesterone);
           elements.feedbackLabel.setAttribute("opacity", "1");
           elements.feedbackLabel.style.display = "";
@@ -1573,11 +1487,11 @@
           elements.feedbackArrow.setAttribute("marker-end", "url(#arrowNeg)");
           elements.feedbackArrow.style.display = estrogenFeedbackVisible ? "" : "none";
           elements.feedbackArrow.classList.remove("surge-glow");
-          elements.feedbackLabel.textContent = "estrogen negative feedback";
+          elements.feedbackLabel.textContent = "(−) Estrogen negative feedback";
           elements.feedbackLabel.setAttribute("x", "578");
-          elements.feedbackLabel.setAttribute("y", "80");
+          elements.feedbackLabel.setAttribute("y", "56");
           elements.feedbackLabel.setAttribute("fill", colors.estrogen);
-          elements.feedbackLabel.setAttribute("opacity", estrogenFeedbackVisible ? clamp(feedbackOpacity + 0.08, 0.25, 1).toFixed(2) : "0");
+          elements.feedbackLabel.setAttribute("opacity", estrogenFeedbackVisible ? "1" : "0");
           elements.feedbackLabel.style.display = estrogenFeedbackVisible ? "" : "none";
         }
       }
@@ -1624,7 +1538,7 @@
             fill: "none", stroke: color, "stroke-width": 3, "stroke-dasharray": "8 5",
             "marker-end": pill ? "url(#arrowNeg)" : "url(#arrowProg)"
           }));
-          layer.appendChild(svgEl("text", { x: 314, y: 296, class: "small-label", fill: color })).textContent = "Negative feedback";
+          layer.appendChild(svgEl("text", { x: 338, y: 293, class: "small-label", fill: color })).textContent = "(−) Negative feedback";
         }
 
         if (implanted && day < 64) {
@@ -1784,8 +1698,10 @@
 
       function updateMeters(h) {
         Object.entries(h).forEach(([key, value]) => {
-          elements.meters[key].style.width = `${clamp(value, 0, 100)}%`;
-          elements.values[key].textContent = String(Math.round(value));
+          const fill = elements.meters[key];
+          const level = clamp(value, 0, 100);
+          fill.style.width = `${level}%`;
+          fill.parentElement.setAttribute("aria-valuenow", String(Math.round(level)));
         });
       }
 
@@ -1858,7 +1774,7 @@
           if (!state.lastFrame) state.lastFrame = timestamp;
           const deltaSeconds = (timestamp - state.lastFrame) / 1000;
           state.lastFrame = timestamp;
-          const rate = state.mode === "pregnancy" && state.day >= 28 ? 7 : state.playRate;
+          const rate = state.mode === "pregnancy" && state.day >= 28 ? 7 * playbackScale : state.playRate;
           const nextDay = state.day + deltaSeconds * rate;
           if (nextDay >= currentMode().end) {
             setDay(currentMode().end);
