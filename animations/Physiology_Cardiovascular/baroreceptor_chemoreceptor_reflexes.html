@@ -100,7 +100,7 @@
 
     .layout {
       display: grid;
-      grid-template-columns: minmax(680px, 1fr) 380px;
+      grid-template-columns: minmax(0, 1fr);
       gap: 16px;
       align-items: start;
     }
@@ -252,7 +252,8 @@
     .info-panel {
       padding: 14px 16px 16px;
       display: grid;
-      gap: 16px;
+      gap: 24px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .info-panel h2 {
@@ -411,8 +412,8 @@
             <h2 id="stageTitle">Baroreceptor Reflex</h2>
             <div class="badge" id="motionBadge">Playing</div>
           </div>
-          <svg id="scene" viewBox="0 0 940 560" role="img" aria-labelledby="stageTitle sceneDescription">
-            <desc id="sceneDescription">Interactive diagram showing reflex signals from receptors to the medulla and cardiovascular outputs to the heart, blood vessels, and adrenal medulla.</desc>
+          <svg id="scene" viewBox="0 0 1120 700" role="img" aria-labelledby="stageTitle sceneDescription">
+            <desc id="sceneDescription">Interactive diagram showing reflex signals from receptors on a connected carotid artery and aortic arch to the medulla within the brainstem, with cardiovascular outputs to the heart, an arteriole, and the inner medulla of an adrenal gland above a kidney.</desc>
           </svg>
           <div class="summary-box" id="summaryBox"></div>
         </section>
@@ -573,167 +574,161 @@
       }, parent);
     }
 
+    // Organ illustrations share the same geometry in both reflex modes.
     function drawVessel(x, y, width, openHeight, labelText) {
-      const g = group();
-      const muscle = 18;
-      makeEl('rect', {
-        x,
-        y: y - openHeight / 2 - muscle,
-        width,
-        height: openHeight + muscle * 2,
-        rx: (openHeight + muscle * 2) / 2,
-        fill: '#f2a0aa',
-        stroke: '#b73642',
-        'stroke-width': 4
-      }, g);
-      makeEl('rect', {
-        x: x + 7,
-        y: y - openHeight / 2,
-        width: width - 14,
-        height: openHeight,
-        rx: openHeight / 2,
-        fill: '#ffd6de',
-        stroke: colors.red,
-        'stroke-width': 2.5
+      const g = group({ 'data-anatomy': 'arteriole' });
+      const outer = openHeight / 2 + 17;
+      const inner = openHeight / 2;
+      const right = x + width;
+      const defs = scene.querySelector('defs');
+      const gradient = makeEl('linearGradient', { id: 'vessel-lumen', x1: '0%', y1: '0%', x2: '0%', y2: '100%' }, defs);
+      [['0%', '#d96979'], ['48%', '#ffe3e8'], ['100%', '#ee9daa']].forEach(([offset, color]) =>
+        makeEl('stop', { offset, 'stop-color': color }, gradient));
+      // Open cylinder: a curved wall, a blood-filled lumen, and a visible cut end.
+      makeEl('path', {
+        d: `M ${x} ${y-outer} Q ${x+width/2} ${y-outer-5} ${right} ${y-outer}
+            A 18 ${outer} 0 0 1 ${right} ${y+outer}
+            Q ${x+width/2} ${y+outer+5} ${x} ${y+outer}
+            A 18 ${outer} 0 0 1 ${x} ${y-outer} Z`,
+        fill: '#e9a0aa', stroke: '#a93c50', 'stroke-width': 2.5
       }, g);
       makeEl('path', {
-        d: `M ${x + 14} ${y - openHeight / 2 - 9} C ${x + 48} ${y - openHeight / 2 - 18}, ${x + 92} ${y - openHeight / 2 - 1}, ${x + width - 14} ${y - openHeight / 2 - 10}`,
-        fill: 'none',
-        stroke: '#b73642',
-        'stroke-width': 6,
-        'stroke-linecap': 'round'
+        d: `M ${x} ${y-inner} L ${right} ${y-inner} A 10 ${inner} 0 0 1 ${right} ${y+inner}
+            L ${x} ${y+inner} A 10 ${inner} 0 0 1 ${x} ${y-inner} Z`,
+        fill: 'url(#vessel-lumen)'
       }, g);
-      makeEl('path', {
-        d: `M ${x + 14} ${y + openHeight / 2 + 9} C ${x + 48} ${y + openHeight / 2 + 18}, ${x + 92} ${y + openHeight / 2 + 1}, ${x + width - 14} ${y + openHeight / 2 + 10}`,
-        fill: 'none',
-        stroke: '#b73642',
-        'stroke-width': 6,
-        'stroke-linecap': 'round'
-      }, g);
-      label(labelText, x + width / 2, y + openHeight / 2 + 38, 'small', 'middle', g);
-      label('Vascular smooth muscle', x + width / 2, y + openHeight / 2 + 13, 'tiny', 'middle', g);
-      makeEl('circle', { cx: x + width * 0.73, cy: y - openHeight / 2 - 8, r: 10, fill: '#ffe9ec', stroke: '#b73642', 'stroke-width': 2 }, g);
-      label('α', x + width * 0.73, y - openHeight / 2 - 4, 'tiny', 'middle', g);
-      label('α receptors', x + width * 0.75, y - openHeight / 2 - 24, 'tiny', 'middle', g);
-      return g;
+      // Short curved muscle bands follow the cylinder rather than spanning the scene.
+      [0.17, 0.36, 0.55].forEach(f => {
+        const xx = x + width * f;
+        makeEl('path', { d: `M ${xx} ${y-outer+3} Q ${xx-13} ${y-outer+8} ${xx-14} ${y-inner-2}
+          M ${xx-14} ${y+inner+2} Q ${xx-13} ${y+outer-8} ${xx} ${y+outer-3}`,
+          fill: 'none', stroke: '#bb6476', 'stroke-width': 4, 'stroke-linecap': 'round' }, g);
+      });
+      makeEl('ellipse', { cx: right, cy: y, rx: 18, ry: outer, fill: '#f3bbc3', stroke: '#a93c50', 'stroke-width': 2.5 }, g);
+      makeEl('ellipse', { cx: right, cy: y, rx: 10, ry: inner, fill: '#cf6579', stroke: '#ad465b', 'stroke-width': 1.5 }, g);
+      for (let i = 0; i < 4; i++) {
+        const xx = x + 20 + ((simTime * 22 + i * 47) % (width - 45));
+        makeEl('ellipse', { cx: xx, cy: y + (i % 2 ? 6 : -6), rx: 9, ry: 4,
+          fill: '#be4159', opacity: 0.85, transform: `rotate(-12 ${xx} ${y})` }, g);
+      }
+      const receptorX = x + width * 0.73;
+      const receptorY = y - inner - 8;
+      makeEl('circle', { cx: receptorX, cy: receptorY, r: 9, fill: '#fff5e5', stroke: '#ad6343', 'stroke-width': 2 }, g);
+      label('α₁', receptorX, receptorY+4, 'tiny', 'middle', g);
+      label('α₁ receptor', x + width - 2, 421, 'small', 'middle', g);
+      makeEl('path', { d: `M ${x+width-2} 428 L ${receptorX+6} ${receptorY-8}`, fill: 'none', stroke: '#8593a3', 'stroke-width': 1.2 }, g);
+      label(labelText, x + width / 2, 592, 'label', 'middle', g);
+      label('Smooth muscle in vessel wall', x + width / 2, 572, 'small', 'middle', g);
+      return { receptorX, receptorY, lowerWallY: y + inner + 8 };
     }
 
-    function drawHeart(x, y, scale, beat, forceLevel) {
-      const g = group({ transform: `translate(${x} ${y}) scale(${scale * beat})` });
+    function drawHeart(x, y, scale, beat) {
+      const g = group({ transform: `translate(${x} ${y}) scale(${scale * beat})`, 'data-anatomy': 'heart' });
       makeEl('path', {
         d: 'M 0 -32 C -32 -66 -84 -30 -54 20 C -36 50 -8 70 0 78 C 8 70 36 50 54 20 C 84 -30 32 -66 0 -32 Z',
-        fill: colors.heart,
-        stroke: '#9e2630',
-        'stroke-width': 4
+        fill: colors.heart, stroke: '#9e2630', 'stroke-width': 3
       }, g);
-      makeEl('circle', { cx: -22, cy: -24, r: 8, fill: '#ffd4a8', stroke: '#9e2630', 'stroke-width': 2 }, g);
+      makeEl('path', { d: 'M -9 -23 Q 0 13 8 57', fill: 'none', stroke: '#ef8490', 'stroke-width': 3 }, g);
+      makeEl('circle', { cx: -22, cy: -24, r: 9, fill: '#ffdfad', stroke: '#9e2630', 'stroke-width': 1.5 }, g);
       label('SA', -22, -20, 'tiny', 'middle', g);
-      label('β1 receptors', 18, 17, 'tiny', 'middle', g);
+      label('β₁', 20, 14, 'small', 'middle', g);
       return g;
     }
 
     function drawMedulla(x, y, sections) {
-      const g = group();
-      makeEl('rect', {
-        x: x - 93,
-        y: y - 100,
-        width: 186,
-        height: 200,
-        rx: 48,
-        fill: colors.medulla,
-        stroke: '#8f7c5c',
-        'stroke-width': 4
-      }, g);
-      label('Medulla', x, y - 118, 'label', 'middle', g);
-      const offsets = sections.length === 3 ? [-62, -18, 52] : sections.map((_, index) => -62 + index * 42);
+      const g = group({ 'data-anatomy': 'brainstem' });
+      // Faint brain above a continuous midbrain, pons, medulla and spinal cord.
+      makeEl('path', { d: `M ${x-70} 82 C ${x-104} 77 ${x-98} 35 ${x-69} 31
+        C ${x-65} 9 ${x-29} 5 ${x-8} 19 C ${x+18} 0 ${x+53} 14 ${x+60} 30
+        C ${x+95} 27 ${x+106} 66 ${x+76} 83 Q ${x+40} 107 ${x-70} 82 Z`,
+        fill: '#e8edf3', stroke: '#bfcbd7', 'stroke-width': 2, opacity: 0.6 }, g);
+      makeEl('path', { d: `M ${x-49} 43 Q ${x-18} 30 ${x-8} 61 M ${x+12} 31 Q ${x+48} 34 ${x+48} 67
+        M ${x-73} 63 Q ${x-40} 51 ${x-30} 77`, fill: 'none', stroke: '#c2cdd8', 'stroke-width': 2, opacity: 0.65 }, g);
+      makeEl('path', { d: `M ${x-36} 82 C ${x-39} 103 ${x-66} 104 ${x-76} 128
+        C ${x-104} 151 ${x-94} 181 ${x-83} 198
+        L ${x-67} 282 Q ${x-31} 328 ${x-25} 356 L ${x+25} 356
+        Q ${x+31} 328 ${x+67} 282 L ${x+83} 198
+        C ${x+106} 166 ${x+98} 133 ${x+74} 119
+        Q ${x+40} 104 ${x+36} 82 Z`,
+        fill: '#e9eef3', stroke: '#b9c6d2', 'stroke-width': 2, opacity: 0.72 }, g);
+      makeEl('path', { d: `M ${x-77} 193 Q ${x} 207 ${x+77} 193
+        L ${x+63} 283 Q ${x+44} 311 ${x+25} 323 L ${x-25} 323
+        Q ${x-44} 311 ${x-63} 283 Z`,
+        fill: '#ded0b6', stroke: '#9f8c6e', 'stroke-width': 2.5 }, g);
+      label('Brainstem', x+113, 76, 'label', 'start', g);
+      label('Pons', x, 167, 'small', 'middle', g);
+      label('Medulla', x, 217, 'label', 'middle', g);
+      const offsets = [243, 269, 295];
       sections.forEach((section, index) => {
-        const yy = y + offsets[index];
-        makeEl('rect', {
-          x: x - 75,
-          y: yy - 17,
-          width: 150,
-          height: 31,
-          rx: 7,
-          fill: '#f4ead7',
-          stroke: '#9b8766',
-          'stroke-width': 1.5
-        }, g);
-        label(section, x, yy + 4, 'tiny', 'middle', g);
+        makeEl('rect', { x: x-68, y: offsets[index]-15, width: 136, height: 23, rx: 6,
+          fill: '#fff9ee', stroke: '#b6a181', 'stroke-width': 1 }, g);
+        label(section, x, offsets[index]+1, 'tiny', 'middle', g);
       });
       return g;
     }
 
     function drawAdrenal(x, y) {
-      const g = group();
-      makeEl('ellipse', { cx: x, cy: y + 42, rx: 35, ry: 45, fill: '#c49a6c', stroke: '#7c5735', 'stroke-width': 3 }, g);
-      makeEl('path', {
-        d: `M ${x - 39} ${y - 4} C ${x - 17} ${y - 38}, ${x + 20} ${y - 36}, ${x + 39} ${y - 4} C ${x + 14} ${y + 6}, ${x - 13} ${y + 6}, ${x - 39} ${y - 4} Z`,
-        fill: '#f0b36a',
-        stroke: '#9b6531',
-        'stroke-width': 3
-      }, g);
-      label('Adrenal', x, y + 108, 'small', 'middle', g);
-      label('medulla', x, y + 124, 'tiny', 'middle', g);
-      label('Kidney', x, y + 51, 'tiny', 'middle', g);
-      return g;
+      const g = group({ 'data-anatomy': 'kidney-adrenal' });
+      // Bean-shaped kidney with a concave medial hilum and ureter.
+      makeEl('path', { d: `M ${x+4} ${y+35} C ${x+54} ${y+27} ${x+61} ${y+73} ${x+47} ${y+110}
+        C ${x+36} ${y+144} ${x+3} ${y+159} ${x-25} ${y+136}
+        C ${x-49} ${y+115} ${x-38} ${y+93} ${x-23} ${y+87}
+        C ${x-10} ${y+82} ${x-10} ${y+72} ${x-23} ${y+66}
+        C ${x-35} ${y+59} ${x-23} ${y+39} ${x+4} ${y+35} Z`,
+        fill: '#b96c69', stroke: '#814944', 'stroke-width': 3 }, g);
+      makeEl('path', { d: `M ${x+5} ${y+48} C ${x+36} ${y+43} ${x+43} ${y+77} ${x+30} ${y+106}
+        Q ${x+18} ${y+129} ${x-4} ${y+126}`, fill: 'none', stroke: '#d8998f', 'stroke-width': 5, 'stroke-linecap': 'round' }, g);
+      makeEl('path', { d: `M ${x-17} ${y+78} Q ${x-38} ${y+95} ${x-31} ${y+117} L ${x-31} ${y+155}`,
+        fill: 'none', stroke: '#ccad70', 'stroke-width': 6, 'stroke-linecap': 'round' }, g);
+      // Right adrenal shown in section: triangular cortex enclosing a smaller medulla.
+      makeEl('path', { d: `M ${x-43} ${y+18} Q ${x-34} ${y-4} ${x-3} ${y-43}
+        Q ${x} ${y-48} ${x+5} ${y-42} Q ${x+31} ${y-8} ${x+43} ${y+18}
+        Q ${x} ${y+27} ${x-43} ${y+18} Z`,
+        fill: '#f4cc89', stroke: '#a67a39', 'stroke-width': 3 }, g);
+      makeEl('path', { d: `M ${x-17} ${y+7} L ${x} ${y-19} L ${x+17} ${y+7} Q ${x} ${y+13} ${x-17} ${y+7} Z`,
+        fill: '#bf9259', stroke: '#896139', 'stroke-width': 2, 'data-anatomy': 'adrenal-medulla' }, g);
+      // A central venous outlet visibly begins inside the adrenal medulla.
+      makeEl('path', { d: `M ${x+2} ${y+1} Q ${x+15} ${y+3} ${x+29} ${y+12}`, fill: 'none',
+        stroke: colors.purple, 'stroke-width': 4, 'stroke-linecap': 'round' }, g);
+      label('Adrenal gland', x, y-62, 'label', 'middle', g);
+      label('Cortex', x-58, y-29, 'tiny', 'end', g);
+      makeEl('path', { d: `M ${x-52} ${y-32} L ${x-22} ${y-15}`, stroke: '#927443', 'stroke-width': 1.2 }, g);
+      label('Medulla', x-64, y+29, 'small', 'end', g);
+      makeEl('path', { d: `M ${x-59} ${y+24} L ${x-8} ${y+3}`, stroke: '#927443', 'stroke-width': 1.2 }, g);
+      label('Kidney', x+7, y+99, 'small', 'middle', g);
+      return { x: x+2, y: y+1 };
     }
 
-    function drawAorticArch(x, y, stretchLevel, size = 1, labelSide = 'above') {
-      const g = group();
-      const stretch = stretchLevel === 'high' ? 1.08 : stretchLevel === 'low' ? 0.92 : 1;
-      const left = 112 * size;
-      const c1x = 55 * size;
-      const right = 114 * size;
-      const rise = 92 * size;
-      const shoulder = 35 * size;
-      const drop = 32 * size;
-      makeEl('path', {
-        d: `M ${x - left} ${y + 56 * size} C ${x - 110 * size} ${y - shoulder * stretch}, ${x - c1x} ${y - rise * stretch}, ${x + 5 * size} ${y - rise * stretch} C ${x + 74 * size} ${y - rise * stretch}, ${x + 115 * size} ${y - drop * stretch}, ${x + right} ${y + 54 * size}`,
-        fill: 'none',
-        stroke: colors.vessel,
-        'stroke-width': 26 * stretch * size,
-        'stroke-linecap': 'round'
-      }, g);
-      makeEl('path', {
-        d: `M ${x - left} ${y + 56 * size} C ${x - 110 * size} ${y - shoulder * stretch}, ${x - c1x} ${y - rise * stretch}, ${x + 5 * size} ${y - rise * stretch} C ${x + 74 * size} ${y - rise * stretch}, ${x + 115 * size} ${y - drop * stretch}, ${x + right} ${y + 54 * size}`,
-        fill: 'none',
-        stroke: colors.red,
-        'stroke-width': 4,
-        'stroke-linecap': 'round'
-      }, g);
-      label('Aortic arch', x + 8 * size, labelSide === 'below' ? y + 82 * size : y - 113 * size, 'label', 'middle', g);
-      return g;
-    }
-
-    function drawCarotids(x, y, stretchLevel) {
-      const g = group();
-      const width = stretchLevel === 'high' ? 24 : stretchLevel === 'low' ? 16 : 20;
-      const cx = x - 118;
-      makeEl('path', {
-        d: `M ${cx} ${y + 85} L ${cx} ${y - 74}`,
-        fill: 'none',
-        stroke: colors.vessel,
-        'stroke-width': width,
-        'stroke-linecap': 'round'
-      }, g);
-      makeEl('path', {
-        d: `M ${cx} ${y + 85} L ${cx} ${y - 74}`,
-        fill: 'none',
-        stroke: colors.red,
-        'stroke-width': 3.5,
-        'stroke-linecap': 'round'
-      }, g);
-      makeEl('ellipse', {
-        cx,
-        cy: y - 18,
-        rx: width * 0.96,
-        ry: width * 1.18,
-        fill: 'none',
-        stroke: '#b82936',
-        'stroke-width': 3
-      }, g);
-      makeEl('circle', { cx: cx - 22, cy: y - 18, r: 8, fill: colors.blue, opacity: 0.85 }, g);
-      label('Carotid sinus', cx, y - 94, 'small', 'middle', g);
+    function drawArterialTree(level, chemo = false) {
+      const g = group({ 'data-anatomy': 'aorta-carotid' });
+      const width = level === 'high' ? 23 : level === 'low' ? 17 : 20;
+      const arch = 'M 78 382 L 78 335 C 78 288 119 263 174 263 C 253 263 302 300 302 382';
+      const carotid = 'M 195 266 C 190 235 160 226 160 198 L 160 147';
+      const internal = 'M 160 147 C 161 131 181 126 183 107 L 188 69';
+      const external = 'M 160 147 C 148 126 126 117 117 95 L 108 71';
+      const arteries = [[arch, 29], [carotid, width], [internal, width-3], [external, width-5],
+        ['M 128 270 Q 121 248 104 238', 14], ['M 239 279 Q 256 257 270 248', 13]];
+      // Draw all outer walls before their lumens, keeping branch junctions continuous.
+      arteries.forEach(([d,w]) => makeEl('path', { d, fill: 'none', stroke: '#b34350', 'stroke-width': w+5, 'stroke-linecap': 'round' }, g));
+      arteries.forEach(([d,w]) => makeEl('path', { d, fill: 'none', stroke: '#ef9ba5', 'stroke-width': w, 'stroke-linecap': 'round' }, g));
+      const bulb = level === 'high' ? 15 : level === 'low' ? 10 : 12.5;
+      makeEl('ellipse', { cx: 179, cy: 116, rx: bulb, ry: 22, transform: 'rotate(17 179 116)',
+        fill: '#f5b2ba', stroke: '#b34350', 'stroke-width': 2 }, g);
+      // Open ends at the top of the two branches.
+      [[108,71,6],[188,69,8]].forEach(([cx,cy,rx]) => makeEl('ellipse', {cx,cy,rx,ry:3.5,fill:'#bd4f60'}, g));
+      label('Carotid sinus', 210, 41, 'label', 'middle', g);
+      makeEl('path', { d: 'M 210 48 L 201 82 L 190 100', fill:'none', stroke:'#8a99a8', 'stroke-width':1.3 }, g);
+      multiLineLabel(['Common', 'carotid artery'], 67, 179, 'small', 'middle', 17, g);
+      makeEl('path', { d: 'M 115 183 L 148 183', stroke:'#8a99a8', 'stroke-width':1.3 }, g);
+      label('Aortic arch', 188, 407, 'label', 'middle', g);
+      if (chemo) {
+        makeEl('circle', { cx:145,cy:139,r:10,fill:'#f5d67a',stroke:'#98752d','stroke-width':2 },g);
+        makeEl('circle', { cx:255,cy:291,r:10,fill:'#f5d67a',stroke:'#98752d','stroke-width':2 },g);
+        label('Carotid body', 53, 114, 'small', 'middle', g);
+        makeEl('path', { d:'M 102 119 L 136 135',stroke:'#8a99a8','stroke-width':1.3 },g);
+        label('Aortic bodies', 204, 343, 'small', 'middle', g);
+        makeEl('path', {d:'M 222 326 L 250 300',stroke:'#8a99a8','stroke-width':1.3},g);
+      }
       return g;
     }
 
@@ -941,230 +936,126 @@
       return { peripheral, central, outputLevel, sympathetic, parasympathetic, heartRate, contractility, vesselDiameter, epi, summary };
     }
 
-    function renderBaro() {
-      const model = getBaroModel();
-      const afferentStyle = outputStyle(model.firing, colors.blue);
-      const sympStyle = outputStyle(model.sympathetic, colors.orange);
-      const paraStyle = outputStyle(model.parasympathetic, colors.green);
-      const epiStyle = outputStyle(model.epi === 'higher' ? 'high' : model.epi === 'lower' ? 'low' : 'normal', colors.purple);
+    function drawBloodGasDots() {
+      const bounds = { x: 42, y: 455, width: 315, height: 130 };
+      makeEl('rect', { ...bounds, rx: 18, fill: '#fff3f5', stroke: '#e3b4bf', 'stroke-width': 2 });
+      label('Blood gases and pH', 199, 441, 'label');
+      const gases = [
+        { text: 'O₂', color: colors.blue, count: state.o2 === 'low' ? 2 : state.o2 === 'high' ? 7 : 4 },
+        { text: 'CO₂', color: colors.gray, count: state.co2 === 'low' ? 2 : state.co2 === 'high' ? 7 : 4 },
+        { text: 'H⁺', color: colors.red, count: state.ph === 'high' ? 2 : state.ph === 'low' ? 7 : 4 }
+      ];
+      gases.forEach((gas,row) => {
+        label(gas.text, bounds.x+27, bounds.y+28+row*39, 'small');
+        for (let i=0;i<gas.count;i++) {
+          const xx = bounds.x+67+i*34+Math.sin(simTime+row+i)*2;
+          const yy = bounds.y+23+row*39+Math.cos(simTime+i)*2;
+          makeEl('circle', { cx:xx,cy:yy,r:7,fill:gas.color,opacity:0.8 });
+        }
+      });
+    }
+
+    function drawSignal(path, style, id, count, hormone = false) {
+      drawArrow(path, style, id, scene, hormone);
+      repeatedPulses(path, style.color, style.activity, count, hormone ? 'E' : '');
+    }
+
+    function drawLegend() {
+      const items = [
+        [64, colors.blue, 'Sensory input'], [295, colors.green, 'Parasympathetic'],
+        [558, colors.orange, 'Sympathetic'], [790, colors.purple, 'Epinephrine in blood']
+      ];
+      items.forEach(([x,color,text]) => {
+        makeEl('circle', { cx:x,cy:665,r:6,fill:color });
+        label(text, x+14, 670, 'small', 'start');
+      });
+    }
+
+    function renderReflex(chemo) {
+      const model = chemo ? getChemoModel() : getBaroModel();
+      const firing = chemo ? model.peripheral : model.firing;
+      const sympLevel = chemo ? model.outputLevel : model.sympathetic;
+      const paraLevel = chemo ? (model.parasympathetic === 'decreased' ? 'low' : 'normal') : model.parasympathetic;
+      const afferentStyle = outputStyle(firing, colors.blue);
+      const sympStyle = outputStyle(sympLevel, colors.orange);
+      const paraStyle = outputStyle(paraLevel, colors.green);
+      const epiLevel = model.epi === 'higher' ? 'high' : model.epi === 'lower' ? 'low' : 'normal';
+      const epiStyle = outputStyle(epiLevel, colors.purple);
+      const pulseCount = level => level === 'high' ? 4 : level === 'low' ? 1 : 2;
       const beatRate = model.heartRate === 'faster' ? 5.2 : model.heartRate === 'slower' ? 1.9 : 3.2;
-      const beat = 1 + Math.pow((Math.sin(simTime * beatRate) + 1) / 2, 7) * (model.contractility === 'higher' ? 0.09 : model.contractility === 'lower' ? 0.035 : 0.06);
-      const vesselHeight = model.vesselDiameter === 'narrower' ? 32 : model.vesselDiameter === 'wider' ? 72 : 52;
-      const receptorActivity = afferentStyle.activity;
+      const beat = 1 + Math.pow((Math.sin(simTime * beatRate) + 1) / 2, 7) *
+        (model.contractility === 'higher' ? 0.09 : model.contractility === 'lower' ? 0.035 : 0.06);
+      const vesselHeight = model.vesselDiameter === 'narrower' ? 30 : model.vesselDiameter === 'wider' ? 70 : 50;
 
-      drawCarotids(270, 170, model.firing);
-      drawAorticArch(205, 346, model.firing, 0.68);
-      drawMedulla(480, 190, ['Cardioinhibitory', 'Cardioacceleratory', 'Vasomotor']);
-      drawHeart(750, 190, 1.34, beat, model.contractility);
-      drawVessel(430, 386, 185, vesselHeight, 'Systemic blood vessel');
-      drawAdrenal(900, 354);
+      drawArterialTree(chemo ? 'normal' : firing, chemo);
+      drawMedulla(500, 225, ['Cardioinhibitory', 'Cardioacceleratory', 'Vasomotor']);
+      drawHeart(885, 190, 1.12, beat);
+      const vessel = drawVessel(617, 500, 218, vesselHeight, 'Systemic arteriole');
+      const adrenal = drawAdrenal(989, 443);
+      label('Heart', 885, 94, 'label');
+      label(`Heart rate: ${model.heartRate}`, 885, 305, 'small');
+      label(`Contractile force: ${model.contractility}`, 885, 325, 'small');
+      label(model.vesselDiameter === 'narrower' ? 'Vasoconstriction' : model.vesselDiameter === 'wider' ? 'Vasodilation' : 'Normal vessel tone', 726, 616, 'small');
 
-      label('Baroreceptors', 128, 235, 'label');
-      drawReceptorPulse(130, 152, receptorActivity, colors.blue);
-      drawReceptorPulse(225, 286, receptorActivity, colors.blue);
+      const carotidOrigin = chemo ? [145,139] : [191,113];
+      const aorticOrigin = chemo ? [255,291] : [253,280];
+      drawReceptorPulse(...carotidOrigin, afferentStyle.activity, colors.blue);
+      drawReceptorPulse(...aorticOrigin, afferentStyle.activity, colors.blue);
+      const carotidInput = curvePath(carotidOrigin, [267,100], [349,117], [423,238]);
+      const aorticInput = curvePath(aorticOrigin, [326,300], [365,285], [423,265]);
+      drawSignal(carotidInput, afferentStyle, 'carotid-input', pulseCount(firing));
+      drawSignal(aorticInput, afferentStyle, 'aortic-input', pulseCount(firing));
+      label('CN IX', 308, 132, 'small');
+      label('CN X', 331, 317, 'small');
+      if (chemo) {
+        drawBloodGasDots();
+        const centralStyle = outputStyle(model.central, colors.blue);
+        drawReceptorPulse(422, 304, centralStyle.activity, colors.blue);
+        const centralInput = curvePath([422,304], [434,295], [435,283], [441,277]);
+        drawSignal(centralInput, centralStyle, 'central-input', pulseCount(model.central));
+        multiLineLabel(['Central', 'chemoreceptors'], 404, 363, 'small', 'middle', 18);
+        makeEl('path', { d:'M 415 342 L 422 316', fill:'none', stroke:'#8a99a8','stroke-width':1.3 });
+      } else {
+        multiLineLabel(['Baroreceptors sense stretch', 'in the arterial wall'], 190, 466, 'small', 'middle', 22);
+      }
 
-      const cn9 = curvePath([130, 152], [210, 112], [365, 98], [398, 155]);
-      const cn10 = curvePath([225, 286], [305, 264], [365, 246], [392, 220]);
-      drawArrow(cn9, afferentStyle, 'cn9');
-      drawArrow(cn10, afferentStyle, 'cn10');
-      repeatedPulses(cn9, colors.blue, afferentStyle.activity, model.firing === 'high' ? 4 : model.firing === 'low' ? 1 : 2);
-      repeatedPulses(cn10, colors.blue, afferentStyle.activity, model.firing === 'high' ? 4 : model.firing === 'low' ? 1 : 2);
+      // Neural outputs take separate lanes; hormone arrows start in the inner adrenal triangle.
+      const paraHeart = curvePath([574,239], [663,156], [748,145], [856,163]);
+      const sympHeart = curvePath([571,269], [661,252], [762,224], [854,211]);
+      const sympVessel = curvePath([568,294], [621,342], [670,378], [vessel.receptorX, vessel.receptorY]);
+      const sympAdrenal = curvePath([575,286], [746,329], [905,352], [983,440]);
+      const epiHeart = curvePath([adrenal.x,adrenal.y], [1084,418], [1060,288], [942,233]);
+      const epiVessel = `M ${adrenal.x} ${adrenal.y} C 1105 487 1104 620 970 620 C 906 620 881 579 844 ${vessel.lowerWallY}`;
+      drawSignal(paraHeart, paraStyle, 'para-heart', pulseCount(paraLevel));
+      drawSignal(sympHeart, sympStyle, 'symp-heart', pulseCount(sympLevel));
+      drawSignal(sympVessel, sympStyle, 'symp-vessel', pulseCount(sympLevel));
+      drawSignal(sympAdrenal, sympStyle, 'symp-adrenal', pulseCount(sympLevel));
+      drawSignal(epiHeart, epiStyle, 'epi-heart', pulseCount(epiLevel), true);
+      drawSignal(epiVessel, epiStyle, 'epi-vessel', pulseCount(epiLevel), true);
+      label('Parasympathetic (ACh)', 722, 134, 'small');
+      label('Sympathetic (NE)', 710, 260, 'small');
+      multiLineLabel(['Sympathetic', 'to vessel (NE)'], 619, 388, 'small', 'middle', 19);
+      label('Sympathetic to adrenal (ACh)', 792, 356, 'small');
+      label('Epinephrine (E)', 960, 644, 'small');
 
-      const vesselAlphaY = 386 - vesselHeight / 2 - 8;
-      const paraPath = curvePath([550, 144], [626, 118], [682, 126], [724, 165]);
-      const sympHeart = curvePath([556, 190], [620, 206], [686, 218], [727, 202]);
-      const sympVessel = curvePath([550, 242], [565, 286], [565, 322], [555, vesselAlphaY]);
-      const sympAdrenal = curvePath([552, 253], [700, 270], [840, 291], [893, 333]);
-      const epiPath = curvePath([898, 350], [850, 298], [805, 270], [770, 229]);
-      const epiVesselPath = curvePath([898, 358], [812, 380], [690, 365], [575, vesselAlphaY]);
-
-      drawArrow(paraPath, paraStyle, 'paraheart');
-      drawArrow(sympHeart, sympStyle, 'sympheart');
-      drawArrow(sympVessel, sympStyle, 'sympvessel');
-      drawArrow(sympAdrenal, sympStyle, 'sympadrenal');
-      drawArrow(epiPath, epiStyle, 'epiheart', scene, true);
-      drawArrow(epiVesselPath, epiStyle, 'epivessel', scene, true);
-      repeatedPulses(paraPath, colors.green, paraStyle.activity, model.parasympathetic === 'high' ? 3 : model.parasympathetic === 'low' ? 1 : 2);
-      repeatedPulses(sympHeart, colors.orange, sympStyle.activity, model.sympathetic === 'high' ? 4 : model.sympathetic === 'low' ? 1 : 2);
-      repeatedPulses(sympVessel, colors.orange, sympStyle.activity, model.sympathetic === 'high' ? 4 : model.sympathetic === 'low' ? 1 : 2);
-      repeatedPulses(sympAdrenal, colors.orange, sympStyle.activity, model.sympathetic === 'high' ? 3 : model.sympathetic === 'low' ? 1 : 2);
-      repeatedPulses(epiPath, colors.purple, epiStyle.activity, model.epi === 'higher' ? 3 : model.epi === 'lower' ? 1 : 2, 'E');
-      repeatedPulses(epiVesselPath, colors.purple, epiStyle.activity, model.epi === 'higher' ? 3 : model.epi === 'lower' ? 1 : 2, 'E');
-
-      label('Parasympathetic ACh', 680, 126, 'small');
-      label('Sympathetic to heart', 650, 226, 'small');
-      label('Sympathetic to vessels', 570, 325, 'small');
-      label('Sympathetic to adrenal', 718, 285, 'small');
-
-      const achCount = model.parasympathetic === 'high' ? 4 : model.parasympathetic === 'low' ? 1 : 2;
-      const heartACh = [[675, 138], [705, 147], [735, 156], [765, 165]].slice(0, achCount);
-      particleCloud(heartACh, colors.green, paraStyle.activity, 'ACh', 10);
-
-      const neCount = model.sympathetic === 'high' ? 5 : model.sympathetic === 'low' ? 1 : 3;
-      const heartNE = [[728, 218], [758, 239], [802, 237], [824, 211], [790, 253]].slice(0, neCount);
-      const vesselE = [[464, 379], [500, 373], [535, 377], [570, 373], [602, 379]].slice(0, neCount);
-      particleCloud(heartNE, colors.orange, sympStyle.activity, 'NE', 12);
-      particleCloud(vesselE, colors.purple, epiStyle.activity, 'E', 10);
-
-      const epiCount = model.epi === 'higher' ? 4 : model.epi === 'lower' ? 1 : 2;
-      const epiHeartDots = [[860, 333], [830, 315], [800, 295], [770, 269]].slice(0, epiCount);
-      const epiVesselDots = [[785, 382], [728, 372], [668, 365], [610, vesselAlphaY]].slice(0, epiCount);
-      particleCloud(epiHeartDots, colors.purple, epiStyle.activity, 'E', 11);
-      particleCloud(epiVesselDots, colors.purple, epiStyle.activity, 'E', 11);
-
-      const heartSignalLabel = model.parasympathetic === 'high'
-        ? ['ACh → SA node:', 'HR slower']
-        : model.sympathetic === 'high'
-          ? ['NE → β1:', 'HR + force increase']
-          : ['NE/ACh balanced:', 'HR normal'];
-      multiLineLabel(heartSignalLabel, 835, 150, 'tiny');
-      label(model.vesselDiameter === 'narrower' ? 'vasoconstriction' : model.vesselDiameter === 'wider' ? 'relaxed vessel' : 'normal tone', 522, 475, 'small');
-
+      drawLegend();
       summaryBox.textContent = model.summary;
-      renderState([
-        ['Baroreceptor firing', model.firing],
-        ['Sympathetic output', model.sympathetic],
-        ['Parasympathetic output', model.parasympathetic],
-        ['Heart rate', model.heartRate],
-        ['Contractile force', model.contractility],
-        ['Vessel diameter', model.vesselDiameter]
-      ]);
-    }
-
-    function drawBloodGasDots(model) {
-      const o2Count = state.o2 === 'low' ? 3 : state.o2 === 'high' ? 9 : 6;
-      const co2Count = state.co2 === 'low' ? 2 : state.co2 === 'high' ? 8 : 4;
-      const hCount = state.ph === 'low' ? 7 : state.ph === 'high' ? 2 : 4;
-      const bounds = { x: 72, y: 346, width: 330, height: 126 };
-      makeEl('rect', {
-        x: bounds.x,
-        y: bounds.y,
-        width: bounds.width,
-        height: bounds.height,
-        rx: 42,
-        fill: '#ffe1e6',
-        stroke: colors.red,
-        'stroke-width': 4
-      });
-      label('Blood gases and pH', bounds.x + bounds.width / 2, bounds.y - 15, 'label');
-      const dots = [];
-      const o2Spots = [[32, 30], [70, 30], [108, 30], [146, 30], [184, 30], [222, 30], [260, 30], [298, 30], [165, 52]];
-      const hSpots = [[34, 64], [78, 64], [122, 64], [166, 64], [210, 64], [254, 64], [298, 64]];
-      const co2Spots = [[34, 100], [76, 100], [118, 100], [160, 100], [202, 100], [244, 100], [286, 100], [306, 80]];
-      for (let i = 0; i < o2Count; i += 1) dots.push({ type: 'O₂', color: colors.blue, baseX: bounds.x + o2Spots[i][0], baseY: bounds.y + o2Spots[i][1] });
-      for (let i = 0; i < co2Count; i += 1) dots.push({ type: 'CO₂', color: '#667085', baseX: bounds.x + co2Spots[i][0], baseY: bounds.y + co2Spots[i][1] });
-      for (let i = 0; i < hCount; i += 1) dots.push({ type: 'H⁺', color: colors.red, baseX: bounds.x + hSpots[i][0], baseY: bounds.y + hSpots[i][1] });
-      dots.forEach((dot, index) => {
-        const x = dot.baseX + Math.sin(simTime * 0.6 + index) * 2.2;
-        const y = dot.baseY + Math.cos(simTime * 0.7 + index) * 1.8;
-        makeEl('circle', { cx: x, cy: y, r: 10.5, fill: dot.color, opacity: 0.82 });
-        label(dot.type, x, y + 5, 'small');
-      });
-    }
-
-    function renderChemo() {
-      const model = getChemoModel();
-      const periphStyle = outputStyle(model.peripheral, colors.blue);
-      const centralStyle = outputStyle(model.central, colors.blue);
-      const sympStyle = outputStyle(model.outputLevel === 'high' ? 'high' : model.outputLevel === 'low' ? 'low' : 'normal', colors.orange);
-      const paraStyle = outputStyle(model.parasympathetic === 'decreased' ? 'low' : 'normal', colors.green);
-      const epiStyle = outputStyle(model.epi === 'higher' ? 'high' : model.epi === 'lower' ? 'low' : 'normal', colors.purple);
-      const beatRate = model.heartRate === 'faster' ? 5.1 : model.heartRate === 'slower' ? 2 : 3.1;
-      const beat = 1 + Math.pow((Math.sin(simTime * beatRate) + 1) / 2, 7) * (model.contractility === 'higher' ? 0.085 : model.contractility === 'lower' ? 0.035 : 0.055);
-      const vesselHeight = model.vesselDiameter === 'narrower' ? 33 : model.vesselDiameter === 'wider' ? 70 : 52;
-
-      drawBloodGasDots(model);
-      drawAorticArch(230, 250, 'normal', 0.64, 'below');
-      makeEl('circle', { cx: 276, cy: 182, r: 14, fill: '#f7d576', stroke: '#9a7816', 'stroke-width': 3 });
-      makeEl('path', {
-        d: 'M 140 85 L 140 235',
-        fill: 'none',
-        stroke: colors.vessel,
-        'stroke-width': 20,
-        'stroke-linecap': 'round'
-      });
-      makeEl('path', {
-        d: 'M 140 85 L 140 235',
-        fill: 'none',
-        stroke: colors.red,
-        'stroke-width': 3,
-        'stroke-linecap': 'round'
-      });
-      makeEl('circle', { cx: 164, cy: 142, r: 15, fill: '#f7d576', stroke: '#9a7816', 'stroke-width': 3 });
-      label('Carotid body', 152, 70, 'small', 'middle');
-
-      drawMedulla(495, 190, ['Cardioinhibitory', 'Cardioacceleratory', 'Vasomotor']);
-      makeEl('circle', { cx: 388, cy: 78, r: 14 + Math.sin(simTime * 3) * 2 * centralStyle.activity, fill: colors.blue, opacity: 0.42 + centralStyle.activity * 0.38 });
-      makeEl('circle', { cx: 388, cy: 78, r: 7, fill: colors.blue, opacity: 0.9 });
-      label('Central chemoreceptors', 250, 62, 'small', 'start');
-
-      drawHeart(750, 198, 1.27, beat, model.contractility);
-      drawVessel(430, 386, 185, vesselHeight, 'Blood vessel');
-      drawAdrenal(852, 354);
-
-      drawReceptorPulse(164, 142, periphStyle.activity, colors.blue);
-      drawReceptorPulse(276, 182, periphStyle.activity, colors.blue);
-
-      const carotidInput = curvePath([164, 142], [236, 82], [355, 90], [407, 138]);
-      const aorticInput = curvePath([276, 182], [338, 174], [376, 174], [405, 182]);
-      const centralInput = curvePath([388, 78], [388, 102], [395, 125], [407, 150]);
-      drawArrow(carotidInput, periphStyle, 'chemocarotid');
-      drawArrow(aorticInput, periphStyle, 'chemoaortic');
-      drawArrow(centralInput, centralStyle, 'chemocentral');
-      repeatedPulses(carotidInput, colors.blue, periphStyle.activity, model.peripheral === 'high' ? 4 : model.peripheral === 'low' ? 1 : 2);
-      repeatedPulses(aorticInput, colors.blue, periphStyle.activity, model.peripheral === 'high' ? 4 : model.peripheral === 'low' ? 1 : 2);
-      repeatedPulses(centralInput, colors.blue, centralStyle.activity, model.central === 'high' ? 3 : model.central === 'low' ? 1 : 2);
-
-      const vesselAlphaY = 386 - vesselHeight / 2 - 8;
-      const paraHeart = curvePath([565, 144], [630, 130], [682, 142], [724, 168]);
-      const sympHeart = curvePath([571, 190], [635, 202], [690, 210], [728, 204]);
-      const sympVessel = curvePath([565, 242], [575, 300], [565, 330], [555, vesselAlphaY]);
-      const sympAdrenal = curvePath([567, 253], [696, 270], [804, 291], [846, 333]);
-      const epiPath = curvePath([850, 350], [820, 298], [790, 270], [770, 236]);
-      const epiVesselPath = curvePath([850, 358], [782, 385], [690, 365], [575, vesselAlphaY]);
-      drawArrow(paraHeart, paraStyle, 'chemoparaheart');
-      drawArrow(sympHeart, sympStyle, 'chemosympheart');
-      drawArrow(sympVessel, sympStyle, 'chemosympvessel');
-      drawArrow(sympAdrenal, sympStyle, 'chemosympadrenal');
-      drawArrow(epiPath, epiStyle, 'chemoepi', scene, true);
-      drawArrow(epiVesselPath, epiStyle, 'chemoepivessel', scene, true);
-      repeatedPulses(paraHeart, colors.green, paraStyle.activity, model.parasympathetic === 'decreased' ? 1 : 2);
-      repeatedPulses(sympHeart, colors.orange, sympStyle.activity, model.outputLevel === 'high' ? 4 : model.outputLevel === 'low' ? 1 : 2);
-      repeatedPulses(sympVessel, colors.orange, sympStyle.activity, model.outputLevel === 'high' ? 3 : model.outputLevel === 'low' ? 1 : 2);
-      repeatedPulses(sympAdrenal, colors.orange, sympStyle.activity, model.outputLevel === 'high' ? 3 : model.outputLevel === 'low' ? 1 : 2);
-      repeatedPulses(epiPath, colors.purple, epiStyle.activity, model.epi === 'higher' ? 3 : model.epi === 'lower' ? 1 : 2, 'E');
-      repeatedPulses(epiVesselPath, colors.purple, epiStyle.activity, model.epi === 'higher' ? 3 : model.epi === 'lower' ? 1 : 2, 'E');
-
-      label('parasympathetic ACh', 690, 126, 'small');
-      label('sympathetic to heart', 650, 226, 'small');
-      label('sympathetic to vessels', 570, 325, 'small');
-      label('Sympathetic to Adrenal', 720, 286, 'small');
-
-      const achCount = model.parasympathetic === 'decreased' ? 1 : 3;
-      particleCloud([[680, 150], [712, 160], [744, 170]].slice(0, achCount), colors.green, paraStyle.activity, 'ACh', 9);
-
-      const neCount = model.outputLevel === 'high' ? 5 : model.outputLevel === 'low' ? 1 : 3;
-      particleCloud([[728, 222], [758, 242], [802, 239], [824, 214], [790, 255]].slice(0, neCount), colors.orange, sympStyle.activity, 'NE', 10);
-      particleCloud([[464, 379], [500, 373], [535, 377], [570, 373], [602, 379]].slice(0, neCount), colors.purple, epiStyle.activity, 'E', 10);
-
-      const epiCount = model.epi === 'higher' ? 4 : model.epi === 'lower' ? 1 : 2;
-      particleCloud([[823, 333], [804, 315], [790, 295], [770, 269]].slice(0, epiCount), colors.purple, epiStyle.activity, 'E', 10);
-      particleCloud([[785, 382], [728, 372], [668, 365], [610, vesselAlphaY]].slice(0, epiCount), colors.purple, epiStyle.activity, 'E', 10);
-
-      label(model.vesselDiameter === 'narrower' ? 'vasoconstriction' : model.vesselDiameter === 'wider' ? 'relaxed vessel' : 'normal tone', 522, 475, 'small');
-
-      summaryBox.textContent = model.summary;
-      renderState([
+      renderState(chemo ? [
         ['Peripheral chemoreceptor activity', model.peripheral],
         ['Central chemoreceptor activity', model.central],
         ['Sympathetic output', model.sympathetic],
         ['Parasympathetic output', model.parasympathetic],
-        ['Heart rate', model.heartRate],
-        ['Contractile force', model.contractility],
-        ['Vessel diameter', model.vesselDiameter],
-        ['Adrenal E release', model.epi]
+        ['Heart rate', model.heartRate], ['Contractile force', model.contractility],
+        ['Vessel diameter', model.vesselDiameter], ['Adrenal E release', model.epi]
+      ] : [
+        ['Baroreceptor firing', model.firing], ['Sympathetic output', model.sympathetic],
+        ['Parasympathetic output', model.parasympathetic], ['Heart rate', model.heartRate],
+        ['Contractile force', model.contractility], ['Vessel diameter', model.vesselDiameter]
       ]);
     }
+
+    function renderBaro() { renderReflex(false); }
+    function renderChemo() { renderReflex(true); }
 
     // Main animation render loop: rebuilds the lightweight SVG scene from current controls and simulation time.
     function render() {
