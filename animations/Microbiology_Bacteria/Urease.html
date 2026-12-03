@@ -209,20 +209,18 @@ const CONFIG = {
     stageCount: 4
   },
   enzyme: {
-    center: { x: 520, y: 260 },
-    activeSite: { x: 510, y: 270 },
-    width: 430,
-    height: 270
+    pocket: { x: 510, y: 255 },
+    label: { x: 636, y: 142 }
   },
   moleculePositions: {
-    ureaStart: { x: 145, y: 260 },
-    ureaBound: { x: 510, y: 270 },
-    water: { x: 340, y: 380 },
-    co2: { x: 520, y: 270 },
-    nh3A: { x: 305, y: 205 },
-    nh3B: { x: 735, y: 205 },
-    nh4A: { x: 210, y: 105 },
-    nh4B: { x: 830, y: 105 }
+    ureaStart: { x: 175, y: 255 },
+    waterStart: { x: 855, y: 352 },
+    waterBound: { x: 746, y: 340 },
+    carbonDioxideExit: { x: 520, y: 455 },
+    ammonia: [
+      { start: { x: 385, y: 323 }, end: { x: 285, y: 216 }, protonX: 103, side: -1 },
+      { start: { x: 645, y: 323 }, end: { x: 810, y: 216 }, protonX: 964, side: 1 }
+    ]
   },
   colors: {
     carbon: "#30343f",
@@ -232,16 +230,15 @@ const CONFIG = {
     enzyme: "#59b39d",
     enzymeStroke: "#217766",
     water: "#72aee6",
-    proton: "#d33f49",
-    productTrail: "#8ecae6"
+    proton: "#d33f49"
   }
 };
 
 const STAGE_TEXT = [
   "Stage 1: Urea binds to urease.",
   "Stage 2: Urease catalyzes hydrolysis of urea.",
-  "Stage 3: Products include CO2 and NH3.",
-  "Stage 4: NH3 accepts H+ to form NH4+, reducing free H+ in solution."
+  "Stage 3: Urease first produces ammonia and carbamate. Carbamate then breaks down in water, yielding a second ammonia and inorganic carbon, shown here as CO₂.",
+  "Stage 4: Ammonia (NH₃) accepts a proton (H⁺) to form ammonium (NH₄⁺). As free H⁺ decreases, pH rises."
 ];
 
 let elapsed = 0;
@@ -272,10 +269,18 @@ function draw() {
   drawBackground();
   drawPHIndicator(scene);
   drawReactionEquation(scene);
-  drawEnzyme(scene);
-  drawSolutionParticles(scene);
-  drawMolecules(scene);
+  drawEnzyme();
+  if (scene.stageIndex === 1 && scene.localTime > 0.34) {
+    drawHydrolysisFlash(scene.localTime);
+  }
+  const labels = drawMolecules(scene);
   drawStageBadge(scene.stageIndex);
+
+  if (showLabels) {
+    for (const label of labels) {
+      drawSmallLabel(label.text, label.x, label.y, label);
+    }
+  }
 }
 
 function setupControls() {
@@ -374,7 +379,7 @@ function drawPHIndicator(scene) {
   fill("#27323a");
   textSize(14);
   textAlign(CENTER, CENTER);
-  text("pH indicator", x + barW / 2, y - 14);
+  text("pH indicator", x + barW / 2, y - 27);
   textAlign(LEFT, CENTER);
   text("lower pH", x, y + 42);
   textAlign(RIGHT, CENTER);
@@ -391,127 +396,95 @@ function drawReactionEquation(scene) {
   noStroke();
   textAlign(CENTER, CENTER);
   textSize(24);
-  text("CO(NH2)2 + H2O  \u2192  CO2 + 2 NH3", width / 2, 36);
+  text("CO(NH₂)₂ + H₂O  →  CO₂ + 2 NH₃", width / 2, 36);
 }
 
-function drawEnzyme(scene) {
-  const e = CONFIG.enzyme;
+function drawEnzyme() {
   push();
-  translate(e.center.x, e.center.y);
-  noStroke();
-  fill(red(color(CONFIG.colors.enzyme)), green(color(CONFIG.colors.enzyme)), blue(color(CONFIG.colors.enzyme)), 76);
-  beginShape();
-  vertex(-190, -50);
-  bezierVertex(-165, -160, -15, -155, 55, -122);
-  bezierVertex(165, -78, 220, 28, 165, 106);
-  bezierVertex(105, 192, -95, 158, -180, 88);
-  bezierVertex(-240, 38, -222, -15, -190, -50);
-  endShape(CLOSE);
-
-  // Cut a lower pocket into the enzyme so substrates appear to enter an active site.
-  noStroke();
-  fill("#f8fcff");
-  ellipse(0, 118, 158, 128);
-
-  stroke(CONFIG.colors.enzymeStroke);
-  strokeWeight(4);
-  noFill();
-  arc(0, 104, 152, 130, PI + 0.18, TWO_PI - 0.18);
-  strokeWeight(3);
-  line(-72, 86, -118, 118);
-  line(72, 86, 118, 118);
-
-  stroke(CONFIG.colors.enzymeStroke);
-  strokeWeight(3);
-  noFill();
-  arc(0, 88, 110, 82, PI + 0.15, TWO_PI - 0.15);
-
-  if (showLabels) {
-    fill("#155e52");
-    textAlign(CENTER, CENTER);
-    textSize(30);
-    textStyle(BOLD);
-    text("Urease", 22, -76);
-    textStyle(NORMAL);
-    textSize(15);
-    text("active site", 0, 42);
-  }
+  const gradient = drawingContext.createLinearGradient(340, 95, 700, 370);
+  gradient.addColorStop(0, "#dcf3eb");
+  gradient.addColorStop(1, CONFIG.colors.enzyme);
+  drawingContext.fillStyle = gradient;
+  drawingContext.strokeStyle = CONFIG.colors.enzymeStroke;
+  drawingContext.lineWidth = 3;
+  drawingContext.beginPath();
+  drawingContext.moveTo(316, 176);
+  drawingContext.bezierCurveTo(306, 154, 328, 115, 380, 98);
+  drawingContext.bezierCurveTo(438, 79, 625, 78, 686, 136);
+  drawingContext.bezierCurveTo(742, 189, 755, 269, 706, 343);
+  drawingContext.bezierCurveTo(662, 410, 545, 439, 400, 417);
+  drawingContext.bezierCurveTo(351, 410, 308, 393, 307, 372);
+  drawingContext.bezierCurveTo(306, 351, 354, 350, 403, 351);
+  drawingContext.bezierCurveTo(494, 353, 550, 330, 568, 277);
+  drawingContext.bezierCurveTo(586, 224, 540, 196, 472, 201);
+  drawingContext.bezierCurveTo(403, 206, 335, 218, 316, 176);
+  drawingContext.closePath();
+  drawingContext.fill();
+  drawingContext.stroke();
   pop();
-}
-
-function drawSolutionParticles(scene) {
-  if (scene.stageIndex < 3) return;
-
-  const hStarts = [
-    { x: 92, y: 92 },
-    { x: 948, y: 96 }
-  ];
-  const hEnds = [
-    CONFIG.moleculePositions.nh4A,
-    CONFIG.moleculePositions.nh4B
-  ];
-
-  hStarts.forEach((start, i) => {
-    const p = lerpPoint(start, hEnds[i], scene.protonEase);
-    drawAtom(p.x, p.y, "H+", CONFIG.colors.proton, 18);
-    if (showLabels && scene.protonEase < 0.96) {
-      drawSmallLabel("free H+", p.x, p.y + 28);
-    }
-  });
-
 }
 
 function drawMolecules(scene) {
   const pos = CONFIG.moleculePositions;
-  const ureaPos = lerpPoint(pos.ureaStart, pos.ureaBound, scene.bindEase);
-  const waterPos = lerpPoint(pos.water, { x: 430, y: 335 }, scene.hydrolysisEase);
-  const co2Pos = lerpPoint(pos.co2, { x: 520, y: 430 }, scene.productEase);
-  const nh3APos = lerpPoint(pos.ureaBound, pos.nh3A, scene.productEase);
-  const nh3BPos = lerpPoint(pos.ureaBound, pos.nh3B, scene.productEase);
-  const nh4APos = lerpPoint(pos.nh3A, pos.nh4A, scene.protonEase);
-  const nh4BPos = lerpPoint(pos.nh3B, pos.nh4B, scene.protonEase);
+  const { pocket, label } = CONFIG.enzyme;
+  const labels = [{ text: "Urease", ...label, size: 28, color: "#155e52" }];
 
   if (scene.stageIndex <= 1) {
-    drawUrea(ureaPos.x, ureaPos.y, 1);
-    drawWater(waterPos.x, waterPos.y, scene.stageIndex === 1 ? 1 : 0.45);
+    const urea = lerpPoint(pos.ureaStart, pocket, scene.bindEase);
+    const water = lerpPoint(pos.waterStart, pos.waterBound, scene.hydrolysisEase);
+    const waterAlpha = scene.stageIndex === 1 ? 1 : 0.55;
+    drawUrea(urea.x, urea.y);
+    drawWater(water.x, water.y, waterAlpha);
+    labels.push(
+      { text: "Urea · O=C(NH₂)₂", x: urea.x, y: urea.y + 135 },
+      { text: "Water · H₂O", x: water.x, y: water.y + 76 }
+    );
+    if (scene.stageIndex === 1 && scene.localTime > 0.34) {
+      labels.push({ text: "Hydrolysis", x: pocket.x, y: pocket.y - 45, color: "#805100" });
+    }
+    return labels;
   }
 
-  if (scene.stageIndex === 1 && scene.localTime > 0.34) {
-    drawHydrolysisFlash(scene.localTime);
+  const co2 = lerpPoint(pocket, pos.carbonDioxideExit, scene.productEase);
+  drawCO2(co2.x, co2.y);
+  labels.push({ text: "Carbon dioxide · CO₂", x: co2.x, y: co2.y + 47 });
+
+  for (const { start, end, protonX, side } of pos.ammonia) {
+    const molecule = lerpPoint(start, end, scene.productEase);
+    const isAmmonium = scene.stageIndex === 3 && scene.protonEase >= 0.96;
+    drawAmmonia(molecule.x, molecule.y, isAmmonium, side);
+    labels.push({
+      text: isAmmonium ? "Ammonium · NH₄⁺" : "Ammonia · NH₃",
+      x: molecule.x,
+      y: molecule.y + 69
+    });
+
+    if (scene.stageIndex === 3 && !isAmmonium) {
+      const captureX = molecule.x + side * 48;
+      const x = lerp(protonX, captureX, scene.protonEase / 0.96);
+      const y = molecule.y - 12;
+      drawAtom(x, y, "H⁺", CONFIG.colors.proton, 17);
+      if (abs(x - molecule.x) > 85) {
+        labels.push({ text: "Free H⁺", x, y: y - 34, color: "#a2202b" });
+      }
+    }
   }
 
-  if (scene.stageIndex >= 2) {
-    drawCO2(co2Pos.x, co2Pos.y);
-  }
-
-  if (scene.stageIndex === 2) {
-    drawAmmonia(nh3APos.x, nh3APos.y, "NH3");
-    drawAmmonia(nh3BPos.x, nh3BPos.y, "NH3");
-  }
-
-  if (scene.stageIndex >= 3) {
-    drawAmmonia(nh4APos.x, nh4APos.y, scene.protonEase > 0.82 ? "NH4+" : "NH3");
-    drawAmmonia(nh4BPos.x, nh4BPos.y, scene.protonEase > 0.82 ? "NH4+" : "NH3");
-  }
+  return labels;
 }
 
-function drawUrea(x, y, scaleFactor) {
+function drawUrea(x, y) {
   push();
   translate(x, y);
-  scale(scaleFactor);
-  drawBond(0, 0, 0, -70, 2);
-  drawBond(-8, 0, -8, -70, 2);
-  drawBond(0, 0, -75, 48, 1);
-  drawBond(0, 0, 75, 48, 1);
+  drawBond(0, 0, 0, -88, 2);
+  drawBond(0, 0, -98, 62);
+  drawBond(0, 0, 98, 62);
 
   drawAtom(0, 0, "C", CONFIG.colors.carbon, 25);
   drawAtom(0, -88, "O", CONFIG.colors.oxygen, 25);
   drawNH2(-98, 62);
   drawNH2(98, 62);
 
-  if (showLabels) {
-    drawSmallLabel("Urea: O=C(NH2)2", 0, 112);
-  }
   pop();
 }
 
@@ -526,63 +499,49 @@ function drawWater(x, y, alphaFactor) {
   drawAtom(0, 0, "O", CONFIG.colors.water, 23, alpha);
   drawAtom(-38, 38, "H", CONFIG.colors.hydrogen, 17, alpha);
   drawAtom(38, 38, "H", CONFIG.colors.hydrogen, 17, alpha);
-  if (showLabels) drawSmallLabel("H2O", 0, 70, alpha);
   pop();
 }
 
 function drawCO2(x, y) {
   push();
   translate(x, y);
-  drawBond(-58, 0, -12, 0, 2);
-  drawBond(12, 0, 58, 0, 2);
+  drawBond(-78, 0, 0, 0, 2);
+  drawBond(0, 0, 78, 0, 2);
   drawAtom(-78, 0, "O", CONFIG.colors.oxygen, 25);
   drawAtom(0, 0, "C", CONFIG.colors.carbon, 25);
   drawAtom(78, 0, "O", CONFIG.colors.oxygen, 25);
-  if (showLabels) drawSmallLabel("CO2: O=C=O", 0, 48);
   pop();
 }
 
-function drawAmmonia(x, y, label) {
+function drawAmmonia(x, y, isAmmonium, side) {
   push();
   translate(x, y);
-  stroke("#4c5b66");
-  strokeWeight(3);
-  line(0, 0, -32, 30);
-  line(0, 0, 32, 30);
-  line(0, 0, 0, -38);
-  if (label === "NH4+") line(0, 0, 0, 42);
+  const hydrogens = [{ x: -40, y: 38 }, { x: 40, y: 38 }, { x: 0, y: -46 }];
+  if (isAmmonium) hydrogens.push({ x: side * 48, y: -12 });
 
+  for (const h of hydrogens) drawBond(0, 0, h.x, h.y);
   drawAtom(0, 0, "N", CONFIG.colors.nitrogen, 24);
-  drawAtom(-40, 38, "H", CONFIG.colors.hydrogen, 16);
-  drawAtom(40, 38, "H", CONFIG.colors.hydrogen, 16);
-  drawAtom(0, -46, "H", CONFIG.colors.hydrogen, 16);
-  if (label === "NH4+") drawAtom(0, 50, "H", CONFIG.colors.hydrogen, 16);
-
-  if (showLabels) drawSmallLabel(label, 0, label === "NH4+" ? 84 : 68);
+  for (const h of hydrogens) drawAtom(h.x, h.y, "H", CONFIG.colors.hydrogen, 16);
   pop();
 }
 
 function drawNH2(x, y) {
+  drawBond(x, y, x - 34, y + 34);
+  drawBond(x, y, x + 34, y + 34);
   drawAtom(x, y, "N", CONFIG.colors.nitrogen, 24);
-  drawBond(x, y, x - 34, y + 34, 1);
-  drawBond(x, y, x + 34, y + 34, 1);
   drawAtom(x - 42, y + 42, "H", CONFIG.colors.hydrogen, 16);
   drawAtom(x + 42, y + 42, "H", CONFIG.colors.hydrogen, 16);
 }
 
 function drawHydrolysisFlash(localTime) {
   const pulse = sin(localTime * PI * 6) * 0.5 + 0.5;
+  const { x, y } = CONFIG.enzyme.pocket;
+  push();
   noFill();
-  stroke(255, 190, 80, 90 + pulse * 120);
-  strokeWeight(4);
-  circle(CONFIG.enzyme.activeSite.x, CONFIG.enzyme.activeSite.y, 105 + pulse * 18);
-  if (showLabels) {
-    fill("#8a5a00");
-    noStroke();
-    textAlign(CENTER, CENTER);
-    textSize(17);
-    text("hydrolysis", CONFIG.enzyme.activeSite.x, CONFIG.enzyme.activeSite.y - 78);
-  }
+  stroke(193, 118, 16, 90 + pulse * 105);
+  strokeWeight(3);
+  ellipse(x, y, 136 + pulse * 10, 90 + pulse * 10);
+  pop();
 }
 
 function drawStageBadge(stageIndex) {
@@ -597,12 +556,15 @@ function drawStageBadge(stageIndex) {
   text(`Stage ${stageIndex + 1} of 4`, 46, 512);
 }
 
-function drawBond(x1, y1, x2, y2, order) {
+function drawBond(x1, y1, x2, y2, order = 1) {
   stroke("#4c5b66");
   strokeWeight(3);
   if (order === 2) {
-    line(x1 - 5, y1, x2 - 5, y2);
-    line(x1 + 5, y1, x2 + 5, y2);
+    const length = dist(x1, y1, x2, y2);
+    const offsetX = -5 * (y2 - y1) / length;
+    const offsetY = 5 * (x2 - x1) / length;
+    line(x1 - offsetX, y1 - offsetY, x2 - offsetX, y2 - offsetY);
+    line(x1 + offsetX, y1 + offsetY, x2 + offsetX, y2 + offsetY);
   } else {
     line(x1, y1, x2, y2);
   }
@@ -623,12 +585,17 @@ function drawAtom(x, y, label, atomColor, radius, alpha = 255) {
   textStyle(NORMAL);
 }
 
-function drawSmallLabel(label, x, y, alpha = 255) {
-  fill(31, 41, 51, alpha);
-  noStroke();
+function drawSmallLabel(label, x, y, { size = 16, color = "#1f2933" } = {}) {
+  push();
+  stroke("#f8fcff");
+  strokeWeight(size > 20 ? 3 : 4);
+  strokeJoin(ROUND);
+  fill(color);
   textAlign(CENTER, CENTER);
-  textSize(15);
+  textSize(size);
+  textStyle(BOLD);
   text(label, x, y);
+  pop();
 }
 
 function lerpPoint(a, b, amount) {
