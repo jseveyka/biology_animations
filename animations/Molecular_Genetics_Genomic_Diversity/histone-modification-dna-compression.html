@@ -214,7 +214,7 @@
     }
 
     .legend-swatch.dna {
-      background: linear-gradient(#9bd5ff 0 42%, #1f78d1 42% 62%, #9bd5ff 62%);
+      background: linear-gradient(155deg, transparent 31%, #1760a8 32% 44%, #badff5 45% 56%, #2a91ca 57% 69%, transparent 70%);
     }
 
     .legend-swatch.histone {
@@ -325,11 +325,21 @@
     <section class="animation-shell" aria-label="Histone modification animation">
       <svg id="animationSvg" class="animation-pane" viewBox="0 0 1000 540" role="img" aria-labelledby="svgTitle svgDesc">
         <title id="svgTitle">Animated chromatin model</title>
-        <desc id="svgDesc">A simplified model showing DNA wrapped around histones, with modifications that compress or decompress chromatin.</desc>
+        <desc id="svgDesc">A continuous double-stranded DNA helix wraps around each histone core. Histone modifications change how closely the nucleosomes pack together.</desc>
         <defs>
           <filter id="softShadow" x="-25%" y="-25%" width="150%" height="150%">
             <feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#17324d" flood-opacity="0.16"></feDropShadow>
           </filter>
+          <linearGradient id="histoneSide" x1="0%" x2="100%" y1="0%" y2="0%">
+            <stop offset="0%" stop-color="#cb7934"></stop>
+            <stop offset="34%" stop-color="#f5b864"></stop>
+            <stop offset="66%" stop-color="#efaa56"></stop>
+            <stop offset="100%" stop-color="#c47731"></stop>
+          </linearGradient>
+          <radialGradient id="histoneTop" cx="38%" cy="26%" r="78%">
+            <stop offset="0%" stop-color="#ffe4b0"></stop>
+            <stop offset="100%" stop-color="#eda64f"></stop>
+          </radialGradient>
           <marker id="arrowHead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path d="M 0 0 L 10 5 L 0 10 z" fill="#597c9a"></path>
           </marker>
@@ -388,9 +398,9 @@
     const methodButtons = Array.from(document.querySelectorAll(".method-button"));
 
     const colors = {
-      dna: "#1f78d1",
-      dnaLight: "#9bd5ff",
-      histone: "#f0a24b",
+      dna: "#1760a8",
+      dnaLight: "#2a91ca",
+      basePair: "#7bb6de",
       histoneDark: "#b96b2c",
       tail: "#c66b2b",
       acetyl: "#ffd44a",
@@ -639,79 +649,79 @@
       }));
     }
 
-    function loopRadii(compression) {
+    const wrapStart = Math.PI * 0.85;
+    const wrapEnd = wrapStart + Math.PI * 2 * 1.65;
+
+    function wrapPoint(core, angle) {
+      const progress = (angle - wrapStart) / (wrapEnd - wrapStart);
+      // The sign of depth gives a left-handed wrap as DNA advances down the core.
+      const depth = -Math.sin(angle);
       return {
-        rx: lerp(67, 51, compression),
-        ry: lerp(53, 43, compression)
+        x: core.x + Math.cos(angle) * (core.r + 9),
+        y: core.y + (progress - 0.5) * 60 + depth * 12
       };
     }
 
-    function loopEntry(core, compression) {
-      const radii = loopRadii(compression);
-      return { x: core.x - radii.rx, y: core.y };
+    function wrapTangent(core, angle) {
+      const before = wrapPoint(core, angle - 0.001);
+      const after = wrapPoint(core, angle + 0.001);
+      const dx = after.x - before.x;
+      const dy = after.y - before.y;
+      const length = Math.hypot(dx, dy);
+      return { x: dx / length, y: dy / length };
     }
 
-    function loopExit(core, compression) {
-      const radii = loopRadii(compression);
-      return { x: core.x + radii.rx, y: core.y };
+    function buildConnector(start, end, startDirection, endDirection) {
+      const handle = Math.min(45, Math.hypot(end.x - start.x, end.y - start.y) * 0.38);
+      const a = { x: start.x + startDirection.x * handle, y: start.y + startDirection.y * handle };
+      const b = { x: end.x - endDirection.x * handle, y: end.y - endDirection.y * handle };
+      return Array.from({ length: 29 }, (_, index) => {
+        const t = index / 28;
+        const u = 1 - t;
+        return {
+          x: u ** 3 * start.x + 3 * u * u * t * a.x + 3 * u * t * t * b.x + t ** 3 * end.x,
+          y: u ** 3 * start.y + 3 * u * u * t * a.y + 3 * u * t * t * b.y + t ** 3 * end.y
+        };
+      });
     }
 
-    function buildConnector(start, end, compression) {
-      const points = [];
-      const amplitude = lerp(23, 5, compression);
-      const sag = lerp(13, 2, compression);
-      const segmentCount = 20;
-      for (let index = 0; index <= segmentCount; index += 1) {
-        const t = index / segmentCount;
-        points.push({
-          x: lerp(start.x, end.x, t),
-          y: lerp(start.y, end.y, t) + Math.sin(t * Math.PI * 2) * amplitude + Math.sin(t * Math.PI) * sag
-        });
-      }
-      return points;
-    }
-
-    function buildLoop(core, compression) {
-      const points = [];
-      const radii = loopRadii(compression);
-      const startAngle = Math.PI;
-      const turns = lerp(0.66, 1.22, compression);
-      const endAngle = startAngle + Math.PI * 2 * turns;
-      const segmentCount = 60;
-
-      for (let index = 0; index <= segmentCount; index += 1) {
-        const t = index / segmentCount;
-        const angle = lerp(startAngle, endAngle, t);
-        points.push({
-          x: core.x + Math.cos(angle) * radii.rx,
-          y: core.y + Math.sin(angle) * radii.ry
-        });
-      }
-
-      points.push(loopExit(core, compression));
-      return points;
-    }
-
-    function buildDnaPoints(cores, compression) {
-      const points = [];
-      let previousExit = {
-        x: loopEntry(cores[0], compression).x - 82,
-        y: loopEntry(cores[0], compression).y + lerp(26, 5, compression)
-      };
+    function buildDnaSegments(cores) {
+      const segments = [];
+      const rightward = { x: 1, y: 0 };
+      const firstEntry = wrapPoint(cores[0], wrapStart);
+      const firstEnd = { x: Math.max(43, firstEntry.x - 76), y: firstEntry.y - 20 };
+      let previousEnd = firstEnd;
+      let previousDirection = rightward;
 
       cores.forEach((core) => {
-        const entry = loopEntry(core, compression);
-        points.push(...buildConnector(previousExit, entry, compression));
-        points.push(...buildLoop(core, compression));
-        previousExit = loopExit(core, compression);
+        const entry = wrapPoint(core, wrapStart);
+        segments.push({
+          type: "linker",
+          points: buildConnector(previousEnd, entry, previousDirection, wrapTangent(core, wrapStart))
+        });
+
+        // Split at the side silhouettes so the core can mask the far side of each turn.
+        const angles = [wrapStart, Math.PI, 2 * Math.PI, 3 * Math.PI, 4 * Math.PI, wrapEnd];
+        for (let i = 0; i < angles.length - 1; i += 1) {
+          const start = angles[i];
+          const end = angles[i + 1];
+          const samples = Math.ceil((end - start) * 19);
+          segments.push({
+            type: Math.sin((start + end) / 2) < 0 ? "front" : "back",
+            points: Array.from({ length: samples + 1 }, (_, j) => wrapPoint(core, lerp(start, end, j / samples)))
+          });
+        }
+
+        previousEnd = wrapPoint(core, wrapEnd);
+        previousDirection = wrapTangent(core, wrapEnd);
       });
 
-      points.push(...buildConnector(previousExit, {
-        x: previousExit.x + 82,
-        y: previousExit.y - lerp(25, 5, compression)
-      }, compression));
-
-      return points;
+      const lastEnd = { x: Math.min(957, previousEnd.x + 76), y: previousEnd.y + 22 };
+      segments.push({
+        type: "linker",
+        points: buildConnector(previousEnd, lastEnd, previousDirection, rightward)
+      });
+      return segments;
     }
 
     function getTailData(cores, compression) {
@@ -762,39 +772,77 @@
       }, parent);
     }
 
-    function drawDna(parent, cores, compression) {
-      const dnaPoints = buildDnaPoints(cores, compression);
-      const dnaPath = pathFromPoints(dnaPoints);
+    function drawDna(layers, segments) {
+      const pitch = 29;
+      const pairSpacing = 5.8;
+      let distance = 0;
+      let nextPair = pairSpacing / 2;
 
-      createSvgElement("path", {
-        d: dnaPath,
-        fill: "none",
-        stroke: colors.dnaLight,
-        "stroke-width": 22,
-        "stroke-linecap": "round",
-        "stroke-linejoin": "round",
-        opacity: 0.95
-      }, parent);
+      segments.forEach(({ type, points }, segmentIndex) => {
+        const previousSegment = segments[segmentIndex - 1]?.points;
+        const nextSegment = segments[segmentIndex + 1]?.points;
+        const top = [];
+        const bottom = [];
+        const pairs = [];
+        let previousPoint = points[0];
+        let previousStrands;
 
-      createSvgElement("path", {
-        d: dnaPath,
-        fill: "none",
-        stroke: colors.dna,
-        "stroke-width": 8,
-        "stroke-linecap": "round",
-        "stroke-linejoin": "round"
-      }, parent);
+        points.forEach((point, index) => {
+          const before = points[index - 1] ?? previousSegment?.at(-2) ?? point;
+          const after = points[index + 1] ?? nextSegment?.[1] ?? point;
+          const length = Math.hypot(after.x - before.x, after.y - before.y);
+          const step = Math.hypot(point.x - previousPoint.x, point.y - previousPoint.y);
+          const nextDistance = distance + step;
+          const offset = 5.6 * Math.cos(nextDistance / pitch * 2 * Math.PI) / length;
+          const dx = -(after.y - before.y) * offset;
+          const dy = (after.x - before.x) * offset;
+          const strands = [{ x: point.x + dx, y: point.y + dy }, { x: point.x - dx, y: point.y - dy }];
 
-      createSvgElement("path", {
-        d: dnaPath,
-        fill: "none",
-        stroke: "#ffffff",
-        "stroke-width": 3,
-        "stroke-linecap": "round",
-        "stroke-linejoin": "round",
-        "stroke-dasharray": "7 18",
-        opacity: 0.9
-      }, parent);
+          while (previousStrands && nextPair <= nextDistance) {
+            const t = (nextPair - distance) / step;
+            const [a, b] = strands.map((end, i) => ({
+              x: lerp(previousStrands[i].x, end.x, t).toFixed(1),
+              y: lerp(previousStrands[i].y, end.y, t).toFixed(1)
+            }));
+            pairs.push(`M ${a.x} ${a.y} L ${b.x} ${b.y}`);
+            nextPair += pairSpacing;
+          }
+
+          top.push(strands[0]);
+          bottom.push(strands[1]);
+          previousPoint = point;
+          previousStrands = strands;
+          distance = nextDistance;
+        });
+
+        const group = layers[type];
+        const style = {
+          fill: "none",
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round"
+        };
+        createSvgElement("path", {
+          ...style,
+          d: pathFromPoints(points),
+          stroke: type === "front" ? "#fff2d8" : "#ffffff",
+          "stroke-width": 15,
+          opacity: 0.87
+        }, group);
+        createSvgElement("path", {
+          ...style,
+          d: pairs.join(" "),
+          stroke: colors.basePair,
+          "stroke-width": 1.8
+        }, group);
+        [top, bottom].forEach((strand, index) => {
+          createSvgElement("path", {
+            ...style,
+            d: pathFromPoints(strand),
+            stroke: index === 0 ? colors.dna : colors.dnaLight,
+            "stroke-width": 2.9
+          }, group);
+        });
+      });
     }
 
     function drawHistonesAndTails(parent, cores, compression) {
@@ -814,37 +862,33 @@
         });
       });
 
-      cores.forEach((core) => {
-        createSvgElement("circle", {
-          cx: core.x,
-          cy: core.y,
-          r: core.r + 3,
-          fill: "#ffffff",
-          opacity: 0.85
-        }, parent);
-
-        createSvgElement("circle", {
-          cx: core.x,
-          cy: core.y,
-          r: core.r,
-          fill: colors.histone,
+      cores.forEach(({ x, y, r }) => {
+        const top = y - 25;
+        const bottom = y + 29;
+        createSvgElement("path", {
+          d: `M ${x - r} ${top} H ${x + r} V ${bottom}
+              A ${r} 14 0 0 1 ${x - r} ${bottom} Z`,
+          fill: "url(#histoneSide)",
           stroke: colors.histoneDark,
-          "stroke-width": 3,
+          "stroke-width": 2.5,
           filter: "url(#softShadow)"
         }, parent);
-
-        const lobeAngles = [0, Math.PI / 2, Math.PI, Math.PI * 1.5];
-        lobeAngles.forEach((angle) => {
-          createSvgElement("circle", {
-            cx: core.x + Math.cos(angle) * 15,
-            cy: core.y + Math.sin(angle) * 15,
-            r: 15,
-            fill: "#f7bd70",
-            stroke: "#d9893e",
-            "stroke-width": 1.5,
-            opacity: 0.85
-          }, parent);
-        });
+        createSvgElement("ellipse", {
+          cx: x,
+          cy: top,
+          rx: r,
+          ry: 14,
+          fill: "url(#histoneTop)",
+          stroke: colors.histoneDark,
+          "stroke-width": 2.5
+        }, parent);
+        createSvgElement("path", {
+          d: `M ${x - r + 5} ${bottom - 2} A ${r - 5} 12 0 0 0 ${x + r - 5} ${bottom - 2}`,
+          fill: "none",
+          stroke: "#ffd592",
+          "stroke-width": 2,
+          opacity: 0.85
+        }, parent);
       });
 
       return tails;
@@ -1200,15 +1244,13 @@
       });
     }
 
-    function drawSceneLabels(parent, cores, tails, compression) {
-      drawCallout(parent, "DNA", { x: 98, y: 205 }, {
-        x: loopEntry(cores[0], compression).x - 35,
-        y: loopEntry(cores[0], compression).y + 8
-      }, "middle");
+    function drawSceneLabels(parent, cores, tails, dnaSegments) {
+      const firstLinker = dnaSegments[0].points;
+      drawCallout(parent, "DNA", { x: 98, y: 205 }, firstLinker[Math.floor(firstLinker.length / 2)], "middle");
 
       drawCallout(parent, "histone core", { x: 135, y: 372 }, {
-        x: cores[0].x - 25,
-        y: cores[0].y + 24
+        x: cores[0].x - 22,
+        y: cores[0].y + 12
       }, "middle");
 
       const lastTail = tails[tails.length - 1].right.end;
@@ -1226,15 +1268,19 @@
 
       drawBackground(sceneGroup);
       drawStatusBadge(sceneGroup, compression);
-      drawDna(sceneGroup, cores, compression);
+      const dnaSegments = buildDnaSegments(cores);
+      const backDna = createSvgElement("g", { class: "dna-back", opacity: 0.82 }, sceneGroup);
       const tails = drawHistonesAndTails(sceneGroup, cores, compression);
+      const frontDna = createSvgElement("g", { class: "dna-front" }, sceneGroup);
+      const linkers = createSvgElement("g", { class: "dna-linkers" }, sceneGroup);
+      drawDna({ back: backDna, front: frontDna, linker: linkers }, dnaSegments);
       const targets = modifierTargets(tails);
 
       drawAcetylGroups(sceneGroup, targets, state.acetylLevel);
       drawMethylGroups(sceneGroup, targets, state.methylLevel);
       drawRepressors(sceneGroup, tails, state);
       drawEnzyme(sceneGroup, tails, state, compression);
-      drawSceneLabels(sceneGroup, cores, tails, compression);
+      drawSceneLabels(sceneGroup, cores, tails, dnaSegments);
       drawCompressionMeter(sceneGroup, compression);
     }
 
