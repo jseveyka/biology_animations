@@ -366,9 +366,9 @@
     }
 
     .lungFill {
-      fill: #cbeefa;
-      stroke: #167ea6;
-      stroke-width: 3;
+      fill: url(#lungNormal);
+      stroke: #895668;
+      stroke-width: 1.65;
     }
 
     .airway {
@@ -386,16 +386,12 @@
       stroke-linecap: round;
     }
 
-    .bodyShape {
-      fill: #e2e8f0;
-      stroke: #8898a8;
-      stroke-width: 2.5;
-    }
-
-    .skinShape {
-      fill: #f0c9ae;
-      stroke: #926a52;
-      stroke-width: 2;
+    .lungFissure {
+      fill: none;
+      stroke: #8b5064;
+      stroke-width: 1.15;
+      stroke-linecap: round;
+      opacity: 0.7;
     }
 
     .tube {
@@ -458,13 +454,13 @@
     }
 
     body[data-condition="asthma"] .lungFill {
-      fill: #ffe9dc;
-      stroke: var(--asthma);
+      fill: url(#lungAsthma);
+      stroke: #a75955;
     }
 
     body[data-condition="emphysema"] .lungFill {
-      fill: #eee7ff;
-      stroke: var(--emphysema);
+      fill: url(#lungEmphysema);
+      stroke: #816298;
     }
 
     #collapseMarks,
@@ -528,8 +524,40 @@
 
     <main class="workspace">
       <section class="panel stagePanel" aria-label="Human, lungs, mouthpiece, and bellows spirometer animation">
-        <svg id="modelSvg" viewBox="-265 0 705 430" role="img" aria-label="Animated person connected to a bellows spirometer">
+        <svg id="modelSvg" viewBox="-265 0 705 430" role="img" aria-label="A person connected to a bellows spirometer, with moving chest, lungs and diaphragm and comparative airway cross-sections in asthma mode">
           <defs>
+            <linearGradient id="personSkin" x2="1" y2="1">
+              <stop stop-color="#f6d2ad"/>
+              <stop offset="1" stop-color="#be806a"/>
+            </linearGradient>
+            <linearGradient id="chestTone" x2="1" y2="0">
+              <stop stop-color="#7fa4b6"/>
+              <stop offset=".48" stop-color="#e2eef0"/>
+              <stop offset="1" stop-color="#9cb9c3"/>
+            </linearGradient>
+            <radialGradient id="lungNormal" cx="0.35" cy="0.32" r="0.85">
+              <stop stop-color="#fce0dd"/>
+              <stop offset=".65" stop-color="#eeb4ba"/>
+              <stop offset="1" stop-color="#d990a1"/>
+            </radialGradient>
+            <radialGradient id="lungAsthma" cx="0.35" cy="0.32" r="0.85">
+              <stop stop-color="#ffe5d8"/>
+              <stop offset=".65" stop-color="#f4b8a1"/>
+              <stop offset="1" stop-color="#d78d86"/>
+            </radialGradient>
+            <radialGradient id="lungEmphysema" cx="0.35" cy="0.32" r="0.85">
+              <stop stop-color="#f5e8fc"/>
+              <stop offset="1" stop-color="#c6a2d9"/>
+            </radialGradient>
+            <radialGradient id="bronchioleMuscle" cx=".35" cy=".27" r=".9">
+              <stop stop-color="#bc6979"/>
+              <stop offset="1" stop-color="#843e5a"/>
+            </radialGradient>
+            <radialGradient id="bronchioleLining" cx=".37" cy=".31" r=".87">
+              <stop stop-color="#ed9b9a"/>
+              <stop offset=".72" stop-color="#e58382"/>
+              <stop offset="1" stop-color="#b75060"/>
+            </radialGradient>
             <linearGradient id="waterGrad" x1="0" x2="0" y1="0" y2="1">
               <stop offset="0" stop-color="#aee7f3"/>
               <stop offset="1" stop-color="#62bed6"/>
@@ -547,37 +575,70 @@
           <path d="M74 310 C142 296, 222 300, 300 294 C344 290, 388 294, 432 286" fill="none" stroke="#edf2f6" stroke-width="18" stroke-linecap="round"></path>
 
           <g id="personGroup">
-            <path class="bodyShape" d="M136 119 C118 150,112 196,123 247 C133 294,176 318,218 300 C251 286,259 230,246 184 C235 146,214 123,189 114 C170 107,150 111,136 119 Z"></path>
-            <path class="skinShape" d="M151 62 C154 39,170 24,192 25 C213 26,228 42,231 64 C237 68,240 76,235 82 C232 86,226 87,223 91 C219 109,204 122,184 122 C164 121,149 108,145 88 C143 78,145 69,151 62 Z"></path>
-            <path d="M193 67 C207 69,220 75,229 88" fill="none" stroke="#926a52" stroke-width="3" stroke-linecap="round"></path>
-            <circle cx="199" cy="62" r="3.4" fill="#263747"></circle>
-            <path d="M218 93 C226 92,235 95,240 101" fill="none" stroke="#8b5f49" stroke-width="3" stroke-linecap="round"></path>
-            <text x="105" y="306" class="svgSmall">Chest expands and recoils</text>
-
-            <g id="lungsScaleGroup">
-              <path id="leftLung" class="lungFill" d="M178 139 C151 143,138 165,139 198 C140 227,155 252,181 257 C188 234,190 207,189 179 C188 160,185 147,178 139 Z"></path>
-              <path id="rightLung" class="lungFill" d="M197 139 C225 144,239 166,237 199 C235 229,218 252,194 257 C188 234,187 207,189 179 C190 160,191 147,197 139 Z"></path>
-              <path class="airway" d="M188 108 L188 150"></path>
-              <path class="airway" d="M188 151 C176 161,168 174,160 191"></path>
-              <path class="airway" d="M188 151 C203 160,213 174,222 193"></path>
+            <path d="M129 239 C132 261 131 284 127 301 Q178 321 232 300
+                     C231 276 229 262 237 235 Z" fill="url(#chestTone)" stroke="#687f8d" stroke-width="2"></path>
+            <g id="chestScaleGroup">
+              <path d="M156 118 C143 125 121 124 109 138 C99 150 100 180 103 206
+                       Q105 234 114 253 C126 273 150 281 179 281
+                       C210 281 229 274 241 251 C249 236 252 207 252 178
+                       C252 151 250 139 235 132 L207 121 Q183 115 156 118 Z"
+                fill="url(#chestTone)" stroke="#617d8c" stroke-width="2.2"></path>
+              <path d="M118 151 Q142 139 169 149 M123 166 Q149 153 175 165 M124 183 Q150 167 175 183
+                       M126 201 Q149 183 173 201 M128 220 Q151 202 173 219 M134 237 Q153 219 171 237
+                       M197 149 Q218 140 246 153 M199 165 Q225 153 250 168 M198 182 Q225 168 250 183
+                       M200 200 Q224 185 248 201 M202 219 Q225 202 245 217 M204 236 Q227 220 239 232"
+                fill="none" stroke="#f7faf8" stroke-opacity=".79" stroke-width="3.7" stroke-linecap="round"></path>
+              <path d="M111 156 C115 172 109 200 119 232 M250 152 C246 178 254 207 239 236"
+                fill="none" stroke="#587e8e" stroke-opacity=".57" stroke-width="2" stroke-linecap="round"></path>
+              <path id="diaphragm" fill="none" stroke="#9c5b73" stroke-width="3" stroke-linecap="round"></path>
+              <g id="lungsScaleGroup">
+                <path id="rightLung" class="lungFill" d=""><title>Right lung, three lobes</title></path>
+                <path id="leftLung" class="lungFill" d=""><title>Left lung, two lobes and cardiac notch</title></path>
+                <path class="lungFissure" d="M126 186 C140 189 160 185 172 184 M125 207 C144 202 157 196 172 184 M199 181 C205 202 219 221 238 230"></path>
+                <path class="airway" d="M181 126 L181 164 M181 163 C173 172 162 180 151 195 M181 163 C195 169 209 176 220 190"></path>
+                <path class="smallAirway" d="M165 177 L147 170 M156 187 L138 185 M151 195 Q145 212 140 229
+                  M147 209 L134 213 M151 195 Q160 204 159 224 M204 174 L215 160
+                  M212 181 L229 173 M220 190 Q228 206 230 228 M226 201 L235 202
+                  M220 190 Q213 203 215 225"></path>
               <g id="collapseAirways">
-                <path id="collapseAirwayLeftOuter" d="M160 192 C150 203,148 218,148 234" fill="none" stroke="#7346b7" stroke-width="8" stroke-linecap="round"></path>
-                <path id="collapseAirwayLeftLumen" d="M160 192 C150 203,148 218,148 234" fill="none" stroke="#eef8fb" stroke-width="4" stroke-linecap="round"></path>
-                <path id="collapseAirwayRightOuter" d="M222 194 C234 205,235 220,232 236" fill="none" stroke="#7346b7" stroke-width="8" stroke-linecap="round"></path>
-                <path id="collapseAirwayRightLumen" d="M222 194 C234 205,235 220,232 236" fill="none" stroke="#eef8fb" stroke-width="4" stroke-linecap="round"></path>
+                <path id="collapseAirwayLeftOuter" d="M151 195 Q145 212 140 229" fill="none" stroke="#7346b7" stroke-width="8" stroke-linecap="round"></path>
+                <path id="collapseAirwayLeftLumen" d="M151 195 Q145 212 140 229" fill="none" stroke="#eef8fb" stroke-width="4" stroke-linecap="round"></path>
+                <path id="collapseAirwayRightOuter" d="M220 190 Q228 206 230 228" fill="none" stroke="#7346b7" stroke-width="8" stroke-linecap="round"></path>
+                <path id="collapseAirwayRightLumen" d="M220 190 Q228 206 230 228" fill="none" stroke="#eef8fb" stroke-width="4" stroke-linecap="round"></path>
               </g>
               <g id="collapseMarks">
-                <path d="M149 221 L161 213" stroke="#b32638" stroke-width="4" stroke-linecap="round"></path>
-                <path d="M223 225 L236 218" stroke="#b32638" stroke-width="4" stroke-linecap="round"></path>
-                <path d="M176 228 L185 219" stroke="#b32638" stroke-width="4" stroke-linecap="round"></path>
+                <path d="M137 221 L148 216" stroke="#b32638" stroke-width="4" stroke-linecap="round"></path>
+                <path d="M223 223 L235 218" stroke="#b32638" stroke-width="4" stroke-linecap="round"></path>
+                <path d="M154 222 L164 218" stroke="#b32638" stroke-width="4" stroke-linecap="round"></path>
               </g>
               <g id="airwayDots"></g>
-              <g id="retainedDots"></g>
+                <g id="retainedDots"></g>
+              </g>
             </g>
+            <path d="M152 94 C154 111 149 120 140 130 Q166 148 207 125 C198 120 193 110 195 95 Z"
+              fill="url(#personSkin)" stroke="#865c50" stroke-width="1.8"></path>
+            <path d="M146 84 C138 76 137 63 142 48 C148 29 165 18 184 19
+                     C202 19 215 30 218 46 L220 62 Q221 70 229 77 Q233 81 226 84
+                     L222 85 Q219 88 225 93 L225 98 Q219 99 223 103
+                     C224 111 213 116 202 113 C192 111 185 106 179 102
+                     C169 102 153 100 146 84 Z" fill="url(#personSkin)" stroke="#865c50" stroke-width="2"></path>
+            <path d="M145 87 C137 80 135 69 137 54 C138 36 152 21 171 17
+                     C190 12 211 24 217 39 Q216 49 208 52 C205 42 194 38 182 42
+                     C171 48 165 59 163 71 C157 70 151 74 153 84 L153 95 Z"
+              fill="#59473f" stroke="#47352c" stroke-width="1.7"></path>
+            <path d="M153 79 C149 72 160 67 164 74 C169 79 163 91 157 87 M155 81 Q159 75 161 79"
+              fill="none" stroke="#956554" stroke-width="1.7" stroke-linecap="round"></path>
+            <path d="M199 57 Q207 54 213 57 M201 64 Q207 67 212 64 M213 90 Q218 91 222 94"
+              fill="none" stroke="#644940" stroke-width="1.65" stroke-linecap="round"></path>
+            <ellipse cx="208" cy="64.4" rx="1.8" ry="1.9" fill="#35414a"></ellipse>
+            <path d="M224 98 C214 97 202 95 193 94 Q181 93 181 109 L181 127"
+              fill="none" stroke="#e7f7fa" stroke-width="5.2" stroke-linecap="round"></path>
+            <path class="airway" d="M222 98 C211 97 202 95 193 94 Q181 93 181 109 L181 127" style="stroke-width:2.4"></path>
+            <text x="179" y="321" class="svgSmall" text-anchor="middle">Chest expands and recoils</text>
 
             <g id="emphysemaAirTrapLabel">
-              <rect x="88" y="258" width="178" height="30" rx="7" class="calloutTag"></rect>
-              <text x="99" y="278" class="svgSmall" fill="#6d4b00">retained air remains</text>
+              <rect x="99" y="287" width="161" height="21" rx="6" class="calloutTag"></rect>
+              <text x="179" y="302" text-anchor="middle" class="svgTiny" fill="#6d4b00">retained air remains</text>
             </g>
           </g>
 
@@ -614,20 +675,47 @@
             </text>
           </g>
 
-          <g id="asthmaInset" class="diseaseInset" transform="matrix(1.7 0 0 1.7 -870 -35)">
-            <rect x="361" y="30" width="202" height="150" rx="8" class="insetPanel"></rect>
-            <text x="377" y="53" class="svgSmall" style="font-size:15px" fill="#8f3516">Asthma airway</text>
-            <circle cx="456" cy="108" r="50" fill="#ffd5bd" stroke="#d75b27" stroke-width="5"></circle>
-            <circle cx="456" cy="108" r="22" fill="#e4f7fd" stroke="#d75b27" stroke-width="3"></circle>
-            <path d="M440 103 C449 94, 464 94, 472 104 C466 99, 450 105, 443 115 Z" fill="#f0b735" stroke="#a86b00" stroke-width="1.5"></path>
-            <path d="M414 78 C435 58, 479 58, 500 78" fill="none" stroke="#bc3b1f" stroke-width="5" stroke-linecap="round"></path>
-            <path d="M414 138 C435 158, 479 158, 500 138" fill="none" stroke="#bc3b1f" stroke-width="5" stroke-linecap="round"></path>
-            <line x1="496" y1="78" x2="530" y2="69" stroke="#d75b27" stroke-width="2"></line>
-            <text x="494" y="65" class="svgTiny" style="font-size:10.5px">bronchiole constriction</text>
-            <line x1="472" y1="108" x2="531" y2="108" stroke="#a86b00" stroke-width="2"></line>
-            <text x="508" y="103" class="svgTiny" style="font-size:11px">mucus</text>
-            <line x1="423" y1="145" x2="385" y2="164" stroke="#d75b27" stroke-width="2"></line>
-            <text x="374" y="171" class="svgTiny" style="font-size:11px">swollen lining</text>
+          <g id="asthmaInset" class="diseaseInset">
+            <rect x="-255" y="14" width="342" height="260" rx="10" class="insetPanel"></rect>
+            <text x="-238" y="41" class="svgLabel" fill="#883f57">Bronchiole cross-sections</text>
+            <text x="-177" y="68" class="svgSmall" text-anchor="middle">Open airway</text>
+            <text x="-1" y="68" class="svgSmall" text-anchor="middle">Asthma</text>
+            <g transform="translate(-177 130)">
+              <path d="M-51 -4 C-51 -33 -27 -50 0 -51 C29 -52 53 -31 52 -4 C53 26 29 51 0 51 C-25 51 -51 28 -51 -4Z"
+                fill="#efd4ca" stroke="#ae7d79" stroke-width="1.8"></path>
+              <circle r="43" fill="#bc7888" stroke="#8f566f" stroke-width="1.2"></circle>
+              <circle r="37" fill="#efb0a8" stroke="#a66775" stroke-width="1.4"></circle>
+              <circle r="31" fill="#f3fbfd" stroke="#e0888c" stroke-width="2"></circle>
+            </g>
+            <g transform="translate(-1 130)">
+              <path d="M-52 -2 C-50 -33 -29 -52 1 -52 C32 -52 52 -29 52 0 C53 28 30 52 0 52 C-29 51 -52 30 -52 -2Z"
+                fill="#eac4bf" stroke="#aa6a72" stroke-width="1.8"></path>
+              <path d="M-46 0 C-44 -28 -26 -46 1 -46 C28 -46 45 -25 46 -1 C46 27 28 46 0 46 C-26 45 -45 28 -46 0Z"
+                fill="url(#bronchioleMuscle)" stroke="#823e58" stroke-width="1.5"></path>
+              <path d="M-33 -19 C-17 -41 9 -41 28 -24 M-39 10 C-32 32 -11 41 11 38 M24 29 Q38 18 39 -4"
+                fill="none" stroke="#ecabb0" stroke-width="2" opacity=".68" stroke-linecap="round"></path>
+              <path d="M-29 -16 C-21 -35 5 -36 24 -21 C37 -9 35 10 24 25 C12 37 -11 37 -26 22 C-38 12 -38 -5 -29 -16Z"
+                fill="url(#bronchioleLining)" stroke="#a44658" stroke-width="1.5"></path>
+              <path d="M-23 -17 Q-27 -9 -25 -3 M14 -24 Q20 -21 22 -15 M-16 24 Q-8 28 1 27"
+                fill="none" stroke="#f9c4b5" stroke-width="2" stroke-linecap="round"></path>
+              <g id="asthmaLumen">
+                <path d="M-20 -1 Q-18 -6 -13 -6 Q-9 -8 -9 -12 Q-10 -17 -5 -18
+                         Q2 -18 4 -13 Q6 -9 12 -10 Q19 -11 20 -5 Q21 0 16 4
+                         Q11 8 12 13 Q12 18 7 20 Q1 21 -2 15 Q-6 10 -10 13
+                         Q-15 16 -17 11 Q-20 7 -16 3 Q-16 0 -20 -1 Z"
+                  fill="#f5fcfd" stroke="#f8b8ac" stroke-width="2.1" stroke-linejoin="round"></path>
+                <path d="M-17 9 Q-17 4 -13 2 Q-9 1 -6 7 Q-1 11 4 10 Q9 8 12 12
+                         Q12 18 7 19 Q2 20 -2 15 Q-6 10 -10 13 Q-16 15 -17 9Z
+                         M8 -10 Q13 -12 18 -8 Q21 -4 17 0 Q13 1 11 -3 Q11 -6 8 -10Z"
+                  fill="#e6b752" stroke="#a66f23" stroke-width="1"></path>
+              </g>
+            </g>
+            <text x="-177" y="199" class="svgTiny" text-anchor="middle" style="font-size:12px">Wide lumen</text>
+            <path d="M37 154 L58 186 V193 M-25 146 L-85 202 V218 M50 92 L31 104 L14 123"
+              fill="none" stroke="#77495a" stroke-width="1.1" stroke-linecap="round"></path>
+            <text x="70" y="207" class="svgTiny" text-anchor="end" style="font-size:12px">Tightened smooth muscle</text>
+            <text x="-85" y="234" class="svgTiny" text-anchor="middle" style="font-size:12px">Swollen lining</text>
+            <text x="78" y="89" class="svgTiny" text-anchor="end" style="font-size:12px">Mucus</text>
           </g>
 
           <g id="emphysemaInset" class="diseaseInset">
@@ -822,7 +910,11 @@
       rvValue: document.getElementById("rvValue"),
       resValue: document.getElementById("resValue"),
       recoilValue: document.getElementById("recoilValue"),
-      lungsScaleGroup: document.getElementById("lungsScaleGroup"),
+      chestScaleGroup: document.getElementById("chestScaleGroup"),
+      rightLung: document.getElementById("rightLung"),
+      leftLung: document.getElementById("leftLung"),
+      diaphragm: document.getElementById("diaphragm"),
+      asthmaLumen: document.getElementById("asthmaLumen"),
       bellMoveGroup: document.getElementById("bellMoveGroup"),
       bellowsBody: document.getElementById("bellowsBody"),
       bellowsFolds: document.getElementById("bellowsFolds"),
@@ -894,15 +986,15 @@
     ];
 
     const airwayDotSeeds = [
-      [180, 165], [171, 187], [160, 213], [178, 230], [203, 168],
-      [219, 190], [229, 217], [204, 232], [188, 151], [187, 126]
+      [172, 172], [156, 189], [145, 215], [159, 221], [201, 173],
+      [219, 190], [228, 214], [215, 224], [181, 153], [181, 129]
     ];
 
     const retainedDotSeeds = [
-      [153, 222], [164, 241], [181, 228], [211, 236], [226, 222],
-      [202, 213], [151, 201], [220, 198], [171, 214], [234, 238],
-      [144, 232], [194, 245], [215, 183], [160, 183], [185, 205],
-      [199, 225], [226, 207], [154, 242]
+      [151, 220], [162, 232], [164, 216], [211, 230], [225, 222],
+      [211, 213], [149, 201], [220, 198], [164, 209], [232, 235],
+      [136, 228], [207, 236], [215, 183], [157, 182], [153, 209],
+      [208, 225], [226, 207], [151, 233]
     ];
 
     const tubeDots = [];
@@ -1318,12 +1410,33 @@
     // The anatomy and spirometer use current lung volume to stay synchronized.
     function updateModel(metrics, currentVolume, now) {
       const normalized = clamp((currentVolume - metrics.rv) / metrics.fvc, 0, 1);
-      const lungScaleX = 0.86 + normalized * 0.28;
-      const lungScaleY = 0.82 + normalized * 0.34;
-      els.lungsScaleGroup.setAttribute(
+      const chestScaleX = 0.90 + normalized * 0.23;
+      const chestScaleY = 0.89 + normalized * 0.18;
+      els.chestScaleGroup.setAttribute(
         "transform",
-        `translate(188 198) scale(${lungScaleX.toFixed(3)} ${lungScaleY.toFixed(3)}) translate(-188 -198)`
+        `translate(181 126) scale(${chestScaleX.toFixed(3)} ${chestScaleY.toFixed(3)}) translate(-181 -126)`
       );
+
+      // Frontal cutaway: the person's right lung appears at viewer left.
+      const dome = 244 + normalized * 10;
+      const lowerEdge = 258 + normalized * 3;
+      els.rightLung.setAttribute("d",
+        `M166 138 C149 134 136 153 130 169 C121 189 116 224 122 ${lowerEdge}
+          C137 ${dome - 10} 157 ${dome - 8} 173 252
+          C176 227 173 207 172 192 C172 181 178 173 176 161 C174 147 171 140 166 138 Z`);
+      els.leftLung.setAttribute("d",
+        `M197 139 C212 136 227 151 234 170 C244 193 249 225 241 ${lowerEdge}
+          C226 ${dome - 9} 211 ${dome - 7} 195 252 C194 233 200 221 202 214
+          C205 207 202 202 194 205 C186 208 185 196 189 185 C193 174 185 162 190 150 Q192 143 197 139 Z`);
+      els.diaphragm.setAttribute("d",
+        `M118 ${lowerEdge + 4} C133 ${dome - 5} 155 ${dome - 4} 177 260
+          Q181 262 186 260 C206 ${dome - 4} 227 ${dome - 5} 245 ${lowerEdge + 4}`);
+
+      if (state.condition === "asthma") {
+        const constriction = clamp((metrics.resistance - 1) / 3, 0, 1);
+        const aperture = 1.20 - constriction * 0.32 + normalized * 0.12;
+        els.asthmaLumen.setAttribute("transform", `scale(${aperture.toFixed(3)})`);
+      }
 
       const bellShift = normalized * 30;
       const backX = 304;
