@@ -281,7 +281,7 @@
     <section class="controls" aria-label="Animation controls">
       <div class="group">
         <h1>Pleural Space Injury</h1>
-        <p class="lede">Front-view anatomy with one affected pleural space on the viewer's left. Normal breathing continues unless a pathology mode is selected.</p>
+        <p class="lede">Front view. The patient’s right pleural space appears on the viewer’s left. Normal breathing continues unless a pathology mode is selected.</p>
       </div>
 
       <div class="group">
@@ -317,7 +317,7 @@
 
       <article class="readout" aria-live="polite">
         <h2 id="explanationTitle">Normal</h2>
-        <p id="explanationText">Negative pressure in the intrapleural space keeps the visceral and parietal pleura close together, allowing the chest wall and diaphragm to expand the lungs.</p>
+        <p id="explanationText">A thin film of pleural fluid keeps the two layers in close contact while allowing them to slide. Negative intrapleural pressure helps keep the lungs expanded, so they follow the chest wall and diaphragm during breathing.</p>
       </article>
 
     </section>
@@ -358,7 +358,7 @@
     const explanations = {
       normal: {
         title: "Normal",
-        text: "Negative pressure in the intrapleural space keeps the visceral and parietal pleura close together, allowing the chest wall and diaphragm to expand the lungs."
+        text: "A thin film of pleural fluid keeps the two layers in close contact while allowing them to slide. Negative intrapleural pressure helps keep the lungs expanded, so they follow the chest wall and diaphragm during breathing."
       },
       pneumothorax: {
         title: "Pneumothorax",
@@ -366,7 +366,7 @@
       },
       hemothorax: {
         title: "Hemothorax",
-        text: "Blood in the intrapleural space separates the pleurae and compresses the lung."
+        text: "Blood pools between the visceral and parietal pleurae, breaking the normal cohesion between them. As the blood separates the layers, it compresses the lung and limits its expansion."
       },
       hemopneumothorax: {
         title: "Hemopneumothorax",
@@ -436,64 +436,85 @@
       return path;
     }
 
-    function getLeftLungPoints() {
-      return [
-        [436, 152],
-        [328, 148], [245, 228], [220, 352],
-        [190, 502], [290, 594], [438, 580],
-        [486, 573], [506, 532], [496, 472],
-        [476, 428], [477, 390], [510, 360],
-        [488, 328], [475, 296], [482, 250],
-        [491, 205], [469, 168], [436, 152]
-      ];
+    function getDiaphragmMove(side, breath, amount) {
+      return 25 * breath * (side === affectedSide ? 1 - amount * 0.62 : 1);
     }
 
-    function getDiaphragmMove(side, breath, amount) {
-      return side === affectedSide
-        ? 18 * breath * (1 - amount * 0.72)
-        : 18 * breath;
+    function diaphragmCurve(side, breath, amount) {
+      const move = getDiaphragmMove(side, breath, amount);
+      // Use the identical curve for the hemidiaphragm and the adjacent pleural reflection.
+      const offset = side === "left" ? 0 : 14;
+      const points = [[174, 609 + move * 0.42], [256, 528 + move + offset],
+        [409, 527 + move + offset], [502, 597 + move * 0.68 + offset]];
+      return side === "left" ? points : points.map(mirrorPoint);
     }
 
     function getOuterPleuraPoints(side, breath, amount, diaphragmAmount = amount) {
-      const chestExpansion = 8 * breath;
-      const spring = side === affectedSide ? 16 * amount : 0;
-      const lateralShift = chestExpansion + spring;
-      const diaphragmMove = getDiaphragmMove(side, breath, diaphragmAmount);
-      const centralMove = (diaphragmMove + 18 * breath) / 2;
+      const lateralShift = 12 * breath + (side === affectedSide ? 10 * amount : 0);
+      const [base, domeA, domeB, medialBase] = diaphragmCurve(side, breath, diaphragmAmount);
       const points = [
-        [438, 128],
-        [315, 125], [212 - lateralShift * 0.65, 202], [185 - lateralShift, 340],
-        [154 - lateralShift, 482], [163 - lateralShift * 0.35, 585 + diaphragmMove], [176, 615 + diaphragmMove],
-        [300, 680 + diaphragmMove], [442, 676 + diaphragmMove * 0.5], [517, 635 + centralMove],
-        [487, 617], [510, 572], [517, 520],
-        [528, 444], [522, 248], [488, 170],
-        [476, 145], [460, 131], [438, 128]
-      ].map((point) => side === "left" ? point : mirrorPoint(point));
-      return points;
+        [430, 134],
+        [352, 108], [286, 160], [246 - lateralShift * .52, 225],
+        [187 - lateralShift, 318], [153 - lateralShift, 480], base,
+        domeA, domeB, medialBase,
+        ...(side === "left"
+          ? [[505, 549], [502, 487], [509, 428], [518, 365], [524, 282], [498, 218]]
+          : [[501, 544], [480, 517], [469, 494], [449, 461], [469, 425], [496, 409],
+             [523, 359], [521, 277], [498, 218]]),
+        [480, 165], [457, 142], [430, 134]
+      ];
+      return side === "left" ? points : points.map((point) =>
+        point === base || point === domeA || point === domeB || point === medialBase ? point : mirrorPoint(point));
+    }
+
+    function lateralPleuraPoint(side, breath, amount, height) {
+      const controls = getOuterPleuraPoints(side, breath, amount).slice(3, 7);
+      function coordinate(t, axis) {
+        const u = 1 - t;
+        const [a, b, c, d] = controls.map(point => point[axis]);
+        return u ** 3 * a + 3 * u * u * t * b + 3 * u * t * t * c + t ** 3 * d;
+      }
+      let low = 0;
+      let high = 1;
+      for (let step = 0; step < 12; step++) {
+        const mid = (low + high) / 2;
+        if (coordinate(mid, 1) < height) low = mid;
+        else high = mid;
+      }
+      return [coordinate((low + high) / 2, 0), height];
     }
 
     function createOuterPleuraPath(side, breath, amount, diaphragmAmount = amount) {
       return pathFromPoints(getOuterPleuraPoints(side, breath, amount, diaphragmAmount));
     }
 
-    function createLungPath(side, options) {
-      const points = getLeftLungPoints().map((point) => side === "left" ? point : mirrorPoint(point));
-      const hilum = side === "left" ? [505, 356] : [595, 356];
-      const collapse = options.collapse || 0;
-      const breathScale = options.breathScale || 1;
-      const verticalLift = options.verticalLift || 0;
-      const scaleX = breathScale * (1 - collapse);
-      const scaleY = breathScale * (1 - collapse * 0.82);
-      const transform = (point) => {
-        const x = hilum[0] + (point[0] - hilum[0]) * scaleX;
-        const y = hilum[1] + (point[1] - hilum[1]) * scaleY + verticalLift;
-        return [x, y];
+    function createLungPath(side, breath, amount, shift = 0) {
+      const affected = side === affectedSide;
+      const chestAmount = affected && state.mode === "hemothorax" ? amount * .45 : affected ? amount : 0;
+      const outline = getOuterPleuraPoints(side, breath, chestAmount, affected ? amount : 0);
+      const centerX = side === "left" ? 356 : 744;
+      const centerY = 366;
+      const hilum = side === "left" ? [487, 355] : [618, 323];
+      const collapse = affected ? getCollapseFraction(amount) : 0;
+      const bloodOnly = affected && state.mode === "hemothorax";
+      const lift = affected && state.mode === "hemopneumothorax" ? -24 * amount : 0;
+      const transform = ([x, y]) => {
+        const insetX = centerX + (x - centerX) * 0.958;
+        const insetY = centerY + (y - centerY) * 0.970;
+        if (bloodOnly) {
+          // A dependent collection lifts the base while the apex remains nearly apposed.
+          const basalCompression = clamp((y - 320) / 290, 0, 1);
+          return [
+            insetX + (hilum[0] - insetX) * collapse * basalCompression * .72,
+            insetY - 92 * amount * basalCompression
+          ];
+        }
+        return [
+          hilum[0] + (insetX - hilum[0]) * (1 - collapse) + shift * collapse * .55,
+          hilum[1] + (insetY - hilum[1]) * (1 - collapse * .84) + lift
+        ];
       };
-      return {
-        path: pathFromPoints(points, transform),
-        hilum,
-        transform
-      };
+      return { path: pathFromPoints(outline, transform), hilum: transform(hilum), transform };
     }
 
     function drawTextBox(text, x, y, maxWidth, options = {}) {
@@ -635,7 +656,7 @@
       ctx.restore();
     }
 
-    function drawMidlineAndMediastinum(shift, amount) {
+    function drawMidlineAndMediastinum(shift) {
       ctx.save();
       ctx.strokeStyle = "rgba(42, 56, 72, 0.45)";
       ctx.setLineDash([8, 8]);
@@ -655,13 +676,16 @@
       ctx.closePath();
       ctx.fill();
 
-      if (amount > 0.78) {
-        drawTextBox("Severe pressure effect: slight tracheal and mediastinal shift away from affected side.", 640, 168, 300, {
-          size: 16,
-          fill: "rgba(255, 248, 235, 0.95)",
-          stroke: "rgba(194, 133, 53, 0.45)"
-        });
-      }
+      ctx.translate(shift, 0);
+      const heartShade = ctx.createLinearGradient(539, 358, 658, 562);
+      heartShade.addColorStop(0, "#e8a7a1");
+      heartShade.addColorStop(1, "#b66873");
+      ctx.fillStyle = heartShade;
+      ctx.strokeStyle = "#a56a72";
+      ctx.lineWidth = 2.5;
+      const heart = new Path2D("M546 385 C520 404 512 437 531 477 C550 517 590 538 650 560 C671 517 674 460 650 423 C625 381 594 386 571 400 C562 393 553 385 546 385Z");
+      ctx.fill(heart);
+      ctx.stroke(heart);
       ctx.restore();
     }
 
@@ -700,16 +724,17 @@
         const y = 190 + i * 62;
         const sideExpansion = expansion * (0.6 + i * 0.05);
         ctx.beginPath();
-        ctx.moveTo(MID - 10, y + i * 5);
+        ctx.moveTo(i >= 3 ? MID - 72 : MID - 10, y + i * 5);
         ctx.bezierCurveTo(455, y - 26, 305 - sideExpansion - spring * 0.6, y - 18, 205 - sideExpansion - spring, y + 24);
         ctx.stroke();
         ctx.beginPath();
-        ctx.moveTo(MID + 10, y + i * 5);
+        ctx.moveTo(i >= 3 ? MID + 100 : MID + 10, y + i * 5);
         ctx.bezierCurveTo(645, y - 26, 795 + sideExpansion, y - 18, 895 + sideExpansion, y + 24);
         ctx.stroke();
       }
 
-      ctx.strokeStyle = "#7b708f";
+      ctx.strokeStyle = "#2c8192";
+      ctx.fillStyle = "#cfeaf0";
       ctx.lineWidth = 3;
       ["left", "right"].forEach((side) => {
         const pleuraPath = createOuterPleuraPath(
@@ -718,36 +743,32 @@
           side === affectedSide ? amount : 0,
           side === affectedSide ? diaphragmAmount : 0
         );
+        ctx.fill(pleuraPath);
         ctx.stroke(pleuraPath);
       });
       ctx.restore();
     }
 
     function drawDiaphragm(breath, amount) {
-      const leftMove = getDiaphragmMove("left", breath, amount);
-      const rightMove = getDiaphragmMove("right", breath, amount);
+      const left = diaphragmCurve("left", breath, amount);
+      const right = diaphragmCurve("right", breath, amount);
+      const rightMedial = right[3];
       ctx.save();
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
-      ctx.strokeStyle = "#b97463";
-      ctx.fillStyle = "rgba(196, 138, 118, 0.26)";
-      ctx.lineWidth = 20;
+      ctx.lineWidth = 18;
+      const muscle = ctx.createLinearGradient(0, 538, 0, 658);
+      muscle.addColorStop(0, "#ce8d80");
+      muscle.addColorStop(1, "#a45e5f");
+      ctx.strokeStyle = muscle;
       ctx.beginPath();
-      ctx.moveTo(176, 615 + leftMove);
-      ctx.bezierCurveTo(300, 680 + leftMove, 442, 676 + leftMove * 0.5, MID, 635 + (leftMove + rightMove) / 2);
-      ctx.bezierCurveTo(658, 676 + rightMove * 0.5, 800, 680 + rightMove, 924, 615 + rightMove);
+      ctx.moveTo(...left[0]);
+      ctx.bezierCurveTo(...left[1], ...left[2], ...left[3]);
+      ctx.quadraticCurveTo(MID, Math.max(left[3][1], rightMedial[1]) + 13, ...rightMedial);
+      ctx.bezierCurveTo(...right[2], ...right[1], ...right[0]);
       ctx.stroke();
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(170, 615 + leftMove);
-      ctx.bezierCurveTo(300, 690 + leftMove, 442, 690 + leftMove * 0.5, MID, 648 + (leftMove + rightMove) / 2);
-      ctx.bezierCurveTo(658, 690 + rightMove * 0.5, 800, 690 + rightMove, 930, 615 + rightMove);
-      ctx.lineTo(930, 700);
-      ctx.lineTo(170, 700);
-      ctx.closePath();
-      ctx.fill();
       ctx.restore();
-      drawCallout("Diaphragm", 486, 666, 560, 636 + (leftMove + rightMove) / 2, { size: 15, maxWidth: 115 });
+      drawCallout("Diaphragm", 483, 670, 554, (left[3][1] + rightMedial[1]) / 2 + 7, { size: 15, maxWidth: 115 });
     }
 
     function drawPleuralSpaceContents(breath, amount, chestWallAmount = amount) {
@@ -760,9 +781,7 @@
       if (state.mode === "pneumothorax" || state.mode === "hemopneumothorax") {
         const alpha = state.mode === "hemopneumothorax" ? 0.27 : 0.35;
         ctx.fillStyle = `rgba(109, 185, 232, ${alpha})`;
-        ctx.beginPath();
-        ctx.ellipse(348 - 8 * amount, 360, 170 + 58 * amount, 240 + 38 * amount, -0.08, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fill(outer);
         ctx.fillStyle = "rgba(83, 154, 205, 0.72)";
         const dots = state.mode === "hemopneumothorax" ? 30 : 42;
         for (let i = 0; i < dots; i += 1) {
@@ -780,119 +799,84 @@
       }
 
       if (state.mode === "hemothorax" || state.mode === "hemopneumothorax") {
-        const bloodLevel = state.mode === "hemopneumothorax"
-          ? lerp(614, 430, amount)
-          : lerp(626, 392, amount);
-        ctx.fillStyle = "rgba(200, 66, 66, 0.62)";
+        const bloodLevel = lerp(606, state.mode === "hemopneumothorax" ? 412 : 399, amount);
+        const blood = ctx.createLinearGradient(0, bloodLevel, 0, 650);
+        blood.addColorStop(0, "rgba(189, 70, 83, 0.88)");
+        blood.addColorStop(1, "rgba(128, 35, 55, 0.94)");
+        ctx.fillStyle = blood;
+        ctx.fillRect(125, bloodLevel, 425, 680 - bloodLevel);
+        ctx.strokeStyle = "#a74656";
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(150, bloodLevel);
-        ctx.bezierCurveTo(235, bloodLevel - 12, 320, bloodLevel + 12, 410, bloodLevel - 4);
-        ctx.bezierCurveTo(470, bloodLevel - 18, 515, bloodLevel + 8, 535, bloodLevel - 2);
-        ctx.lineTo(535, 680);
-        ctx.lineTo(130, 680);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.fillStyle = "rgba(149, 28, 34, 0.36)";
-        ctx.beginPath();
-        ctx.moveTo(150, bloodLevel + 24);
-        ctx.bezierCurveTo(260, bloodLevel + 36, 360, bloodLevel + 18, 520, bloodLevel + 30);
-        ctx.lineTo(520, 680);
-        ctx.lineTo(150, 680);
-        ctx.closePath();
-        ctx.fill();
+        ctx.moveTo(127, bloodLevel);
+        ctx.lineTo(549, bloodLevel);
+        ctx.stroke();
       }
       ctx.restore();
     }
 
-    function drawLungs(breath, amount) {
-      const affectedCollapse = getCollapseFraction(amount);
-      const affectedBreathScale = 1 + 0.045 * breath * (1 - amount * 0.92);
-      const unaffectedBreathScale = 1 + 0.046 * breath;
-      const affectedLift = -12 * amount;
-      const leftLung = createLungPath("left", {
-        breathScale: affectedBreathScale,
-        collapse: affectedCollapse,
-        verticalLift: affectedLift
-      });
-      const rightLung = createLungPath("right", {
-        breathScale: unaffectedBreathScale,
-        collapse: 0,
-        verticalLift: 0
-      });
+    function drawLungs(breath, amount, shift) {
+      const leftLung = createLungPath("left", breath, amount, shift);
+      const rightLung = createLungPath("right", breath, amount, shift);
+      const rightFissure = [[193, 332], [331, 326], [378, 335], [457, 349]];
+      const rightOblique = [[168, 461], [326, 455], [414, 392], [457, 349]];
+      const leftOblique = [[632, 319], [702, 350], [764, 409], [932, 463]];
 
       ctx.save();
-      ctx.fillStyle = "rgba(245, 165, 181, 0.92)";
-      ctx.strokeStyle = "#a65c7b";
-      ctx.lineWidth = 2.5;
-      ctx.fill(leftLung.path);
-      ctx.stroke(leftLung.path);
-      ctx.fill(rightLung.path);
-      ctx.stroke(rightLung.path);
-
-      ctx.strokeStyle = "#6054a4";
-      ctx.lineWidth = 3.6;
-      ctx.stroke(leftLung.path);
-      ctx.stroke(rightLung.path);
-
-      ctx.strokeStyle = "rgba(178, 92, 116, 0.55)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(318 + 55 * amount, 230 - 6 * amount);
-      ctx.bezierCurveTo(360 + 38 * amount, 330, 342 + 44 * amount, 470, 418 + 30 * amount, 560 - 10 * amount);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(782, 230);
-      ctx.bezierCurveTo(740, 330, 758, 470, 682, 560);
-      ctx.stroke();
-
-      ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
-      ctx.beginPath();
-      ctx.arc(leftLung.hilum[0] - 4, leftLung.hilum[1], 7, 0, Math.PI * 2);
-      ctx.arc(rightLung.hilum[0] + 4, rightLung.hilum[1], 7, 0, Math.PI * 2);
-      ctx.fill();
+      const lungTone = ctx.createLinearGradient(0, 142, 0, 620);
+      lungTone.addColorStop(0, "#ffe1df");
+      lungTone.addColorStop(.64, "#efb5be");
+      lungTone.addColorStop(1, "#ce889f");
+      for (const [lung, fissures] of [[leftLung, [rightFissure, rightOblique]], [rightLung, [leftOblique]]]) {
+        ctx.fillStyle = lungTone;
+        ctx.fill(lung.path);
+        ctx.save();
+        ctx.clip(lung.path);
+        ctx.strokeStyle = "rgba(145, 70, 95, .60)";
+        ctx.lineWidth = 2.7;
+        for (const line of fissures) {
+          const [a, b, c, d] = line.map(lung.transform);
+          ctx.beginPath();
+          ctx.moveTo(...a);
+          ctx.bezierCurveTo(...b, ...c, ...d);
+          ctx.stroke();
+        }
+        ctx.restore();
+        ctx.strokeStyle = "#6c4b88";
+        ctx.lineWidth = 3.1;
+        ctx.stroke(lung.path);
+      }
       ctx.restore();
-
       return { leftLung, rightLung };
     }
 
-    function drawAirway(shift) {
+    function drawAirway(shift, { leftLung, rightLung }) {
+      const tracheaX = MID + shift;
+      const carinaY = 250;
+      const branches = new Path2D();
+      branches.moveTo(tracheaX, 85);
+      branches.lineTo(tracheaX, carinaY);
+      branches.bezierCurveTo(tracheaX - 17, 280, leftLung.hilum[0] + 29, leftLung.hilum[1] - 43, ...leftLung.hilum);
+      branches.moveTo(tracheaX, carinaY);
+      branches.bezierCurveTo(tracheaX + 15, 278, rightLung.hilum[0] - 28, rightLung.hilum[1] - 19, ...rightLung.hilum);
       ctx.save();
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
-      ctx.strokeStyle = "#83b4c6";
-      ctx.lineWidth = 22;
-      ctx.beginPath();
-      ctx.moveTo(MID + shift, 82);
-      ctx.lineTo(MID + shift, 238);
-      ctx.stroke();
-
-      ctx.lineWidth = 16;
-      ctx.beginPath();
-      ctx.moveTo(MID + shift, 238);
-      ctx.bezierCurveTo(MID + shift - 22, 278, 548, 316, 505, 356);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(MID + shift, 238);
-      ctx.bezierCurveTo(MID + shift + 22, 278, 552, 316, 595, 356);
-      ctx.stroke();
-
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.82)";
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo(MID + shift, 82);
-      ctx.lineTo(MID + shift, 238);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(MID + shift, 238);
-      ctx.bezierCurveTo(MID + shift - 22, 278, 548, 316, 505, 356);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(MID + shift, 238);
-      ctx.bezierCurveTo(MID + shift + 22, 278, 552, 316, 595, 356);
-      ctx.stroke();
+      ctx.strokeStyle = "#6295a7";
+      ctx.lineWidth = 20;
+      ctx.stroke(branches);
+      ctx.strokeStyle = "#cae9ec";
+      ctx.lineWidth = 13;
+      ctx.stroke(branches);
+      ctx.strokeStyle = "#7eacb7";
+      ctx.lineWidth = 2.4;
+      for (let y = 98; y <= 237; y += 12) {
+        ctx.beginPath();
+        ctx.moveTo(tracheaX - 8, y);
+        ctx.quadraticCurveTo(tracheaX, y + 4, tracheaX + 8, y);
+        ctx.stroke();
+      }
       ctx.restore();
-
     }
 
     function drawOpeningAndAirFlow(amount) {
@@ -922,22 +906,25 @@
     }
 
     function drawLungBreakAndAirLeak(amount) {
-      const tearX = 328 + 62 * amount;
-      const tearY = 292 - 10 * amount;
+      const lung = createLungPath("left", state.breathValue, amount);
+      const edge = lateralPleuraPoint("left", state.breathValue, amount, 363);
+      const [tearX, tearY] = lung.transform(edge);
+      const exitX = lerp(edge[0], tearX, .38);
       ctx.save();
       ctx.strokeStyle = "#5d4579";
       ctx.lineWidth = 4;
       ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.moveTo(tearX - 16, tearY - 18);
-      ctx.lineTo(tearX - 4, tearY - 7);
-      ctx.lineTo(tearX - 16, tearY + 5);
-      ctx.lineTo(tearX - 2, tearY + 18);
+      ctx.moveTo(tearX + 1, tearY - 15);
+      ctx.lineTo(tearX + 9, tearY - 6);
+      ctx.lineTo(tearX - 2, tearY + 4);
+      ctx.lineTo(tearX + 5, tearY + 15);
       ctx.stroke();
       ctx.restore();
 
-      drawArrow(tearX + 22, tearY + 10, 242, tearY - 20, "rgba(88, 158, 207, 0.88)", 4);
-      drawParticleStream([[tearX + 18, tearY + 8], [300, tearY - 4], [242, tearY - 20], [220, tearY - 38]], "rgba(109, 185, 232, 0.9)", 12, 4.6, state.breathTime, 0.25);
+      drawArrow(tearX + 19, tearY + 6, exitX, tearY - 18, "rgba(88, 158, 207, 0.88)", 3);
+      drawParticleStream([[tearX + 20, tearY + 7], [tearX, tearY], [exitX, tearY - 18]],
+        "rgba(109, 185, 232, 0.9)", 9, 3.8, state.breathTime, 0.25);
       drawTextBox("Air leaks from lung into intrapleural space.", 92, 386, 310, {
         size: 17,
         fill: "rgba(239, 249, 255, 0.95)",
@@ -946,8 +933,8 @@
     }
 
     function drawBleedingSource(amount, mixed) {
-      const sourceX = 260 + 36 * amount;
-      const sourceY = 462 + 8 * amount;
+      const sourceX = 176 - state.breathValue * 7;
+      const sourceY = 462;
       ctx.save();
       ctx.strokeStyle = "#a43138";
       ctx.lineWidth = 6;
@@ -959,7 +946,7 @@
       ctx.fillStyle = "#c84242";
       for (let i = 0; i < 8; i += 1) {
         const dropT = (state.breathTime * 0.45 + i * 0.12) % 1;
-        const x = sourceX + Math.sin(i * 2.1) * 16;
+        const x = sourceX + 19 + dropT * 13 + Math.sin(i * 2.1) * 5;
         const y = sourceY + dropT * (95 + 52 * amount);
         ctx.globalAlpha = 1 - dropT * 0.25;
         ctx.beginPath();
@@ -970,7 +957,7 @@
 
       const label = mixed
         ? "Air and blood both enter the intrapleural space."
-        : "Blood collects in intrapleural space and compresses lung.";
+        : "Blood collects between the pleurae and compresses the lung.";
       drawTextBox(label, 84, 384, mixed ? 335 : 360, {
         size: 17,
         fill: "rgba(255, 244, 244, 0.95)",
@@ -1014,7 +1001,8 @@
       ctx.fillStyle = "#1e2937";
       ctx.font = "800 16px Inter, Arial, sans-serif";
       ctx.textBaseline = "top";
-      ctx.fillText(state.mode === "normal" ? "Negative intrapleural pressure" : "Pressure seal disrupted", x + 14, y + 12);
+      const bloodOnly = state.mode === "hemothorax";
+      ctx.fillText(bloodOnly ? "Blood in pleural space" : state.mode === "normal" ? "Negative intrapleural pressure" : "Pressure seal disrupted", x + 14, y + 12);
 
       const barX = x + 18;
       const barY = y + 48;
@@ -1023,12 +1011,13 @@
       ctx.fillStyle = "#d9ecf5";
       roundRect(ctx, barX, barY, barW, barH, 7);
       ctx.fill();
-      ctx.fillStyle = "#78bce1";
-      roundRect(ctx, barX, barY, barW * (state.mode === "normal" ? 0.32 : 0.32 + 0.58 * amount), barH, 7);
+      ctx.fillStyle = bloodOnly ? "#c86a7e" : "#78bce1";
+      const fillFraction = bloodOnly ? Math.max(.015, amount) : state.mode === "normal" ? .32 : .32 + .58 * amount;
+      roundRect(ctx, barX, barY, barW * fillFraction, barH, Math.min(7, barW * fillFraction / 2));
       ctx.fill();
       const needleX = state.mode === "normal"
         ? barX + barW * (0.28 + state.breathValue * 0.06)
-        : barX + barW * (0.32 + 0.58 * amount);
+        : barX + barW * fillFraction;
       ctx.fillStyle = "#243241";
       ctx.beginPath();
       ctx.moveTo(needleX, barY - 7);
@@ -1040,13 +1029,22 @@
       ctx.fillStyle = "#5d6b7a";
       ctx.font = "700 12px Inter, Arial, sans-serif";
       ctx.textAlign = "left";
-      ctx.fillText("more negative", barX, barY + 23);
+      ctx.fillText(bloodOnly ? "less" : "more negative", barX, barY + 23);
       ctx.textAlign = "right";
-      ctx.fillText("equalizing", barX + barW, barY + 23);
+      ctx.fillText(bloodOnly ? "more" : "toward atmospheric", barX + barW, barY + 23);
       ctx.restore();
     }
 
-    function drawPleuraLabels(amount) {
+    function drawPleuraLabels(breath) {
+      if (state.mode !== "normal") return;
+      const parietal = lateralPleuraPoint("left", breath, 0, 302);
+      const lung = createLungPath("right", breath, 0);
+      const visceral = lung.transform(lateralPleuraPoint("right", breath, 0, 266));
+      const spaceEdge = lateralPleuraPoint("right", breath, 0, 431);
+      const spaceCenter = spaceEdge.map((coordinate, i) => (coordinate + lung.transform(spaceEdge)[i]) / 2);
+      drawCallout("Parietal pleura", 52, 250, ...parietal, { size: 15, maxWidth: 138 });
+      drawCallout("Visceral pleura", 906, 218, ...visceral, { size: 15, maxWidth: 146 });
+      drawCallout("Thin pleural space", 943, 470, ...spaceCenter, { size: 15, maxWidth: 150 });
     }
 
     function drawModeBanner(amount) {
@@ -1103,48 +1101,43 @@
     function drawNormalBreathing() {
       const breath = state.breathValue;
       drawBackground();
-      drawMidlineAndMediastinum(0, 0);
+      drawMidlineAndMediastinum(0);
       drawDiaphragm(breath, 0);
       drawChestWall(breath, 0);
       drawPleuralSpaceContents(breath, 0);
-      drawLungs(breath, 0);
-      drawAirway(0);
+      drawAirway(0, drawLungs(breath, 0, 0));
       drawPressureGauge(0);
-      drawPleuraLabels(0);
+      drawPleuraLabels(breath);
       drawModeBanner(0);
     }
 
     function drawPneumothorax() {
       const breath = state.breathValue;
       const amount = getPathologyAmount();
-      const shift = amount > 0.78 ? (amount - 0.78) * 145 : 0;
+      const shift = state.cause === "lung" && amount > 0.78 ? (amount - 0.78) * 110 : 0;
       drawBackground();
-      drawMidlineAndMediastinum(shift, amount);
+      drawMidlineAndMediastinum(shift);
       drawDiaphragm(breath, amount);
       drawChestWall(breath, amount);
       drawPleuralSpaceContents(breath, amount);
-      drawLungs(breath, amount);
-      drawAirway(shift);
+      drawAirway(shift, drawLungs(breath, amount, shift));
       drawPneumothoraxCause(amount);
       drawPressureGauge(amount);
-      drawPleuraLabels(amount);
       drawModeBanner(amount);
     }
 
     function drawHemothorax() {
       const breath = state.breathValue;
       const amount = getPathologyAmount();
-      const shift = amount > 0.82 ? (amount - 0.82) * 115 : 0;
+      const shift = 0;
       drawBackground();
-      drawMidlineAndMediastinum(shift, amount);
+      drawMidlineAndMediastinum(shift);
       drawDiaphragm(breath, amount);
       drawChestWall(breath, amount * 0.45, amount);
       drawPleuralSpaceContents(breath, amount, amount * 0.45);
-      drawLungs(breath, amount);
-      drawAirway(shift);
+      drawAirway(shift, drawLungs(breath, amount, shift));
       drawHemothoraxCause(amount);
-      drawPressureGauge(amount * 0.85);
-      drawPleuraLabels(amount);
+      drawPressureGauge(amount);
       drawModeBanner(amount);
     }
 
@@ -1153,15 +1146,13 @@
       const amount = getPathologyAmount();
       const shift = amount > 0.74 ? (amount - 0.74) * 150 : 0;
       drawBackground();
-      drawMidlineAndMediastinum(shift, amount);
+      drawMidlineAndMediastinum(shift);
       drawDiaphragm(breath, amount);
       drawChestWall(breath, amount);
       drawPleuralSpaceContents(breath, amount);
-      drawLungs(breath, amount);
-      drawAirway(shift);
+      drawAirway(shift, drawLungs(breath, amount, shift));
       drawHemopneumothoraxCause(amount);
       drawPressureGauge(amount);
-      drawPleuraLabels(amount);
       drawModeBanner(amount);
     }
 
