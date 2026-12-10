@@ -1,5 +1,12 @@
 window.ANIMATIONS = [
            {
+  "title": "Coagulation and Fibrinolysis",
+  "category": "Physiology_Blood",
+  "categoryLabel": "Physiology Blood",
+  "file": "coagulation_cascade.html",
+  "url": "animations/Physiology_Blood/coagulation_cascade.html"
+},
+           {
     "title": "Scyphozoan Jellyfish Life Cycle (Aurelia)",
     "category": "Life_cycles",
     "categoryLabel": "Life cycles",
