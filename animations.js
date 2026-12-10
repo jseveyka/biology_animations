@@ -1,5 +1,12 @@
 window.ANIMATIONS = [
          {
+  "title": "Morphogen Gradients and Gene Expression in the Embryo",
+  "category": "Molecular_Genetics_Genomic_Diversity",
+  "categoryLabel": "Molecular Genetics Genomic Diversity",
+  "file": "morphogen-lab.html",
+  "url": "animations/Molecular_Genetics_Genomic_Diversity/morphogen-lab.html"
+},
+         {
     "title": "CRISPR-Cas9: Bacterial Defense and Gene Editing",
     "category": "Molecular_Genetics_Genomic_Diversity",
     "categoryLabel": "Molecular Genetics Genomic Diversity",
