@@ -1,4 +1,11 @@
 window.ANIMATIONS = [
+             {
+    "title": "Taxonomy & Etymology Quiz: Roots, Prefixes, and Suffixes",
+    "category": "Taxonomy_Etymology",
+    "categoryLabel": "Taxonomy & Etymology",
+    "file": "taxonomy_etymology_quiz.html",
+    "url": "animations/Taxonomy_Etymology/taxonomy_etymology_quiz.html"
+  },
            {
   "title": "Coagulation and Fibrinolysis",
   "category": "Physiology_Blood",
