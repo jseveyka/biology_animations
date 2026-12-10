@@ -1,0 +1,179 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Coagulation &amp; fibrinolysis</title><style>
+*{box-sizing:border-box}body{margin:0;color:#243638;background:#f6f6f1;font:15px/1.45 "Segoe UI",Arial,sans-serif}main{max-width:1700px;margin:auto;padding:18px clamp(12px,2vw,40px)}header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}h1,h2,h3,p{margin:0}h1,h2{font-family:Georgia,serif;font-weight:normal}h1{font-size:clamp(28px,3vw,46px);letter-spacing:-1.5px}header b{color:#455c5c;font-size:14px}.toolbar,.story,.card,details{border:1px solid #ccd6cf;background:#fffefa;border-radius:12px}.toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:10px;margin:12px 0}button,.choice{font:inherit;font-size:14px;border:1px solid #bccac4;color:#243638;background:white;border-radius:6px;padding:7px 10px;cursor:pointer}button:hover,.choice:hover{background:#eaf3ee}button:disabled{opacity:.45;cursor:default}#play{color:white;background:#17605d}input{accent-color:#166d67}.speed{display:flex;align-items:center;gap:6px;font-size:13px;margin-right:auto}.speed input{width:75px}.choice{display:inline-flex;align-items:center;gap:4px}.choice:has(:checked){background:#ffe9d5;border-color:#bd7443}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #227baf;outline-offset:2px}.story{padding:12px 18px;display:grid;grid-template-columns:minmax(235px,1fr) 2.2fr;gap:16px;align-items:center;border-left:5px solid #246e67}.eyebrow{font-size:11px;letter-spacing:1.1px;font-weight:750;text-transform:uppercase;color:#4d6864}.story h2{font-size:23px}.story p{font-size:15px}#progress{display:flex;gap:3px;margin:9px 0 13px}#progress button{border:0;border-radius:0;background:transparent;flex:1;padding:4px 0;position:relative}#progress button:before{content:"";display:block;height:4px;background:#ccd7d0;border-radius:3px}#progress button.past:before{background:#4b8a7c}#progress button.current:before{background:#183e38;height:7px}.grid{display:grid;grid-template-columns:1fr 1.18fr 1fr;gap:12px}.card{overflow:hidden;align-self:stretch}.card h2{padding:12px 16px 8px;border-bottom:1px solid #dce3dc;font-size:23px}.card svg{width:100%;display:block}.note{font-size:13px;color:#506261;margin:8px 15px 14px}.key{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:13px;padding:0 16px 14px}.key b{color:#394747}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.drug{margin-top:10px;padding:9px 14px;font-size:14px}.drug p{margin-top:4px}summary{cursor:pointer;font-weight:bold}svg text{font-family:"Segoe UI",Arial,sans-serif;fill:#283e40}svg .sub{font-size:12px;fill:#52696a}svg .title{font:bold 16px Georgia,serif}svg .label{font-size:14px;font-weight:600}@media(max-width:900px){.grid{grid-template-columns:1fr 1.15fr}.card:last-child{grid-column:1/-1;max-width:520px}.story{grid-template-columns:1fr;gap:4px}}@media(max-width:640px){.grid{display:block}.card{margin-bottom:10px}.speed{margin-right:0}.story h2{font-size:21px}}
+</style></head><body><main><header><h1>Coagulation &amp; fibrinolysis</h1><b>Animation Prompted by Jerred Seveyka for his biology class.</b></header>
+<div class="toolbar" aria-label="Animation controls"><button id="play">▶ Play</button><button id="pause">Pause</button><button id="prev">Step Back</button><button id="next">Step Forward</button><button id="restart">Restart</button><label class="speed">Speed <input id="speed" type="range" min=".25" max="3" step=".25" value="1"><output id="rate">1×</output></label><label class="choice"><input type="checkbox" id="asp">Aspirin</label><label class="choice"><input type="checkbox" id="war">Coumadin / warfarin</label><label class="choice"><input type="checkbox" id="hep">Heparin</label><button id="normal">Normal Coagulation</button></div>
+<section class="story" aria-live="polite"><div><div class="eyebrow" id="counter"></div><h2 id="stageTitle"></h2></div><div><b>What is happening?</b><p id="explain"></p></div></section><nav id="progress" aria-label="Jump to a stage"></nav>
+<div class="grid"><section class="card"><h2>Platelet plug formation</h2><svg id="left" viewBox="0 0 360 251" role="img" aria-label="Vessel wall and platelets at the injury"></svg><div class="key"><b><i class="dot" style="background:#307ab5"></i>ADP</b><span>Released from granules. Recruits and activates platelets.</span><b><i class="dot" style="background:#bd477e"></i>Serotonin</b><span>Released from granules. Promotes vasoconstriction.</span><b id="tx"><i class="dot" style="background:#d27b22"></i>Thromboxane A₂</b><span>Made after activation. Amplifies platelet recruitment.</span><b><i class="dot" style="background:#16796e"></i>PF3</b><span>Procoagulant surface exposed on activated platelets.</span></div></section>
+<section class="card"><h2>Coagulation cascade</h2><svg id="cascade" viewBox="0 0 430 550" role="img" aria-label="Intrinsic and extrinsic pathways converge on Factor X and the common pathway"></svg></section>
+<section class="card"><h2>Clot stabilization &amp; repair</h2><svg id="right" viewBox="0 0 360 445" role="img" aria-label="Clot reinforcement, fibrin degradation, and healed vessel"></svg><p class="note">Thrombin can influence fibrinolysis indirectly. Endothelial tPA activates plasminogen on fibrin.</p></section></div><details class="drug" open><summary>Drug effects</summary><div id="effects"></div></details></main><script>
+'use strict';
+const el=id=>document.getElementById(id);
+const stages=[
+['Intact blood vessel','A continuous endothelial lining separates circulating platelets from collagen beneath the vessel wall.'],
+['The vessel wall opens','An injury tears the upper wall. The opening exposes tissue at both torn edges.'],
+['Collagen is exposed','Collagen fibers project from the damaged edges. They provide a site for platelet adhesion and help initiate coagulation.'],
+['A platelet adheres','A resting platelet moves through the lumen and adheres at the exposed collagen. Its granules are still inside.'],
+['The platelet activates','The attached platelet spreads and extends irregular projections. Its membrane provides a procoagulant surface (PF3).'],
+['Chemical messengers emerge','Granules discharge ADP and serotonin. The activated platelet also makes and releases thromboxane A₂. PF3 stays on its surface.'],
+['More platelets arrive','ADP and thromboxane A₂ recruit nearby platelets. Each attaches, activates, and releases signals while earlier platelets stay in place.'],
+['The temporary plug forms','Aggregated platelets bridge the torn edges. This temporary seal will gain strength as fibrin forms.'],
+['Intrinsic pathway','Exposed collagen and negatively charged surfaces can initiate contact activation. Bacterial endotoxins are another possible trigger in other settings.'],
+['Extrinsic pathway','Injured tissue exposes tissue factor (TF / Factor III) to blood. This pathway can start at injury, alongside platelet and intrinsic pathway responses.'],
+['Two routes converge','Both routes activate Factor X. The seconds-versus-minutes comparison illustrates relative timing. The pathways overlap in living tissue.'],
+['Prothrombin activator assembles','Activated Factor X (Xa) and activated Factor V (Va) assemble with Ca²⁺ on the platelet PF3 surface to form prothrombin activator.'],
+['Thrombin forms','Prothrombin activator acts on soluble prothrombin, cleaving it to produce active thrombin. The open pocket marks the active site in these schematic molecules.'],
+['Fibrin forms','Thrombin cleaves soluble fibrinogen. The resulting fibrin units join into elongated strands.'],
+['Fibrin reinforces the plug','New fibrin strands extend across the injury and between attached platelets, anchoring the plug to the torn edges.'],
+['The clot stabilizes','A fibrin mesh reinforces the platelet plug. The right-hand vessel shows the same injury during stabilization and repair.'],
+['Endothelial cells release tPA','As repair progresses, endothelial cells release tissue plasminogen activator (tPA) near the clot.'],
+['Plasminogen becomes plasmin','At the fibrin surface, tPA cleaves inactive plasminogen. Its shape changes to expose the active site of plasmin, which can now cut fibrin.'],
+['Plasmin cuts fibrin','Plasmin cuts long fibrin fibers into shorter fragments that disperse as the vessel wall is repaired.'],
+['The vessel heals','The clot is cleared as the lining is restored. The lower-right vessel illustrates the endpoint of successful repair.']
+];
+const S={n:0,p:0,mode:'hold',speed:1,a:false,w:false,h:false};
+const clip=x=>Math.max(0,Math.min(1,x)),phase=(n,s,p)=>clip(s-n+p),mix=(a,b,t)=>a+(b-a)*t;
+const colors=['#307ab5','#bd477e','#d27b22'];
+function line(x,y,X,Y,color,width=1.5,extra=''){return '<line x1="'+x+'" y1="'+y+'" x2="'+X+'" y2="'+Y+'" stroke="'+color+'" stroke-width="'+width+'" stroke-linecap="round" '+extra+'/>'}
+function dot(x,y,r,col){return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+col+'"/>'}
+function txt(x,y,t,c='sub',anchor='middle'){return '<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" class="'+c+'">'+t+'</text>'}
+function path(d,fill,stroke='none',w=1){return '<path d="'+d+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round"/>'}
+function group(content,opacity=1,transform=''){if(opacity<=0)return '';return '<g opacity="'+opacity+'" transform="'+transform+'">'+content+'</g>'}
+function arrow(x,y,X,Y,col){const a=Math.atan2(Y-y,X-x);return line(x,y,X,Y,col,2)+group(path('M-7 -3.5 L0 0 L-7 3.5', 'none',col,1.8),1,'translate('+X+' '+Y+') rotate('+a*180/Math.PI+')')}
+const slots=[[134,43],[144,48],[155,42],[166,48],[177,42],[188,47],[197,42],[149,35],[172,35],[186,35]];
+function platelet(x,y,activation,release,angle=0){
+let pts=[];for(let i=0;i<22;i++){let a=i*Math.PI/11,k=1+activation*(i%2===0?(.35+.21*Math.sin(i*3)):-.18);pts.push([Math.cos(a)*8.7*k,Math.sin(a)*5.9*k])}
+let g=path('M'+pts.map(v=>v.join(' ')).join(' L')+' Z',activation>.3?'#9462a6':'#bb98cd','#684575',1.2);
+if(activation)g+=group(path('M-7 2 Q-4 7 0 5','none','#137c71',2),activation);
+for(let j=0;j<4;j++)g+=group(dot(-4+j*2.5,(j%2?1:-1)+release*4,1.45,colors[j%2]),1-release);
+return group(g,1,'translate('+x+' '+y+') rotate('+angle+')')}
+function vessel(stage,p){
+const f=n=>phase(n,stage,p),repair=f(19),gap=f(1)*(1-repair),l=165-32*gap,r=165+32*gap;
+let v=path('M'+l+' 42 H80 C8 42 8 140 80 140 H245 C317 140 317 42 245 42 H'+r+' Z','#fbe0dd');
+const wall='M'+l+' 42 H80 C8 42 8 140 80 140 H245 C317 140 317 42 245 42 H'+r;
+v+=path(wall,'none','#a74052',9)+path(wall,'none','#dc7980',4);
+for(let i=0;i<8;i++){let x=78+i*24;v+=path('M'+x+' 136 q5 -3 11 0 q-5 4 -11 0','#ad5966')}
+for(let i=0;i<10;i++){let sign=i%2?1:-1,k=Math.floor(i/2);for(let side of [-1,1]){let x=side<0?l:r,y=40+k;v+=group(path('M'+x+' '+y+' q'+(-side*5)+' '+(sign*(k+2))+' '+(-side*(8+k*1.6))+' '+(sign*(4+k*1.5)),'none','#d55d85',1.35),f(2)*(1-repair))}}
+const count=S.a?4:slots.length;
+for(let i=0;i<count;i++){let start=i?clip(f(6)*(count-1)-(i-1)):f(3),travel=i?clip(start/.57):start,act=i?clip((start-.57)/.19):f(4),release=i?clip((start-.76)/.24):f(5);
+if(i&&start<=0)continue;
+const [X,Y]=slots[i],fromX=i%2?260:82,fromY=95+(i%3)*8,x=mix(fromX,X,travel),y=mix(fromY,Y,travel)+Math.sin(travel*Math.PI)*8;
+v+=group(platelet(x,y,act,release,i%3*11-8),1-repair);
+if(release>0&&release<1){for(let j=0;j<12;j++){if(S.a&&j%3===2&&j!==2)continue;let d=clip((release-.18)/.82);if(j%3!==2&&release<.18)continue;v+=group(dot(x+Math.cos(j*1.31)*d*(20+j),y+4+d*(14+j*2),1.7,colors[j%3]),(1-d)*1.4)}}}
+v+=platelet(232+10*Math.sin(p*Math.PI)*Number(stage===0),103,0,0,-17)+platelet(53,83,0,0,21);
+const fibers=Math.max(1,Math.round(18*(S.w?.52:1)*(S.h?.45:1)*(S.a?.65:1))),lysis=f(18);
+for(let j=0;j<fibers;j++){let build=clip(f(14)*fibers-j);if(!build||repair===1)continue;
+let x1=130+(j*17%38),x2=(S.a?163:201)-(j*11%21),y1=32+(j*7%23),y2=54-(j*9%24);
+for(let k=0;k<4;k++){let u=k/4,end=Math.min(build,(k+1)/4);if(u>=end)continue;let d=clip(lysis*1.4-(j%4)*.09),dx=Math.sin(j*2+k*5)*27*d,dy=d*(12+((j+k)*9%43));v+=group(line(mix(x1,x2,u)+dx,mix(y1,y2,u)+dy,mix(x1,x2,end)+dx,mix(y1,y2,end)+dy,'#82601e',1.65),1-.92*d)}} 
+if(stage===16){for(let j=0;j<5;j++){let d=clip(p*1.6-j*.14);if(d>0)v+=dot(216-j*2-d*(21+j*4),47+d*(8+j*3),2.5,'#17776d')}}
+return v}
+function drawLeft(){
+let s=Math.min(15,S.n),p=S.n>15?1:S.p,label=s===0?'Continuous vessel wall':s<2?'Opening in the upper wall':s<3?'Exposed collagen fibers':s<4?'Platelet adhesion':s<6?'Activated platelet':s<7?'Platelet recruitment':s<14?'Platelet plug':'Fibrin-reinforced plug';
+let x=s<2?165:135;
+el('left').innerHTML=txt(19,30,label,'label','start')+line(117,37,x+15,68,'#867b77')+group(vessel(s,p),1,'translate(15 32)')+txt(180,145,'Vessel lumen')+txt(18,206,'Platelet signals','title','start')+line(18,217,340,217,'#d6dfda')+(S.a?txt(18,241,'⊣  Reduced thromboxane A₂ and recruitment','sub','start'):'');
+}
+// Schematic active sites open to the left, where each substrate docks.
+function protein(kind,x,y,active=1,scale=1){
+ const profiles={
+  xa:['#4e8871','#c1d7c8','M-15 -6 Q-14 -18 -3 -15 Q5 -21 11 -12 Q21 -8 15 1 Q19 13 8 14 Q-7 20 -15 8'],
+  thrombin:['#325f9e','#bfcfe2','M-15 -6 Q-19 -15 -9 -17 Q-2 -22 5 -15 Q18 -18 17 -6 Q26 3 15 9 Q14 20 3 15 Q-8 20 -15 8'],
+  plasmin:['#904f88','#d9c4d7','M-15 -6 Q-18 -17 -9 -15 Q-2 -21 4 -14 Q11 -19 15 -12 Q23 -16 26 -8 Q33 -1 25 6 Q30 15 20 15 Q13 22 7 15 Q-6 20 -15 8'],
+  tpa:['#137b80','#c0dedb','M-15 -6 Q-17 -15 -5 -14 Q1 -24 11 -15 Q23 -15 19 -3 Q27 8 15 10 Q8 20 -4 13 Q-13 17 -15 8']
+ };
+ const [color,pale,outline]=profiles[kind];
+ const body=outline+' L'+mix(-16,-4,active)+' '+mix(2,1,active)+' Z';
+ let art=path(body,pale,color,2);
+ if(active>0)art+=group(path('M-15 -6 L-4 1 L-15 8','none',color,3),active);
+ if(kind==='plasmin')art+=path('M12 -9 Q6 -2 15 5 Q17 8 13 12','none',color,1.4);
+ return group(art,1,'translate('+x+' '+y+') scale('+scale+')')
+}
+function complex(x,y,assembled,scale=1){
+ let art=path('M-33 20 Q0 15 33 20','none','#237c70',4);
+ const spread=1-assembled;
+ art+=group(path('M-7 -11 Q-1 -17 5 -9 L10 0 Q14 12 4 15 L-7 14 Q-14 7 -10 0 Z','#d9b86b','#8d6823',1.7),1,'translate('+(11+spread*33)+' '+(1-spread*15)+')');
+ art+=protein('xa',-5-spread*39,-2-spread*12,1,.96);
+ for(let i=0;i<3;i++)art+=dot(-10+i*8+(i-1)*spread*8,15-spread*(27+i*4),2.4,'#ce712b');
+ return group(art,1,'translate('+x+' '+y+') scale('+scale+')')
+}
+function fibrinogen(x,y){return group(line(-13,0,13,0,'#8d6327',3)+[-13,0,13].map(k=>dot(k,0,k===0?3.6:5,'#bf9249')).join(''),1,'translate('+x+' '+y+')')}
+function molecularRow(y,n,kind,start,end,enzyme,width){
+ const elapsed=phase(n,S.n,S.p);
+ const t=(kind!=='plasmin'&&(S.h||S.w))?elapsed:clip(elapsed*1.22),cx=width/2,L=width*.16,R=width*.84;
+ const approach=clip(t/.36),cleave=clip((t-.36)/.22),leave=clip((t-.58)/.42);
+ const dock=cx-(kind==='plasmin'?23:25);
+ const x=mix(mix(L,dock,approach),R,leave),yy=y-28*Math.sin(leave*Math.PI);
+ let substrate=kind==='fibrin' ? group(fibrinogen(x,yy),1-cleave)+group(line(x-16,yy+2,x+16,yy-2,'#8d6327',3),cleave) : protein(kind,x,yy,cleave,.65);
+ if(kind==='thrombin')substrate+=group(dot(x-11-cleave*11,yy+4-cleave*12,5,'#93a9c9'),1-cleave*.96);
+ let catalyst=kind==='thrombin'?complex(cx,y,1,.72):protein(kind==='plasmin'?'tpa':'thrombin',cx,y,1,.85);
+ // Retain a precursor at the left after the moving molecule leaves its pool.
+ let preview=kind==='fibrin'?fibrinogen(L,y):protein(kind,L,y,0,.65);
+ let art=txt(cx,y-30,enzyme,'label')+arrow(L+24,y,cx-33,y,'#97aaa1')+arrow(cx+34,y,R-22,y,'#97aaa1')+group(preview,approach*.8)+catalyst+substrate+txt(L,y+31,start)+txt(R,y+31,end);
+ return group(art,S.n>=n?1:.59)
+}
+function drawCascade(){
+let s=S.n,p=S.p,g='',intr='#376e9e',extr='#aa5d37',common='#216d65';
+function lane(x,col,name,lines,steps,time,first){
+let a=txt(x,24,name,'title')+txt(x,50,lines[0])+txt(x,67,lines[1])+txt(x,84,lines[2])+arrow(x,92,x,123,col)+txt(x,144,steps,'label')+txt(x,162,time);
+let X=215+(x<215?-8:8);a+=arrow(x,172,X,194,col);
+if((s===first||s===10)&&p<1){let q=(p*(x<215?2:6))%1;a+=dot(mix(x,X,q),mix(172,194,q),4,col)}
+g+=group(a,s>=first?1:.64)}
+lane(106,intr,'Intrinsic pathway',['Exposed collagen fibers','Negative charges','Alternative: bacterial endotoxins'],'Many complex steps','Minutes',8);
+lane(324,extr,'Extrinsic pathway',['Injured tissue cells','expose Tissue Factor','(TF / Factor III)'],'Very few steps','Seconds',9);
+function pool(x,y,reduced,col){let out='';for(let i=0;i<4;i++)out+=dot(x+i*7,y,2.3,reduced&&i>0?'#dddcd5':col);return out}
+let assembly=txt(215,212,'Factor X → Xa','label')+pool(204,222,S.w,common)+txt(111,213,S.w?'↓ Factor X':'')+txt(332,213,S.h?'⊣ Xa activity':'');
+const t=phase(11,s,p);
+assembly+=txt(90,249,'Enzyme: Xa')+txt(339,249,'Cofactor: Va')+line(126,246,175,250,'#83a18e')+line(305,246,259,252,'#bda266');
+assembly+=complex(215,256,t)+txt(215,294,'Ca²⁺ on the PF3 platelet surface')+txt(215,316,'Prothrombin activator (prothrombinase)','label');
+g+=group(assembly,s>=11?1:.63);
+g+=line(18,330,412,330,'#d3dfd9')+txt(18,353,'Common pathway','title','start');
+g+=molecularRow(407,12,'thrombin','Prothrombin','Active thrombin','Prothrombin activator',430);
+g+=pool(58,449,S.w,common)+txt(74,463,S.w?'↓ functional pool':'')+txt(360,454,S.h?'⊣ activity':'');
+g+=molecularRow(509,13,'fibrin','Fibrinogen','Fibrin','Active thrombin',430);
+el('cascade').innerHTML=g}
+function drawRight(){
+const s=S.n,p=S.p;
+let g=txt(17,24,s<18?'Fibrin-reinforced clot':'Fibrin degradation','label','start');
+g+=group(vessel(s<14?15:s,s<14?1:p),s<14?.32:1,'translate(32 8) scale(.91)');
+g+=txt(180,164,'Endothelial cells release tPA','label');
+g+=molecularRow(221,17,'plasmin','Plasminogen','Active plasmin','tPA',360);
+const cut=phase(18,s,p),approach=clip(cut/.38),apart=clip((cut-.38)/.62);
+g+=txt(180,282,'Plasmin: clot buster','label');
+g+=line(92-apart*13,312+apart*5,165-apart*12,312+apart*5,'#8d6327',3)+line(165+apart*14,312+apart*7,218+apart*15,312+apart*7,'#8d6327',3);
+g+=protein('plasmin',174,293+16*approach-10*apart,1,.58)+txt(180,341,'Fibrin strand → degraded fibrin fragments');
+if(s===18){
+ const engage=clip(p/.25),release=clip((p-.65)/.35);
+ g+=protein('plasmin',182+26*(1-engage)+release*15,45-17*(1-engage)+release*6,1,.35);
+}
+g+=group(vessel(0,0),s===19?.32+.68*p:.32,'translate(80 340) scale(.63)')+txt(180,441,'Vessel is healed','label');
+el('right').innerHTML=g}
+const drugText=['Aspirin inhibits thromboxane A₂ production, reducing platelet activation and aggregation. Fewer platelets are recruited to the injury, producing a smaller and weaker platelet plug.','Coumadin (warfarin) interferes with vitamin K-dependent clotting factor production. In this simplified cascade, less functional Factor X and prothrombin are available, resulting in reduced thrombin and fibrin formation.','Heparin enhances antithrombin activity, inhibiting activated Factor X and thrombin. This reduces fibrin formation and the reinforcement of the platelet plug.'];
+function captions(){
+let s=S.n,extra='';
+if(S.a&&s>=5&&s<=7)extra=' With aspirin, fewer thromboxane signals bring fewer platelets to the opening.';
+if((S.w||S.h)&&s>=11&&s<=13)extra=' '+[S.w?'Warfarin reduces the functional factor pool.':'',S.h?'Heparin inhibits existing Xa and thrombin.':''].filter(Boolean).join(' ');
+if((S.a||S.w||S.h)&&s>=14&&s<=15)extra=' '+(S.a?'The smaller plug leaves part of the opening exposed. ':'')+(S.h||S.w?'Fewer fibrin strands reinforce the plug.':'');
+el('counter').textContent='Stage '+(s+1)+' of 20';el('stageTitle').textContent=stages[s][0];el('explain').textContent=(s===7&&S.a?'The recruited platelets cover only part of the tear.':stages[s][1])+extra;
+let notes=[S.a,S.w,S.h].flatMap((on,i)=>on?['<p>'+drugText[i]+'</p>']:[]);
+if(S.w)notes.push('<p>The model assumes enough time has passed for warfarin to take effect.</p>');
+if([S.a,S.w,S.h].filter(Boolean).length>1)notes.push('<p><b>Combined effect.</b> '+(S.a?'A smaller platelet plug':'A near-normal initial platelet plug')+' with '+(S.w&&S.h?'very limited':'reduced')+' fibrin reinforcement.</p>');
+el('effects').innerHTML=notes.join('')||'<p>Normal coagulation. Select a drug to compare its effect at the current stage.</p>';
+el('prev').disabled=!s;el('next').disabled=s===19;
+Array.from(el('progress').children).forEach((b,i)=>{b.className=i===s?'current':i<s?'past':'';if(i===s)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')})}
+function draw(){drawLeft();drawCascade();drawRight()}
+let frame=0,last=null;
+function stop(){cancelAnimationFrame(frame);frame=0;last=null;S.mode='hold';el('pause').disabled=true}
+function tick(now){
+if(last!==null)S.p=clip(S.p+Math.min(100,now-last)*S.speed/(S.n===6?6500:[11,12,13,17,18].includes(S.n)?4800:3000));
+last=now;draw();
+if(S.p>=1){if(S.mode==='step'||S.n===19){stop();return}S.n++;S.p=0;captions()}
+frame=requestAnimationFrame(tick)}
+function run(mode){stop();S.mode=mode;el('pause').disabled=false;frame=requestAnimationFrame(tick)}
+function jump(n,animate=true){stop();S.n=n;S.p=0;captions();draw();if(animate)run('step')}
+stages.forEach(([title],i)=>{let b=document.createElement('button');b.title=b.ariaLabel=(i+1)+'. '+title;b.onclick=()=>jump(i);el('progress').append(b)});
+el('play').onclick=()=>{if(S.p===1){S.n=(S.n+1)%20;S.p=0;captions()}run('auto')};
+el('pause').onclick=stop;el('next').onclick=()=>jump(Math.min(19,S.n+1));el('prev').onclick=()=>jump(Math.max(0,S.n-1));el('restart').onclick=()=>jump(0,false);
+function readDrugs(){S.a=el('asp').checked;S.w=el('war').checked;S.h=el('hep').checked;captions();draw()}
+['asp','war','hep'].forEach(id=>el(id).onchange=readDrugs);
+el('normal').onclick=()=>{['asp','war','hep'].forEach(id=>el(id).checked=false);readDrugs();jump(0,false)};
+el('speed').oninput=e=>{S.speed=Number(e.target.value);el('rate').textContent=S.speed+'×'};
+jump(0,false);
+</script></body></html>
