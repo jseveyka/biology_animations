@@ -1,4 +1,11 @@
 window.ANIMATIONS = [
+           {
+    "title": "Scyphozoan Jellyfish Life Cycle (Aurelia)",
+    "category": "Life_cycles",
+    "categoryLabel": "Life cycles",
+    "file": "aurelia_jellyfish_life_cycle.html",
+    "url": "animations/Life_cycles/aurelia_jellyfish_life_cycle.html"
+  },
          {
   "title": "Regulation of the Digestive Tract",
   "category": "Physiology_Digestive_Urinary",
