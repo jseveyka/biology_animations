@@ -1,5 +1,12 @@
 window.ANIMATIONS = [
          {
+  "title": "Regulation of the Digestive Tract",
+  "category": "Physiology_Digestive_Urinary",
+  "categoryLabel": "Physiology Digestive Urinary",
+  "file": "digestive_tract_regulation.html",
+  "url": "animations/Physiology_Digestive_Urinary/digestive_tract_regulation.html"
+},
+         {
   "title": "Morphogen Gradients and Gene Expression in the Embryo",
   "category": "Molecular_Genetics_Genomic_Diversity",
   "categoryLabel": "Molecular Genetics Genomic Diversity",
