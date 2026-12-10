@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Milankovitch cycles</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eaf1f7;color:#142d43;font:16px/1.5 system-ui,sans-serif}
+main{max-width:950px;margin:auto;padding:18px}
+h1{margin:0}p{margin:.35em 0 1em}
+section{background:white;border:1px solid #bbcddd;border-radius:9px;padding:14px;margin:12px 0}
+label{display:block;margin:5px 0}input[type=range]{width:100%;accent-color:#155a87}
+button,select{font:inherit;padding:6px 10px;margin:3px;background:white;color:#123953;border:1px solid #8ba9bf;border-radius:5px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ae6010}
+svg,canvas{display:block;width:100%}
+svg{background:#0d2339;border-radius:8px}
+svg text{fill:#edf6ff;font:14px system-ui,sans-serif}
+small{display:block;color:#3d5266}
+.visuals{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+.visuals figure{margin:0;min-width:0}
+h2,h3{line-height:1.2;margin:0 0 8px}
+h2{font-size:1.23rem}
+h3{font-size:1.02rem}
+figcaption{margin-top:8px}
+.diagram{width:100%;height:auto;background:#0d2339;border-radius:8px}
+#orbitScene{aspect-ratio:440/310}
+#iceStatus,#sunlight{display:block;margin:0;font-weight:650}
+.legend{display:flex;align-items:center;gap:7px}
+.legend::before{content:"";width:12px;height:12px;border-radius:3px;background:#eafaff;border:1px solid #52748a}
+.angles{margin-top:14px}
+#motion{margin:10px 0 0}
+.controls{display:flex;gap:4px;flex-wrap:wrap}
+@media(max-width:620px){.visuals{grid-template-columns:1fr}}
+[hidden]{display:none!important}
+.tab-list,.lesson-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tab-list{border-bottom:1px solid #aabed0;padding-bottom:9px}
+[role=tab]{margin:0}
+[role=tab][aria-selected=true]{background:#164d70;color:white;border-color:#164d70}
+[role=tabpanel]:focus-visible{outline:3px solid #ae6010;outline-offset:4px}
+.lesson-control{margin-top:12px}
+.lesson-control output{font-weight:700;margin-left:8px}
+.lesson-control button{margin:6px 0 0}
+.guide-result{display:block;font-weight:650;margin:0}
+.guide-diagram{aspect-ratio:440/296;object-fit:contain}
+footer{margin:13px 0 3px}
+#full-controls{margin-top:0}
+</style>
+<main>
+<h1>Milankovitch cycles</h1>
+<p><strong>Animation Prompted by Jerred Seveyka for his biology class.</strong></p>
+<p>How Earth’s orbit changes summer sunlight at 65° N</p>
+<div class="tab-list" role="tablist" aria-label="Simulation view">
+<button id="guided-tab" role="tab" aria-controls="guided" aria-selected="true">One cycle at a time</button>
+<button id="full-tab" role="tab" aria-controls="full" aria-selected="false" tabindex="-1">Full simulation</button>
+</div>
+<div id="guided" role="tabpanel" aria-labelledby="guided-tab" tabindex="0">
+<section>
+<div class="lesson-list" role="tablist" aria-label="Orbital cycles">
+<button id="ecc-tab" role="tab" aria-controls="ecc-lesson" aria-selected="true">Eccentricity</button>
+<button id="obl-tab" role="tab" aria-controls="obl-lesson" aria-selected="false" tabindex="-1">Obliquity</button>
+<button id="pre-tab" role="tab" aria-controls="pre-lesson" aria-selected="false" tabindex="-1">Precession</button>
+</div>
+<div class="visuals">
+<div><figure id="ecc-lesson" role="tabpanel" aria-labelledby="ecc-tab">
+<h3>Shape of the orbit</h3>
+<svg class="guide-diagram" viewBox="0 -35 440 296" role="img" aria-label="Earth orbit, the Sun at a focus, and Northern Hemisphere summer">
+<circle cx="220" cy="107" r="92" fill="none" stroke="#5f7b94" stroke-dasharray="4 5"/>
+<ellipse id="ecc-orbit" cx="220" cy="107" rx="92" ry="92" fill="none" stroke="#b8dffc" stroke-width="2"/>
+<circle id="ecc-sun" cy="107" r="12" fill="#ffd071"/>
+<line id="ecc-ray" stroke="#ffd071" stroke-dasharray="4 4"/>
+<circle id="ecc-earth" r="8" fill="#74c8e8" stroke="#ddf6ff"/>
+<text x="13" y="112" id="ecc-aphelion">Aphelion</text>
+<text x="330" y="112" id="ecc-perihelion">Perihelion</text>
+<text x="18" y="226" id="ecc-season">Northern summer solstice</text>
+</svg>
+<div class="lesson-control">
+<label for="ecc-slider">Eccentricity <output id="ecc-value" for="ecc-slider"></output></label>
+<input id="ecc-slider" aria-describedby="ecc-explanation" type="range" min="0" max=".06" step=".001" value="0">
+<button id="ecc-play">Play eccentricity</button>
+</div>
+<p id="ecc-explanation">Eccentricity describes how much Earth’s orbit departs from a circle. Here, northern summer is held at the far end of the orbit. Increasing eccentricity moves Earth farther from the Sun at that point, so summer sunlight weakens and more ice can survive. With summer at the near end, the effect reverses. The orbit shape is exaggerated.</p>
+</figure>
+<figure id="obl-lesson" role="tabpanel" aria-labelledby="obl-tab" hidden>
+<h3>Angle of Earth’s tilt</h3>
+<canvas class="diagram guide-diagram" id="obl-diagram" width="420" height="250" role="img" aria-label="Side view of Earth’s changing tilt compared with a fixed upright line"></canvas>
+<div class="lesson-control">
+<label for="obl-slider">Obliquity <output id="obl-value" for="obl-slider"></output></label>
+<input id="obl-slider" aria-describedby="obl-explanation" type="range" min="22.1" max="24.5" step=".1" value="22.1">
+<button id="obl-play">Play obliquity</button>
+</div>
+<p id="obl-explanation">Obliquity is the angle between Earth’s spin axis and a line perpendicular to its orbital plane. With a larger tilt, northern high latitudes get stronger summer sunlight and more ice melts. The orbit is circular in this lesson, so Earth–Sun distance stays fixed.</p>
+</figure>
+<figure id="pre-lesson" role="tabpanel" aria-labelledby="pre-tab" hidden>
+<h3>Direction of Earth’s tilt</h3>
+<canvas class="diagram guide-diagram" id="pre-diagram" width="420" height="250" role="img" aria-label="Earth’s spin axis with its north tip tracing a cone at a constant tilt"></canvas>
+<div class="lesson-control">
+<label for="pre-slider">Precession phase <output id="pre-value" for="pre-slider"></output></label>
+<input id="pre-slider" aria-describedby="pre-explanation" type="range" min="0" max="360" step="1" value="0">
+<button id="pre-play">Play precession</button>
+</div>
+<p id="pre-explanation">As Earth’s axis wobbles, northern summer shifts to a different point in the orbit. At 0°, summer is at perihelion (closest to the Sun). At 180°, summer is at aphelion (farthest away). Summer sunlight is weaker at aphelion, allowing more ice to survive. The tilt angle and orbit shape stay fixed.</p>
+</figure>
+<details id="pre-orbit-detail" hidden>
+<summary>See where summer falls in the orbit</summary>
+<svg class="guide-diagram" viewBox="0 -35 440 296" role="img" aria-label="Earth orbit, the Sun at a focus, and Northern Hemisphere summer">
+<circle cx="220" cy="107" r="92" fill="none" stroke="#5f7b94" stroke-dasharray="4 5"/>
+<ellipse id="pre-orbit" cx="220" cy="107" rx="92" ry="92" fill="none" stroke="#b8dffc" stroke-width="2"/>
+<circle id="pre-sun" cy="107" r="12" fill="#ffd071"/>
+<line id="pre-ray" stroke="#ffd071" stroke-dasharray="4 4"/>
+<circle id="pre-earth" r="8" fill="#74c8e8" stroke="#ddf6ff"/>
+<text x="13" y="112" id="pre-aphelion">Aphelion</text>
+<text x="330" y="112" id="pre-perihelion">Perihelion</text>
+<text x="18" y="226" id="pre-season">Northern summer solstice</text>
+</svg>
+</details></div>
+<figure>
+<h3>Northern Hemisphere ice sheets</h3>
+<canvas id="guide-globe" class="diagram" width="420" height="296" role="img" aria-label="North polar view of modeled land ice"></canvas>
+<figcaption>
+<strong class="guide-result" id="guide-sunlight"></strong>
+<strong class="guide-result" id="guide-ice"></strong>
+<small class="legend">Modeled land ice · north polar view</small>
+<small id="guide-fixed"></small>
+<small>Each setting starts with the same amount of ice. The globe shows how much ice the model leaves after 10,000 years at that setting.</small>
+</figcaption>
+</figure>
+</div>
+</section>
+</div>
+<div id="full" role="tabpanel" aria-labelledby="full-tab" tabindex="0" hidden>
+<section id="full-controls">
+<label>Eccentricity <output id="ev"></output><input id="e" type="range" min="0" max=".06" step=".001" value=".033"></label>
+<label>Obliquity <output id="ov"></output><input id="o" type="range" min="22.1" max="24.5" step=".1" value="23.3"></label>
+<label>Precession phase · northern summer relative to perihelion <output id="pv"></output><input id="p" type="range" min="0" max="360" step="1" value="180"></label>
+<label><input id="stretch" type="checkbox" checked> Exaggerate orbital shape (display only)</label>
+<div class="controls">
+<button id="cool">Advance the ice</button><button id="warm">Retreat the ice</button>
+<button id="year">Show one year</button><button id="solstice">Hold summer</button>
+</div>
+<small>The ice buttons hold a cold or warm orbital configuration and run 50,000 model years.</small>
+</section>
+<section class="visuals" aria-label="Orbit and ice">
+<figure>
+<h3>Earth’s orbit</h3>
+<svg id="orbitScene" viewBox="0 -35 440 310" role="img" aria-label="Earth orbit, the Sun at a focus, and Northern Hemisphere summer">
+<circle cx="220" cy="107" r="92" fill="none" stroke="#5f7b94" stroke-dasharray="4 5"/>
+<ellipse id="orbit" cx="220" cy="107" rx="92" ry="92" fill="none" stroke="#b8dffc" stroke-width="2"/>
+<circle id="sun" cy="107" r="12" fill="#ffd071"/>
+<line id="ray" stroke="#ffd071" stroke-dasharray="4 4"/>
+<circle id="earth" r="8" fill="#74c8e8" stroke="#ddf6ff"/>
+<text x="13" y="112">Aphelion</text>
+<text x="330" y="112">Perihelion</text>
+<text x="18" y="226" id="season">Northern summer solstice</text>
+</svg>
+<figcaption>
+<strong id="sunlight"></strong>
+<small id="distance"></small>
+</figcaption>
+</figure>
+<figure>
+<h3>Northern Hemisphere ice sheets</h3>
+<canvas id="globe" class="diagram" width="420" height="296" role="img" aria-label="North polar view of Earth with modeled land ice"></canvas>
+<figcaption>
+<strong id="iceStatus"></strong>
+<small class="legend">Modeled land ice · north polar view</small>
+</figcaption>
+</figure>
+</section>
+<section>
+<h2>Earth’s axis up close</h2>
+<div class="visuals angles">
+<figure>
+<h3>Obliquity · angle of tilt</h3>
+<canvas id="tiltView" class="diagram" width="420" height="250" role="img" aria-label="Side view showing Earth's tilt against the perpendicular to its orbit"></canvas>
+<figcaption><small>The dashed line is perpendicular to the orbital plane. Violet markers show the minimum and maximum tilt.</small></figcaption>
+</figure>
+<figure>
+<h3>Axial precession · direction of tilt</h3>
+<canvas id="wobbleView" class="diagram" width="420" height="250" role="img" aria-label="An angled view of Earth's spin axis tracing a cone"></canvas>
+<figcaption><small>The north tip traces a cone. Play the wobble to watch the axis turn at a fixed tilt.</small></figcaption>
+</figure>
+</div>
+<button id="motion" type="button">Play wobble</button>
+</section>
+<section>
+<label>Simulation mode
+<select id="mode"><option value="manual">Hold sliders</option><option value="geology">Combined orbital cycles</option></select>
+</label>
+<small>Combined orbital cycles varies all three settings over time. Moving any slider switches to Hold sliders.</small>
+<button id="play">Play geology</button><button id="advance">Advance 5 kyr</button><button id="reset">Reset time</button>
+<label>Elapsed simulated time <output id="tv"></output><input id="time" type="range" min="0" max="500" step=".2" value="0"></label>
+<canvas id="chart" role="img" aria-label="Summer sunlight and modeled ice volume over 500,000 years"></canvas>
+</section>
+</div>
+<footer>
+<small>The ice index and its mapped footprint are schematic. The model uses northern summer sunlight to drive ice growth and retreat over thousands of years. The geological curves are synthetic. The wobble close-up illustrates axial motion for a fixed orbital ellipse. <a href="https://science.nasa.gov/science-research/earth-science/milankovitch-orbital-cycles-and-their-role-in-earths-climate/">NASA background on orbital cycles</a></small>
+</footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const tau=2*Math.PI, rad=Math.PI/180;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+let t=0, annual=null, playing=false, last=0;
+let samples=[], initialIce=29, playUntil=500, wobble=null;
+let lastIce=NaN, lastTilt=NaN;
+const chart=$("chart"), ctx=chart.getContext("2d");
+function manual(){return [+$("e").value,+$("o").value,+$("p").value*rad]}
+function orbitAt(k){
+  if($("mode").value==="manual")return manual();
+  return [clamp(.028+.018*Math.cos(tau*k/100+1.9)+.012*Math.cos(tau*k/405+.45),0,.06),
+    23.3+1.2*Math.cos(tau*k/41+1.8),3.08-tau*k/23+.26*Math.sin(tau*k*(1/19-1/23))];
+}
+const radius=(e,f)=>(1-e*e)/(1+e*Math.cos(f));
+function insolation(tilt,r){
+  const lat=65*rad, d=tilt*rad;
+  const h=Math.acos(clamp(-Math.tan(lat)*Math.tan(d),-1,1));
+  return 1361/(Math.PI*r*r)*(h*Math.sin(lat)*Math.sin(d)+Math.cos(lat)*Math.cos(d)*Math.sin(h));
+}
+function tendency(q,v){return clamp(42+1.8*(482-q)+.26*(v-20),0,100)}
+function iceStep(v,q,dt){
+  const gap=tendency(q,v)-v;
+  return v+dt*gap/(gap>=0?18:7);
+}
+function rebuild(){
+  let v=initialIce;
+  samples=Array.from({length:2501},(_,i)=>{
+    const [e,o,p]=orbitAt(i*.2);
+    const q=insolation(o,radius(e,p));
+    const sample=[q,v];
+    v=iceStep(v,q,.2);
+    return sample;
+  });
+  display();
+}
+function drawChart(){
+  const w=chart.clientWidth,h=144;
+  if(!w)return;
+  const scale=window.devicePixelRatio||1;
+  if(chart.width!==Math.round(w*scale)){
+    chart.width=Math.round(w*scale);chart.height=Math.round(h*scale);chart.style.height=h+"px";
+  }
+  ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,w,h);
+  const left=8,right=w-9,x=k=>left+k/500*(right-left);
+  const plots=[["65° N summer sunlight (W/m²)",405,595,"#945508"],["Relative ice volume (0–100)",0,100,"#086383"]];
+  plots.forEach(([title,lo,hi,color],j)=>{
+    const top=22+61*j,bottom=top+33;
+    ctx.fillStyle="#eaf1f7";ctx.fillRect(left,top,right-left,bottom-top);
+    ctx.fillStyle=color;ctx.font="13px system-ui";ctx.fillText(title,left,top-5);
+    ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.beginPath();
+    samples.forEach((row,i)=>{
+      const y=bottom-(row[j]-lo)/(hi-lo)*(bottom-top);
+      if(i===0)ctx.moveTo(left,y);else ctx.lineTo(x(i*.2),y);
+    });
+    ctx.stroke();
+  });
+  ctx.strokeStyle="#1d3045";ctx.beginPath();ctx.moveTo(x(t),22);ctx.lineTo(x(t),117);ctx.stroke();
+  ctx.fillStyle="#20394b";ctx.fillText("0 kyr",left,139);
+  ctx.textAlign="right";ctx.fillText("500 kyr",right,139);ctx.textAlign="left";
+}
+function renderOrbit(e,f,stretch,prefix=""){
+  const visual=stretch?e*8:e;
+  const b=92*Math.sqrt(1-visual*visual);
+  const anomaly=Math.atan2(Math.sqrt(1-visual*visual)*Math.sin(f),visual+Math.cos(f));
+  const sx=220+92*visual,x=220+92*Math.cos(anomaly),y=107-b*Math.sin(anomaly);
+  function set(id,attrs){for(const [key,value] of Object.entries(attrs))$(prefix+id).setAttribute(key,value)}
+  set("orbit",{ry:b});set("sun",{cx:sx});set("earth",{cx:x,cy:y});
+  set("ray",{x1:sx,y1:107,x2:x,y2:y});
+  if(prefix){
+    $(prefix+"aphelion").style.visibility=$(prefix+"perihelion").style.visibility=e===0?"hidden":"visible";
+    $(prefix+"season").textContent=e===0?"Circular orbit · constant distance":"Northern summer solstice";
+  }
+}
+function display(){
+  const [e,o,p]=orbitAt(t), q=insolation(o,radius(e,p));
+  let f=p;
+  if(annual!==null){
+    const e0=Math.atan2(Math.sqrt(1-e*e)*Math.sin(p),e+Math.cos(p));
+    const m=e0-e*Math.sin(e0)+tau*annual;
+    let a=m;
+    for(let k=0;k<5;k++)a-=(a-e*Math.sin(a)-m)/(1-e*Math.cos(a));
+    f=Math.atan2(Math.sqrt(1-e*e)*Math.sin(a),Math.cos(a)-e);
+  }
+  renderOrbit(e,f,$("stretch").checked);
+  $("season").textContent=annual===null?"Northern summer solstice held":"Annual orbit · geology paused";
+  $("sunlight").textContent=q.toFixed(1)+" W/m² at 65° N on the summer solstice";
+  const sampleIndex=t*5, index=Math.floor(sampleIndex);
+  const start=samples[index][1], end=samples[Math.min(index+1,samples.length-1)][1];
+  const v=start+(end-start)*(sampleIndex-index), gap=tendency(q,v)-v;
+  if (v!==lastIce) { drawIce(v); lastIce=v; }
+  if (o!==lastTilt) { drawTilt(o); lastTilt=o; }
+  drawWobble(o,wobble===null?p:p-wobble*tau);
+  $("motion").textContent=wobble===null?"Play wobble":"Stop wobble";
+  $("iceStatus").textContent="Ice index "+v.toFixed(1)+" / 100 · "+(gap>1?"expanding":gap < -1?"retreating":"approximately stable");
+  $("distance").textContent="Earth–Sun distance "+radius(e,f).toFixed(3)+" AU · orbit shape "+($("stretch").checked?"exaggerated":"to scale");
+  $("ev").textContent=e.toFixed(3);$("ov").textContent=o.toFixed(1)+"°";
+  const displayedPhase=$("mode").value==="manual"?+$("p").value:(p/rad%360+360)%360;
+  $("pv").textContent=displayedPhase.toFixed(0)+"°";
+  if($("mode").value==="geology"){
+    $("e").value=e.toFixed(3);$("o").value=o.toFixed(1);$("p").value=displayedPhase.toFixed(0);
+  }
+  $("tv").textContent=t.toFixed(1)+" kyr";$("time").value=t;
+  $("play").textContent=playing?"Pause geology":"Play geology";
+  drawChart();
+}
+function preset(e,o,p){
+  initialIce=lastIce;
+  $("mode").value="manual";$("e").value=e;$("o").value=o;$("p").value=p;
+  t=0;annual=null;wobble=null;playUntil=50;playing=true;rebuild();
+}
+function changeOrbit(){
+  annual=null;wobble=null;playUntil=500;rebuild();
+}
+for(const id of ["e","o","p"])$(id).oninput=()=>{$("mode").value="manual";changeOrbit()};
+$("mode").onchange=()=>{initialIce=29;changeOrbit()};$("stretch").onchange=display;
+$("cool").onclick=()=>preset(.055,22.1,180);
+$("warm").onclick=()=>preset(.055,24.5,0);
+$("year").onclick=()=>{playing=false;wobble=null;annual=0;display()};
+$("motion").onclick=()=>{
+  playing=false;annual=null;wobble=wobble===null?0:null;display();
+};
+$("solstice").onclick=()=>{annual=null;display()};
+$("advance").onclick=()=>{playing=false;annual=null;wobble=null;t=Math.min(500,t+5);display()};
+$("time").oninput=()=>{playing=false;annual=null;wobble=null;t=+$("time").value;display()};
+$("play").onclick=()=>{
+  annual=null;wobble=null;
+  if(!playing){if(t>=500)t=0;playUntil=500;}
+  playing=!playing;display();
+};
+$("reset").onclick=()=>{t=0;playing=false;annual=null;wobble=null;display()};
+function frame(now){
+  const dt=last?Math.min(.08,(now-last)/1000):0;last=now;
+  if(!$("guided").hidden) tickLesson(dt);
+  else if(annual!==null){annual+=dt/7;if(annual>=1)annual=null;display()}
+  else if(playing){t=Math.min(playUntil,t+dt*10);if(t===playUntil)playing=false;display()}
+  else if(wobble!==null){
+    wobble=(wobble+dt/7)%1;
+    const [,tilt,phase]=orbitAt(t);
+    drawWobble(tilt,phase-wobble*tau);
+  }
+  requestAnimationFrame(frame);
+}
+// Schematic geographic outlines, [longitude, latitude]. The polar view
+// clips them at the horizon and uses the same land masks for the ice overlay.
+const continents=[
+  [[-168,66],[-164,70],[-155,71],[-142,70],[-133,69],[-121,70],[-111,68],[-105,68],[-97,70],[-91,70],[-85,68],[-82,65],[-90,63],[-94,59],[-86,55],[-80,55],[-78,61],[-70,59],[-63,56],[-60,51],[-65,49],[-70,45],[-75,40],[-79,34],[-81,25],[-88,30],[-96,28],[-98,22],[-90,18],[-83,16],[-80,9],[-87,14],[-96,16],[-104,20],[-114,28],[-123,39],[-125,49],[-133,56],[-140,60],[-151,59],[-160,55],[-169,53],[-161,58],[-159,62],[-165,64]],
+  [[-120,72],[-115,76],[-108,78],[-99,77],[-96,74],[-103,72],[-112,71]],
+  [[-102,79],[-98,81],[-92,82],[-85,81],[-86,77],[-94,76]],
+  [[-89,72],[-82,73],[-80,69],[-74,67],[-64,66],[-62,70],[-72,74],[-80,74]],
+  [[-84,77],[-77,78],[-79,80],[-71,82],[-62,83],[-61,80],[-69,77],[-77,75]],
+  [[-74,10],[-62,11],[-54,7],[-50,0],[-82,0],[-79,7]],
+  [[-24,64],[-23,66],[-16,66],[-13,65],[-17,63],[-22,63]],
+  [[-10,51],[-10,55],[-7,55],[-6,52]],
+  [[-6,50],[-5,54],[-6,58],[-3,59],[0,55],[1,52],[-2,50]],
+  [[-10,36],[-9,43],[-2,44],[-5,48],[1,49],[6,52],[9,54],[8,57],[11,58],[13,54],[19,55],[22,59],[18,60],[15,56],[11,58],[5,61],[9,65],[16,69],[26,71],[32,70],[26,66],[30,65],[36,69],[43,68],[47,66],[55,68],[61,69],[66,71],[71,72],[74,69],[79,72],[87,73],[96,75],[108,77],[115,74],[124,73],[132,71],[144,72],[155,71],[168,69],[178,69],[190,65],[182,64],[174,61],[165,60],[160,56],[162,53],[157,51],[154,56],[147,59],[140,55],[138,49],[132,43],[127,37],[123,39],[118,39],[121,31],[119,25],[113,22],[107,21],[108,16],[104,9],[100,13],[102,5],[97,9],[95,16],[91,22],[88,21],[82,16],[77,8],[73,17],[69,23],[66,25],[57,25],[52,28],[46,30],[36,35],[29,37],[26,40],[23,38],[20,40],[19,44],[14,45],[17,40],[14,40],[10,44],[5,43],[3,42],[0,39],[-4,36]],
+  [[130,32],[132,35],[138,36],[141,40],[142,44],[145,44],[144,41],[140,36],[135,34],[132,32]],
+  [[-17,15],[-16,22],[-11,29],[-6,35],[1,36],[10,37],[12,34],[20,32],[31,31],[34,28],[37,19],[43,12],[51,11],[46,4],[42,0],[10,0],[9,4],[2,6],[-5,5],[-12,7]],
+  [[36,30],[43,29],[49,29],[52,24],[59,22],[54,16],[46,13],[43,13],[40,19]],
+];
+const greenland=[[-74,79],[-64,81],[-55,83],[-32,83],[-19,81],[-14,76],[-21,70],[-34,66],[-43,60],[-52,63],[-53,69],[-59,75]];
+const iceContext=$("globe").getContext("2d");
+const tiltContext=$("tiltView").getContext("2d");
+const wobbleContext=$("wobbleView").getContext("2d");
+
+function circle(ctx,x,y,r){
+  ctx.beginPath();ctx.arc(x,y,r,0,tau);
+}
+function line(ctx,x1,y1,x2,y2,color,width=1,dash=[]){
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([]);
+}
+function label(ctx,text,x,y,{size=14,color="#edf6ff",align="left"}={}){
+  ctx.font=size+"px system-ui";ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(text,x,y);
+}
+function drawIce(value,c=iceContext){
+  const x=210, y=148, r=132, rotation=25;
+  function landPath(polygons){
+    c.beginPath();
+    for(const coast of polygons){
+      coast.forEach(([lon,lat],i)=>{
+        const distance=r*Math.cos(lat*rad), angle=(lon+rotation)*rad;
+        const px=x+distance*Math.sin(angle), py=y-distance*Math.cos(angle);
+        if(i===0)c.moveTo(px,py);else c.lineTo(px,py);
+      });
+      c.closePath();
+    }
+  }
+
+  c.clearRect(0,0,420,296);
+  circle(c,x,y,r);c.save();c.clip();
+  const ocean=c.createRadialGradient(x-40,y-56,10,x,y,r+40);
+  ocean.addColorStop(0,"#286986");ocean.addColorStop(1,"#143b5b");
+  c.fillStyle=ocean;c.fillRect(x-r,y-r,r*2,r*2);
+  landPath([...continents,greenland]);
+  c.fillStyle="#668b79";c.fill();
+  c.strokeStyle="#adbf9c";c.lineWidth=1;c.stroke();
+  for(const lat of [45,65]){
+    circle(c,x,y,r*Math.cos(lat*rad));c.strokeStyle="#c9dfeb82";
+    c.setLineDash([3,4]);c.stroke();c.setLineDash([]);
+  }
+
+  // The contour grows away from the pole as ice volume rises, with a
+  // longitude-dependent edge for a more legible schematic footprint.
+  landPath(continents);c.save();c.clip();
+  c.beginPath();
+  for(let i=0;i<=120;i++){
+    const angle=i*tau/120;
+    const lat=81-38*value/100+3*Math.sin(3*angle+.5)+2*Math.cos(5*angle);
+    const d=r*Math.cos(lat*rad);
+    if(i===0)c.moveTo(x,y-d);else c.lineTo(x+d*Math.sin(angle),y-d*Math.cos(angle));
+  }
+  c.closePath();c.fillStyle="#eafaff";c.fill();
+  c.strokeStyle="#92d5f6";c.lineWidth=2;c.stroke();c.restore();
+  landPath([greenland]);c.fillStyle="#eafaff";c.fill();
+  c.restore();
+  circle(c,x,y,r);c.strokeStyle="#b8dffc";c.lineWidth=1.5;c.stroke();
+
+  line(c,263,165,344,163,"#b8dffc");
+  label(c,"65° N",350,168,{size:13});
+  label(c,"North",17,127,{size:13});label(c,"America",17,144,{size:13});
+  line(c,72,139,113,145,"#b8dffc");
+  circle(c,x,y,2.5);c.fillStyle="#b8dffc";c.fill();
+  label(c,"Eurasia",312,50,{size:13});
+  line(c,305,55,267,71,"#b8dffc");
+}
+function drawAxisEarth(c,x,y,r){
+  circle(c,x,y,r);
+  const light=c.createRadialGradient(x-r*.4,y-r*.45,3,x,y,r);
+  light.addColorStop(0,"#5faeca");light.addColorStop(1,"#1a527a");
+  c.fillStyle=light;c.fill();c.strokeStyle="#a4d2e9";c.lineWidth=1.5;c.stroke();
+}
+function drawTilt(tilt,c=tiltContext){
+  const x=178,y=157,length=123,a=tilt*rad;
+  c.clearRect(0,0,420,250);
+  line(c,45,y,368,y,"#7595aa",1,[5,5]);
+  label(c,"Orbital plane",366,y+22,{size:13,align:"right"});
+  drawAxisEarth(c,x,y,40);
+  line(c,x,22,x,220,"#d2e3ed",1.5,[5,5]);
+  line(c,x-length*.65*Math.sin(a),y+length*.65*Math.cos(a),
+    x+length*Math.sin(a),y-length*Math.cos(a),"#ffcf83",3);
+  c.beginPath();c.arc(x,y,74,-Math.PI/2,-Math.PI/2+a);
+  c.lineWidth=2;c.strokeStyle="#ffcf83";c.stroke();
+  for(const limit of [22.1,24.5]){
+    const b=limit*rad;
+    line(c,x+130*Math.sin(b),y-130*Math.cos(b),x+147*Math.sin(b),y-147*Math.cos(b),"#c7acff",1.7);
+  }
+  label(c,tilt.toFixed(1)+"°",251,78,{size:27,color:"#ffcf83"});
+  const gaugeLeft=252,gaugeRight=378,gaugeY=112;
+  line(c,gaugeLeft,gaugeY,gaugeRight,gaugeY,"#b598ec",2);
+  line(c,gaugeLeft,gaugeY-4,gaugeLeft,gaugeY+4,"#b598ec");
+  line(c,gaugeRight,gaugeY-4,gaugeRight,gaugeY+4,"#b598ec");
+  circle(c,gaugeLeft+(gaugeRight-gaugeLeft)*(tilt-22.1)/2.4,gaugeY,4.5);
+  c.fillStyle="#ffcf83";c.fill();
+  label(c,"22.1°",gaugeLeft,gaugeY+21,{size:12,align:"center",color:"#dacbff"});
+  label(c,"24.5°",gaugeRight,gaugeY+21,{size:12,align:"center",color:"#dacbff"});
+  label(c,"Spin axis",x-56,y+81,{size:13,color:"#ffcf83"});
+}
+function drawWobble(tilt,phase,c=wobbleContext){
+  const x=210,y=168,a=tilt*rad;
+  const view=23*rad,length=139;
+  const rx=length*Math.sin(a),ry=rx*Math.sin(view);
+  const top=y-length*Math.cos(a)*Math.cos(view);
+  const tipX=x+rx*Math.cos(phase),tipY=top+ry*Math.sin(phase);
+  c.clearRect(0,0,420,250);
+  c.beginPath();c.moveTo(x,y);c.lineTo(x-rx,top);
+  c.ellipse(x,top,rx,ry,0,Math.PI,0);c.closePath();
+  c.fillStyle="#b598ec25";c.fill();
+  line(c,x,y,x-rx,top,"#b598ec",1.25);
+  line(c,x,y,x+rx,top,"#b598ec",1.25);
+  c.beginPath();c.ellipse(x,top,rx,ry,0,Math.PI,tau);
+  c.setLineDash([4,4]);c.strokeStyle="#b598ec";c.lineWidth=1.5;c.stroke();c.setLineDash([]);
+  c.beginPath();c.ellipse(x,top,rx,ry,0,0,Math.PI);
+  c.strokeStyle="#cdb5ff";c.lineWidth=2;c.stroke();
+  drawAxisEarth(c,x,y,37);
+  line(c,x,top-29,x,y+65,"#d2e3ed",1.2,[5,5]);
+  line(c,x-(tipX-x)*.52,y-(tipY-y)*.52,tipX,tipY,"#ffcf83",3);
+  circle(c,tipX,tipY,5.5);c.fillStyle="#fff0ba";c.fill();
+  label(c,"Path of north tip",285,64,{size:13,color:"#e1ccff"});
+  line(c,x+rx+3,top,279,61,"#b598ec");
+  label(c,"Spin axis",36,153,{size:14,color:"#ffcf83"});
+  label(c,"Tilt "+tilt.toFixed(1)+"°",390,224,{align:"right"});
+}
+
+const guideIce = $("guide-globe").getContext("2d");
+const guideTilt = $("obl-diagram").getContext("2d");
+const guideWobble = $("pre-diagram").getContext("2d");
+const lessons = {
+  ecc: {
+    name:"eccentricity", duration:14, format:v=>v.toFixed(3),
+    orbit:v=>[v,23.3,Math.PI],
+    fixed:"Held fixed · 23.3° tilt · northern summer at the far end",
+    draw:v=>renderOrbit(v,Math.PI,true,"ecc-")
+  },
+  obl: {
+    name:"obliquity", duration:12, format:v=>v.toFixed(1)+"°",
+    orbit:v=>[0,v,Math.PI],
+    fixed:"Held fixed · circular orbit · constant Earth–Sun distance",
+    draw:v=>drawTilt(v,guideTilt)
+  },
+  pre: {
+    name:"precession", duration:12, format:v=>v.toFixed(0)+"°",
+    orbit:v=>[.033,23.3,v*rad],
+    fixed:"Held fixed · 0.033 eccentricity · 23.3° tilt",
+    draw:v=>{
+      drawWobble(23.3,v*rad,guideWobble);
+      renderOrbit(.033,v*rad,true,"pre-");
+    }
+  }
+};
+let activeLesson = "ecc";
+let lessonPlaying = false;
+let lessonPhase = 0;
+
+function displayLesson(){
+  const lesson=lessons[activeLesson], slider=$(activeLesson+"-slider"), value=+slider.value;
+  const [e,o,p]=lesson.orbit(value), q=insolation(o,radius(e,p));
+  let ice=29;
+  for(let step=0;step<50;step++) ice=iceStep(ice,q,.2);
+  lesson.draw(value);
+  drawIce(ice,guideIce);
+  $(activeLesson+"-value").textContent=lesson.format(value);
+  $("guide-sunlight").textContent=q.toFixed(1)+" W/m² at 65° N on the summer solstice";
+  $("guide-ice").textContent="Ice index "+ice.toFixed(1)+" / 100 after 10,000 model years";
+  $("guide-fixed").textContent=lesson.fixed;
+  $(activeLesson+"-play").textContent=(lessonPlaying?"Pause ":"Play ")+lesson.name;
+}
+
+function tickLesson(dt){
+  if(!lessonPlaying) return;
+  const lesson=lessons[activeLesson], slider=$(activeLesson+"-slider");
+  lessonPhase=(lessonPhase+dt/lesson.duration)%1;
+  const fraction=activeLesson==="pre"?lessonPhase:(1-Math.cos(tau*lessonPhase))/2;
+  const min=+slider.min, step=+slider.step;
+  slider.value=min+step*Math.round(fraction*(+slider.max-min)/step);
+  displayLesson();
+}
+
+for(const key of Object.keys(lessons)){
+  const slider=$(key+"-slider");
+  slider.oninput=()=>{
+    lessonPlaying=false;
+    displayLesson();
+  };
+  $(key+"-play").onclick=()=>{
+    const fraction=(+slider.value-(+slider.min))/(+slider.max-(+slider.min));
+    if(!lessonPlaying){
+      if(key==="pre") lessonPhase=fraction%1;
+      else{
+        const position=Math.acos(clamp(1-2*fraction,-1,1))/tau;
+        lessonPhase=lessonPhase>.5?1-position:position;
+      }
+    }
+    lessonPlaying=!lessonPlaying;
+    displayLesson();
+  };
+}
+
+function wireTabs(keys,onSelect){
+  keys.forEach((key,i)=>{
+    const tab=$(key+"-tab");
+    function select(){
+      keys.forEach(item=>{
+        const button=$(item+"-tab"), selected=item===key;
+        button.setAttribute("aria-selected",String(selected));
+        button.tabIndex=selected?0:-1;
+        $(button.getAttribute("aria-controls")).hidden=!selected;
+      });
+      onSelect(key);
+    }
+    tab.onclick=select;
+    tab.onkeydown=event=>{
+      const target={ArrowLeft:(i+keys.length-1)%keys.length,ArrowRight:(i+1)%keys.length,Home:0,End:keys.length-1}[event.key];
+      if(target===undefined) return;
+      event.preventDefault();
+      const next=$(keys[target]+"-tab");
+      next.click();next.focus();
+    };
+  });
+}
+wireTabs(["guided","full"],key=>{
+  lessonPlaying=false;
+  playing=false;annual=null;wobble=null;
+  displayLesson();
+  if(key==="full") display();
+});
+wireTabs(Object.keys(lessons),key=>{
+  lessonPlaying=false;
+  $(activeLesson+"-play").textContent="Play "+lessons[activeLesson].name;
+  if(activeLesson!==key) lessonPhase=0;
+  activeLesson=key;
+  $("pre-orbit-detail").hidden=key!=="pre";
+  displayLesson();
+});
+
+new ResizeObserver(drawChart).observe(chart);
+rebuild();
+displayLesson();
+requestAnimationFrame(frame);
+</script>
+</html>
