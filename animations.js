@@ -118,6 +118,13 @@ window.ANIMATIONS = [
     "file": "coriolis-effect-global-winds.html",
     "url": "animations/Climate_Ecology/coriolis-effect-global-winds.html"
   },
+    {
+  "title": "Milankovitch Cycles",
+  "category": "Climate_Ecology",
+  "categoryLabel": "Climate Ecology",
+  "file": "milankovitch_cycles.html",
+  "url": "animations/Climate_Ecology/milankovitch_cycles.html"
+},
   {
     "title": "Ocean Acidification Animation",
     "category": "Climate_Ecology",
