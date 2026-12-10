@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Krebs Cycle and the Origin of Life</title>
+<style>
+:root{color-scheme:light;--ink:#172a38;--muted:#455968;--line:#ccd9df;--paper:#f3f7f8;--blue:#175d9b;--teal:#00736a;--green:#266b45;--orange:#a74b13;--gold:#805900;--purple:#684396}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.45 system-ui,sans-serif}
+main{max-width:1540px;margin:auto;padding:20px clamp(12px,2.4vw,36px) 28px}h1,h2,h3,p{margin:0}h1{font-size:clamp(25px,3.5vw,45px);line-height:1.07;letter-spacing:-.045em}
+header>p{margin-top:7px;color:var(--muted);font-size:clamp(15px,1.5vw,19px)}
+button,select,input{font:inherit;accent-color:var(--teal)}button,select{border:1px solid #a7bac3;border-radius:7px;padding:6px 10px;background:white;color:var(--ink)}
+button:not(:disabled),select,summary,label:has(input){cursor:pointer}button:hover:not(:disabled){border-color:var(--teal);background:#ebf7f3}
+button:disabled{opacity:.43}button.primary{color:white;background:#194965;border-color:#194965}button.primary:hover{background:#225d7d}
+#origin[aria-pressed=true]{background:#006058;color:white;border-color:#006058}
+:focus-visible{outline:3px solid #b66b08;outline-offset:3px}[hidden]{display:none!important}
+.toolbar{margin:15px 0 10px;padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:#fff}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:7px 14px}.row+.row{margin-top:8px;padding-top:8px;border-top:1px solid #e5ecee}
+.toolbar label{display:inline-flex;align-items:center;gap:5px;font-size:.91rem}.toolbar details{font-size:.9rem}
+.sliders{padding:7px 0}.sliders output{min-width:4ch}.sliders p{font-size:.85rem;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:3px 16px;margin:0 0 8px;color:var(--muted);font-size:.83rem}
+.orange{color:var(--orange)}.gold{color:var(--gold)}.purple{color:var(--purple)}.green{color:var(--green)}
+.cycles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cycle{--accent:var(--blue);--wash:#edf5fc;min-width:0;border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:13px;background:white;overflow:hidden}
+.cycle.reverse{--accent:var(--teal);--wash:#eaf7f4}.cycle.muted{background:#f5f8fa}.cycle.muted svg{opacity:.67}.cycle.featured{outline:2px solid #00736a;outline-offset:1px}
+.panelhead{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;padding:10px 12px 0}
+.panelhead h2{font-size:clamp(18px,2vw,25px);line-height:1.1;color:var(--accent)}.panelhead p{font-size:.92rem;margin-top:4px;color:var(--muted)}
+.direction{white-space:nowrap;color:var(--accent);font-size:.8rem;font-weight:720}.graphic{background:radial-gradient(ellipse at center,#f5fafc 0%,transparent 69%)}
+.graphic svg{width:100%;height:auto;display:block}.node-box{fill:white;stroke:#a9bfc9;stroke-width:1.5}.cycle-node.active .node-box{fill:var(--wash);stroke:var(--accent);stroke-width:2.3}
+.cycle-node[role=button]{cursor:pointer}.cycle-node[role=button]:hover .node-box,.cycle-node:focus .node-box{fill:#e7f5e9;stroke:#266b45;stroke-width:2.5}
+.node-label{font-size:15px;font-weight:700;fill:var(--ink)}.carbon-number{font-size:12px;font-weight:700;fill:#526674}
+.edge{fill:none;stroke:var(--accent);stroke-width:2.3}.edge.active{stroke-width:4}.ring-guide{fill:none;stroke:var(--wash);stroke-width:15}.geo .edge{stroke-dasharray:6 4}
+.sidepath,.acetylpath{fill:none;stroke:#586b75;stroke-width:1.8}.sidepath{stroke-dasharray:5 4}.co2path{stroke:#bf6128;stroke-width:2;fill:none}.biopath{stroke:#318451;stroke-width:2.1;stroke-dasharray:5 4;fill:none}
+.port{font-size:14px;font-weight:750}.center-copy{font-weight:780;font-size:19px;fill:var(--accent);letter-spacing:-.3px}.port-box{stroke-width:1;rx:8}
+.readout{padding:6px 12px 9px;min-height:57px;border-top:1px solid #dce7eb}.reaction{font-weight:720;font-size:.91rem}.detail{font-size:.83rem;color:var(--muted);min-height:1.3em}
+.tally{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--wash);padding:6px 9px;gap:4px}.tally div{text-align:center;font-size:.75rem;line-height:1.25}.tally strong{display:block;color:var(--accent);font-size:1.16rem}.tally-caption{padding:4px 12px 0;background:var(--wash);font-size:.75rem;font-weight:700;color:var(--muted)}
+.pool{padding:6px 11px;color:var(--muted);font-size:.82rem}.pool meter{width:68px;height:13px;vertical-align:middle}
+.block{margin-top:13px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:12px 14px}.block h2{font-size:1.25rem}.block h3{font-size:1rem}.block p+p{margin-top:6px}
+.block summary{font-weight:730}summary:focus-visible{border-radius:2px}summary+*{margin-top:8px}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:.88rem}th,td{padding:5px 9px;border-bottom:1px solid #e4ebee}thead th{background:#edf4f6}tbody th{font-weight:650}
+#branches .grid,#assemblyGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px;margin-top:9px}
+.branch,.lane{border:1px solid #c6dbcd;border-radius:8px;padding:8px;background:#f6fbf7}.branch.selected{border-color:#2e7e53;background:#e9f6ed}
+.branch p,.lane p,#poolNote{font-size:.88rem;color:var(--muted)}.branch svg{width:70px;height:22px;vertical-align:middle;float:right}
+#branchStatus{font-weight:680;color:var(--green);min-height:1.4em;margin-top:5px}.stage{margin:7px 0;color:var(--green);font-weight:710}
+.lane svg{display:block;width:100%;height:96px}.early{display:grid;grid-template-columns:minmax(260px,1fr) minmax(280px,1.15fr);gap:15px;align-items:center}
+.early svg{width:100%;max-height:185px;display:block}.early ul{margin:6px 0 9px;padding-left:20px}.early details{margin-top:9px}
+header>.attribution{font-size:.86rem}a{color:#155c89}
+@media(max-width:1050px){.panelhead{flex-wrap:wrap}.direction{font-size:.74rem}}
+@media(max-width:860px){.cycles,.early{grid-template-columns:1fr}.cycle{width:100%}.panelhead{flex-wrap:nowrap}}
+@media(max-width:475px){.panelhead{flex-wrap:wrap}.toolbar{padding:8px}.row{gap:6px 8px}.tally div{font-size:.7rem}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>The Krebs Cycle and the Origin of Life</h1>
+  <p>One cycle extracts energy from organic carbon. The other spends energy to build organic carbon from CO₂.</p>
+  <p class="attribution">Animation Prompted by Jerred Seveyka for his biology class.</p>
+</header>
+<section class="toolbar" aria-label="Animation controls">
+  <div class="row">
+    <button id="play" class="primary">Play</button>
+    <button id="restart">Restart</button>
+    <button id="step">Step Forward</button>
+    <label>Animation Speed <select id="speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+    <select id="run" aria-label="Select cycles to run"><option value="both">Run Both Cycles</option><option value="ox">Run Oxidative Cycle Only</option><option value="red">Run Reductive Cycle Only</option></select>
+    <button id="origin" aria-pressed="false">Explore Metabolism First</button>
+  </div>
+  <div class="row">
+    <label><input type="checkbox" id="counts" checked> Carbon counts</label>
+    <label><input type="checkbox" id="energy" checked> Energy flow</label>
+    <label><input type="checkbox" id="cofactors"> Detailed cofactors</label>
+    <label><input type="checkbox" id="biosynthesis"> Biosynthetic pathways</label>
+    <label><input type="checkbox" id="replenish"> Replenish cycle intermediates</label>
+    <details><summary>Resource sliders</summary>
+      <div class="row sliders">
+        <label>Available CO₂ <input type="range" id="co2" min="0" max="4" value="4"><output id="co2Value" for="co2">High</output></label>
+        <label>Available Energy and Reducing Power <input type="range" id="resources" min="0" max="4" value="4"><output id="resourcesValue" for="resources">High</output></label>
+      </div>
+      <p>These settings illustrate qualitative limits on reductive activity.</p>
+    </details>
+  </div>
+</section>
+<div class="legend" aria-label="Diagram legend">
+  <span>●–● Carbon backbone</span><span class="orange">● CO₂</span><span class="gold">◆ Energy</span><span class="purple">⬡ Reducing power</span>
+  <span class="green" id="bioLegend" hidden>⇢ Biosynthetic pathway</span><span>Dashed routes require additional reactions or substrates.</span>
+</div>
+<section class="cycles" aria-label="Side-by-side cycle comparison">
+  <article class="cycle" id="ox"></article>
+  <article class="cycle reverse" id="red"></article>
+</section>
+<p id="poolNote" hidden>Each pool bar represents a reserve of cycle intermediates. A turn regenerates its starting oxaloacetate. When biosynthesis withdraws intermediates, replenishing reactions supply more. The dashed pyruvate route shows one example.</p>
+
+<section class="block" id="early" hidden>
+  <div class="early">
+    <div><h2>A possible early-Earth setting</h2>
+      <svg viewBox="0 0 500 166" role="img" aria-label="Carbon dioxide and hydrogen-derived electrons move toward mineral-rich pores, with organic products accumulating on the right.">
+        <defs><marker id="geoArrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#52867d"/></marker></defs>
+        <rect width="500" height="166" rx="10" fill="#eaf6f4"/>
+        <path d="M166 142L178 113L194 108L204 74L229 66L240 36L265 41L277 61L296 69L303 110L322 137Z" fill="#adc8c2" stroke="#577970" stroke-width="2"/>
+        <g fill="#eaf6f4" stroke="#739488"><ellipse cx="247" cy="83" rx="23" ry="9"/><ellipse cx="271" cy="112" rx="23" ry="11"/><ellipse cx="216" cy="117" rx="12" ry="7"/></g>
+        <path d="M82 48Q150 42 237 76M85 92Q153 93 222 89M290 84Q341 68 395 74" fill="none" stroke="#52867d" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#geoArrow)"/>
+        <text x="24" y="53" fill="#a74b13" font-weight="750">CO₂</text><text x="24" y="99" fill="#684396" font-weight="750">H₂ → e⁻</text>
+        <text x="165" y="157" fill="#31594f">Mineral-rich pores in water</text><text x="351" y="114" fill="#266b45">Simple organics</text>
+        <circle id="geoCarbon" cy="49" r="6" fill="#c96524"/><path id="geoElectrons" d="M0 -6L6 0L0 6L-6 0Z" fill="#684396"/><g id="geoProducts" fill="#266b45"></g>
+      </svg>
+        <p class="detail">Possible inputs include CO₂, H₂, water, dissolved nitrogen compounds, mineral surfaces containing iron and sulfur, and geochemical energy from chemical gradients.</p>
+    </div>
+    <div>
+      <p>The metabolism-first hypothesis proposes that networks of chemical reactions capable of capturing energy and synthesizing organic molecules may have preceded genetic replication and modern enzyme-based metabolism.</p>
+      <p>A primitive network resembling the reductive Krebs cycle is one proposed mechanism by which inorganic carbon could have been converted into the building blocks of life.</p>
+      <details><summary>What has the evidence established?</summary><p>Some modern microorganisms use the reductive Krebs cycle. Minerals and environmental reducing agents could have facilitated some analogous reactions. Experiments have demonstrated several relevant nonenzymatic reactions. A complete, self-sustaining prebiotic reductive cycle has yet to emerge spontaneously in an experiment. The model uses modern carbon transformations as a guide. The presence of ATP, CoA, modern electron carriers, or protein enzymes on prebiotic Earth remains unestablished. Metabolism-first describes a proposed historical sequence.</p></details>
+    </div>
+  </div>
+</section>
+
+<section id="branches" class="block" hidden>
+  <h2>What can the precursors build?</h2>
+  <p id="branchIntro">Select a precursor in either diagram to send a carbon backbone down its dashed biosynthetic branch.</p>
+  <p id="branchStatus" role="status"></p>
+  <div class="grid" id="branchGrid"></div>
+  <p class="stage">CO₂ ⇢ organic precursors ⇢ building blocks ⇢ larger molecules and structures</p>
+  <button id="assemble" aria-pressed="false">Animate Biomolecule Assembly</button>
+  <p class="detail">The dashed paths summarize additional reactions that require other substrates, energy, and suitable conditions.</p>
+  <div id="assemblyGrid" hidden></div>
+</section>
+
+<section class="block">
+  <h2>Compare the modern cycles</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">Feature</th><th scope="col">Oxidative Krebs cycle</th><th scope="col">Reductive Krebs cycle</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Carbon flow</th><td>Organic carbon toward CO₂</td><td>CO₂ toward organic carbon</td></tr>
+      <tr><th scope="row">CO₂</th><td>Released</td><td>Incorporated</td></tr>
+      <tr><th scope="row">Energy</th><td>Captured</td><td>Consumed</td></tr>
+      <tr><th scope="row">Reducing power</th><td>Produced</td><td>Consumed</td></tr>
+      <tr><th scope="row">Acetyl-CoA</th><td>Consumed</td><td>Produced</td></tr>
+      <tr><th scope="row">General function</th><td>Energy metabolism and biosynthesis</td><td>Carbon fixation and biosynthesis</td></tr>
+    </tbody>
+  </table></div>
+  <p class="detail">Linked circles show carbon number, with CoA omitted from the count. They represent neither molecular structure nor atom identity. The two carbons released during the first oxidative turn come from the starting oxaloacetate pool. The six-step diagrams group some reactions.</p>
+</section>
+
+<details class="block"><summary>Scientific references</summary>
+  <ul>
+    <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9871338/">Arnold &amp; Finley (2023), Regulation and function of the mammalian tricarboxylic acid cycle</a></li>
+    <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5745552/">Kitadai et al. (2017), Origin of the reductive tricarboxylic acid cycle-type CO₂ fixation</a></li>
+    <li><a href="https://doi.org/10.1038/s41586-019-1151-1">Muchowska, Varma &amp; Moran (2019), Synthesis and breakdown of universal metabolic precursors promoted by iron</a></li>
+    <li><a href="https://doi.org/10.1021/acs.accounts.4c00423">Zimmermann et al. (2024), Pinpointing conditions for a metabolic origin of life</a></li>
+    <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13046766/">Moldogazieva et al. (2026), Redox chemistry of early Earth and the origin of life</a></li>
+    <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5312243/">Dailey et al. (2017), Prokaryotic heme biosynthesis</a></li>
+  </ul>
+</details>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const enabled = id => $(id).checked;
+const ids = ['ox', 'red'];
+const teal = '#00736a', carbon = '#35434e', orange = '#c35f1e', purple = '#684396', gold = '#a57403', green = '#266b45';
+const compounds = [
+  ['Oxaloacetate', 4, 307, 85, 132],
+  ['', 6, 485, 130, 95],
+  ['', 5, 485, 231, 88],
+  ['', 4, 307, 296, 82],
+  ['', 4, 129, 231, 82],
+  ['', 4, 129, 130, 82],
+  ['Acetyl-CoA', 2, 427, 34, 106],
+  ['Pyruvate', 3, 574, 34, 93]
+];
+const branchData = {
+  6: ['Acetyl-CoA','Fatty acids ⇢ membrane lipids and other amphiphiles.'],
+  7: ['Pyruvate','Alanine, valine and leucine. Additional reactions can also lead to sugars.'],
+  0: ['Oxaloacetate','Aspartate ⇢ other amino acids and pyrimidine nucleotide precursors. Gluconeogenesis can produce sugars.'],
+  2: ['α-Ketoglutarate','NH₃/NH₄⁺ supplies nitrogen for glutamate and glutamine, which contribute to other amino acids and nitrogen-containing biomolecules.'],
+  3: ['Succinate / succinyl-CoA','Succinyl-CoA + glycine can supply precursors for tetrapyrroles such as heme and related cofactors in some organisms.']
+};
+const oxReactions = [
+  [0,1,'Acetyl-CoA adds 2 carbons to make a 6-carbon molecule.','','',null],
+  [1,2,'One carbon leaves as CO₂, leaving a 5-carbon backbone.','Reducing power captured','NAD⁺ → NADH','electron'],
+  [2,3,'A second carbon leaves as CO₂, leaving a 4-carbon backbone.','Reducing power captured','NAD⁺ → NADH','electron'],
+  [3,4,'The 4-carbon backbone continues around the cycle.','Energy captured as ATP or GTP','ADP or GDP + Pᵢ → ATP or GTP','energy'],
+  [4,5,'The carbon count stays at four.','Reducing power captured','FAD → FADH₂','electron'],
+  [5,0,'The cycle regenerates 4-carbon oxaloacetate.','Reducing power captured','NAD⁺ → NADH','electron']
+];
+const redReactions = [
+  [0,5,'The cycle starts with a 4-carbon backbone.','Reducing power enters','NADH → NAD⁺','electron'],
+  [5,4,'The carbon count stays at four.','Reducing power enters','Reduced electron donor → oxidized donor (e.g., quinol → quinone)','electron'],
+  [4,3,'The 4-carbon backbone is prepared to take up CO₂.','Energy input','ATP + CoA input','energy'],
+  [3,2,'One CO₂ is incorporated, making a 5-carbon backbone.','Reducing power enters','Reduced ferredoxin supplies electrons','electron'],
+  [2,1,'A second CO₂ is incorporated, making a 6-carbon backbone.','Reducing power enters','NADPH supplies electrons in this representative route','electron'],
+  [1,0,'Two carbons exit as acetyl-CoA. The cycle regenerates 4-carbon oxaloacetate.','Energy input','ATP + CoA for cleavage','energy']
+];
+const modernRedIntro = 'Oxaloacetate starts the turn. Two CO₂ enter at the orange arrows.';
+const geoReactions = [
+  'A 4-carbon precursor enters a reduction step.',
+  'The 4-carbon backbone gains reducing equivalents.',
+  'A geochemical energy source could help activate a 4-carbon precursor.',
+  'A 4-carbon precursor takes up CO₂ to form a 5-carbon organic molecule.',
+  'A 5-carbon precursor takes up CO₂ to form a 6-carbon organic molecule.',
+  'In this model, a 2-carbon product leaves and a 4-carbon precursor remains.'
+];
+const edgeGeometry = [
+  [[374,86],[426,92],[459,103]],
+  [[504,155],[508,180],[504,204]],
+  [[454,254],[418,285],[350,292]],
+  [[264,292],[198,282],[165,255]],
+  [[110,205],[106,180],[110,156]],
+  [[160,103],[200,79],[240,85]]
+];
+const co2Geometry = {
+  1: [[507,180],[557,169],[594,171]],
+  2: [[419,277],[521,291],[592,272]]
+};
+const acetyl = [[426,55],[436,72],[423,94]];
+const pyruvateRoute = [[482,34],[504,34],[525,34]];
+const energyRoutes = [
+  [[420,91],[434,205],[412,234]], [[503,177],[463,234],[410,234]],
+  [[426,276],[425,248],[410,234]], [[199,276],[207,243],[223,234]],
+  [[111,181],[158,233],[223,234]], [[197,90],[180,199],[223,234]]
+];
+const replenishPath = 'M574 12 Q574 5 559 5 H321 Q307 5 307 16 V60';
+const bios = {
+  0: [[246,65],[220,49],[198,40]],
+  2: [[531,231],[591,225],[623,231]],
+  3: [[307,321],[307,334],[307,346]],
+  6: [[427,12],[446,7],[466,8]],
+  7: [[622,33],[632,34],[639,49]]
+};
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const state = {};
+let playing = false, origin = false, originSteps = 0, geoTime = 0, assemblyTime = 0, assembling = false;
+let selectedBranch = null, previousTime = null;
+function newState() { return {step:0,fraction:0,turns:0,pool:4,last:null,branch:null,refill:1,refillMark:false,pyruvate:1}; }
+function path(points, reverse = false) {
+  const [a,b,c] = reverse ? [...points].reverse() : points;
+  return 'M'+a.join(' ')+' Q'+b.join(' ')+' '+c.join(' ');
+}
+function point(points,t) {
+  const [a,b,c] = points, u = 1-t;
+  return a.map((v,i) => u*u*v + 2*u*t*b[i] + t*t*c[i]);
+}
+function chain(count, color = carbon, size = 4.5) {
+  const spacing = size*2.25, x = -(count-1)*spacing/2;
+  return '<g stroke="'+color+'" stroke-width="1.6"><path d="M'+x+' 0H'+(-x)+'"/>'+
+    Array.from({length:count},(_,i)=>'<circle cx="'+(x+i*spacing)+'" r="'+size+'" fill="'+color+'" stroke="white" stroke-width="1"/>').join('')+'</g>';
+}
+function marker(id, name, color) {
+  return '<marker id="'+id+name+'" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L9 4.5L0 9Z" fill="'+color+'"/></marker>';
+}
+function arrow(id, points, style, markerName, reverse = false) {
+  return '<path class="'+style+'" d="'+path(points, reverse)+'" marker-end="url(#'+id+markerName+')"/>';
+}
+function buildPanel(id) {
+  const red = id === 'red', accent = red ? teal : '#175d9b';
+  const core = edgeGeometry.map((p,i)=>'<path id="'+id+'edge'+i+'" class="edge" d="'+path(p,red)+'" marker-end="url(#'+id+'arrow)"/>').join('');
+  const nodes = compounds.map(([name,n,x,y,w],i)=>`<g class="cycle-node" data-node="${i}" id="${id}node${i}" transform="translate(${x} ${y})"${i===7?' hidden':''}>
+    <rect class="node-box" x="${-w/2}" y="-23" width="${w}" height="46" rx="10"/>
+    <text class="node-label" text-anchor="middle" id="${id}name${i}" y="-4">${name}</text>
+    <g transform="translate(${name?-8:0} ${name?10:-5})">
+      ${chain(n)}
+      <text class="carbon-number" text-anchor="${name?'start':'middle'}" x="${name?n*5.1+5:0}" y="${name?4:19}">${n}C</text>
+    </g>
+  </g>`).join('');
+  const branches = Object.entries(bios).map(([i,p])=>`<g class="branch-arrow" id="${id}bio${i}" hidden>${arrow(id,p,'biopath','green')}</g>`).join('');
+  $(id).innerHTML = `<div class="panelhead">
+    <div><h2>${red?'Reductive':'Oxidative'} Krebs Cycle</h2><p id="${id}subtitle">${red?'Building organic molecules from CO₂':'Breaking down organic molecules'}</p></div>
+    <span class="direction">${red?'↺ Counterclockwise':'↻ Clockwise'}</span></div>
+    <div class="graphic"><svg viewBox="0 0 650 352" role="group" aria-label="${red?'Reductive':'Oxidative'} cycle reaction diagram">
+      <defs>${marker(id,'arrow',accent)+marker(id,'orange',orange)+marker(id,'grey','#586b75')+marker(id,'green',green)}</defs>
+      <path class="ring-guide" d="M307 85Q431 78 485 130Q524 179 485 231Q422 293 307 296Q193 292 129 231Q89 179 129 130Q184 81 307 85Z"/>
+      ${core}
+      ${arrow(id,acetyl,'acetylpath','grey',red)}
+      <g id="${id}pyruvatePath" hidden>${arrow(id,pyruvateRoute,'sidepath','grey',!red)}</g>
+      <g id="${id}refill" hidden><path d="${replenishPath}" class="sidepath" marker-end="url(#${id}green)"/>
+        <text id="${id}refillLabel" x="114" y="21" class="port" fill="#266b45">+ bicarbonate + energy</text>
+      </g>
+      ${arrow(id,co2Geometry[1],'co2path','orange',red)+arrow(id,co2Geometry[2],'co2path','orange',red)}
+      <g fill="#a74b13" class="port"><text x="570" y="160">${red?'+':'−'} CO₂</text><text x="567" y="259">${red?'+':'−'} CO₂</text></g>
+      <text x="307" y="153" class="center-copy" text-anchor="middle">${red?'CO₂ + energy + electrons':'Organic carbon →'}</text>
+      <text x="307" y="179" class="center-copy" text-anchor="middle">${red?'→ organic carbon':'CO₂ + captured energy'}</text>
+      <g id="${id}energy">
+        <rect class="port-box" x="202" y="203" width="210" height="38" fill="#f5f0fa" stroke="#d6c5e6"/>
+        <text id="${id}power1" x="307" y="218" text-anchor="middle" class="port" fill="#684396">${red?'⬡ Reducing power (electrons)':'⬡ Reducing power for'}</text>
+        <text id="${id}power2" x="307" y="235" text-anchor="middle" class="port" fill="${red?'#805900':'#684396'}">${red?'◆ Energy input':'ATP production'}</text>
+      </g>
+      <g id="${id}extraCarbon" hidden>
+        <text id="${id}extraLabel" x="490" y="76" font-size="13" fill="#a74b13">${red?'↑ CO₂ + electrons':'↓ CO₂ released'}</text>
+      </g>
+      ${branches+nodes}
+      <g id="${id}motion" pointer-events="none"></g><g id="${id}withdraw" pointer-events="none"></g>
+    </svg></div>
+    <div class="readout"><p id="${id}reaction" class="reaction"></p><p id="${id}detail" class="detail"></p></div>
+    <p id="${id}caption" class="tally-caption"></p><div id="${id}tally" class="tally"></div>
+    <div class="pool" id="${id}pool" hidden><label for="${id}meter">Intermediate pool</label> <meter id="${id}meter" min="0" max="4" value="4"></meter> <span id="${id}poolText"></span></div>`;
+}
+ids.forEach(id=>{state[id]=newState();buildPanel(id);});
+function visualToken(x,y,markup,opacity=1) {
+  return '<g transform="translate('+x+' '+y+')" opacity="'+opacity+'">'+markup+'</g>';
+}
+function movingToken(points,t,markup,opacity=1) {
+  const [x,y] = point(points,t);
+  return visualToken(x,y,markup,opacity);
+}
+function coreIndex(a,b) { return (a+1)%6===b ? a : b; }
+function focusReaction(id) {
+  const s=state[id], rx=id==='ox'?oxReactions:redReactions;
+  return rx[s.last ?? s.step];
+}
+function renderStatic(id) {
+  const red=id==='red', early=red&&origin, s=state[id];
+  const [a,b,description,general,detail] = focusReaction(id);
+  const index=coreIndex(a,b);
+  const hasActivity=s.last!==null || s.fraction>0;
+  for(let i=0;i<6;i++){
+    $(id+'edge'+i).classList.toggle('active',i===index&&hasActivity);
+    $(id+'node'+i).classList.toggle('active',s.last===null?i===a:i===b);
+  }
+  const stopped=holdReason(id);
+  $(id+'reaction').textContent=stopped || (hasActivity
+    ? (early?geoReactions[s.last??s.step]:description)
+    : early?'A hypothetical network inspired by the reductive cycle.'
+    : red?modernRedIntro:'Acetyl-CoA enters. Two CO₂ leave at the orange arrows.');
+  let context='';
+  if(enabled('energy')){
+    context=hasActivity ? (early ? (general.includes('Energy')?'Geochemical energy input':'Electrons from environmental donors')
+      : (enabled('cofactors')?detail:general)) : (early?'Geochemical inputs and possible organic outputs.':red?'Energy and reducing power are consumed.':'Energy and reducing power are captured.');
+  }
+  $(id+'detail').textContent=context;
+  const turns=s.turns;
+  $(id+'caption').textContent='Totals after '+turns+' completed '+(turns===1?'turn':'turns');
+  const values=red
+    ? [[2*turns,'CO₂ incorporated'],[turns,early?'2-carbon products':'acetyl-CoA produced'],[turns?'Used':'—','Energy'],[turns?'Used':'—','Reducing power']]
+    : [[2*turns,'CO₂ released'],[3*turns,'NADH produced'],[turns,'FADH₂ produced'],[turns,'ATP or GTP produced']];
+  $(id+'tally').setAttribute('aria-label','Totals from '+turns+' completed '+(turns===1?'turn':'turns'));
+  $(id+'tally').innerHTML=values.map(([n,label])=>'<div><strong>'+n+'</strong>'+label+'</div>').join('');
+  $(id+'meter').value=s.pool;
+  $(id+'poolText').textContent=s.pool+'/4 · '+['stalled','slow','reduced','steady','full'][s.pool];
+}
+function holdReason(id) {
+  if(!state[id].pool) return 'Cycle stalled. Replenish its intermediates to resume.';
+  if(id==='red' && (+$('co2').value===0 || +$('resources').value===0)) {
+    return 'Reductive activity paused. Supply both CO₂ and energy with reducing power.';
+  }
+  return '';
+}
+function renderMotion(id) {
+  const s=state[id], red=id==='red', fraction=s.fraction;
+  const [a,b,,general,detail,transfer] = focusReaction(id);
+  const index=coreIndex(a,b), inTransit=fraction>0 && !reducedMotion.matches;
+  let motion='';
+  if(inTransit && !holdReason(id)){
+    const q=red?[...edgeGeometry[index]].reverse():edgeGeometry[index];
+    motion+=movingToken(q,fraction,chain(compounds[fraction<.53?a:b][1],carbon,3.7),Math.min(1,fraction*7,(1-fraction)*7));
+    if(index===1 || index===2){
+      const t=red?1-fraction:fraction;
+      motion+=movingToken(co2Geometry[index],t,'<circle r="8" fill="'+orange+'" stroke="white" stroke-width="2"/>',Math.min(1,fraction*9,(1-fraction)*8));
+    }
+    if(index===0) motion+=movingToken(acetyl,red?1-fraction:fraction,chain(2,carbon,4),Math.min(1,fraction*8,(1-fraction)*8));
+    if(transfer && enabled('energy')){
+      const t=red?1-fraction:fraction;
+      let shape=transfer==='electron'?'<path d="M-7 0L-4-6H4L7 0L4 6H-4Z" fill="'+purple+'"/>':'<path d="M0-7L7 0L0 7L-7 0Z" fill="'+gold+'"/>';
+      if(enabled('cofactors') && !red){
+        const tag=transfer==='energy'?'ATP/GTP':index===4?'FADH₂':'NADH';
+        shape+='<text x="0" y="-10" text-anchor="middle" font-size="12" paint-order="stroke" stroke="white" stroke-width="3" fill="'+(transfer==='electron'?purple:gold)+'">'+tag+'</text>';
+      }
+      motion+=movingToken(energyRoutes[index],t,shape,Math.min(1,fraction*8,(1-fraction)*8));
+    }
+  }
+  const side=s.pyruvate;
+  if(side<1 && !reducedMotion.matches){
+    const route=red?pyruvateRoute:[...pyruvateRoute].reverse();
+    motion+=movingToken(route,side,chain(red?(side<.5?2:3):(side<.5?3:2),green,3.15));
+    motion+=visualToken(503,36+(red?1-side:side)*22,'<circle r="5" fill="'+orange+'" stroke="white"/>');
+  }
+  const refillLine=$(id+'refill').querySelector('path');
+  if(enabled('replenish') && s.refillMark && side===1){
+    const p=refillLine.getPointAtLength(refillLine.getTotalLength()*s.refill);
+    const color=green;
+    motion+=visualToken(p.x,p.y,chain(s.refill>.76?4:3,color,3.6));
+    if(s.refill>.64 && s.refill<1) motion+=visualToken(p.x-8,p.y+15,'<circle r="5" fill="'+orange+'"/>');
+  }
+  const branch=s.branch;
+  $(id+'withdraw').innerHTML=branch&&enabled('biosynthesis')&&(branch.node!==7||side===1)
+    ? movingToken(bios[branch.node],branch.fraction,chain(compounds[branch.node][1],green,3.6)): '';
+  if(branch?.node===2 && enabled('biosynthesis') && branch.fraction<1 && !reducedMotion.matches){
+    motion+=visualToken(584,205+21*branch.fraction,
+      '<text text-anchor="middle" font-size="13" fill="#266b45" font-weight="700">+ NH₃/NH₄⁺</text>');
+  }
+  $(id+'motion').innerHTML=motion;
+}
+function renderSettings() {
+  const bio=enabled('biosynthesis'), e=enabled('energy');
+  const showPyruvate=bio||enabled('replenish');
+  $('early').hidden=!origin;
+  $('branches').hidden=!bio;
+  $('bioLegend').hidden=!bio;
+  $('poolNote').hidden=!(bio||enabled('replenish'));
+  $('cofactors').disabled=!e;
+  $('origin').setAttribute('aria-pressed',origin);
+  document.querySelectorAll('.carbon-number').forEach(el=>{el.style.display=enabled('counts')?'':'none';});
+  ids.forEach(id=>{
+    const red=id==='red', early=red&&origin, panel=$(id);
+    panel.classList.toggle('muted',(!red&&origin)||!selected(id));
+    panel.classList.toggle('featured',early);
+    panel.classList.toggle('geo',early);
+    $(id+'energy').toggleAttribute('hidden',!e);
+    ['node7','pyruvatePath','extraCarbon'].forEach(part=>$(id+part).toggleAttribute('hidden',!showPyruvate));
+    $(id+'refill').toggleAttribute('hidden',!enabled('replenish'));
+    $(id+'pool').hidden=!bio&&!enabled('replenish');
+    $(id+'refillLabel').textContent=early?'Example: + inorganic C + energy':'+ bicarbonate + energy';
+    Object.keys(bios).forEach(i=>{
+      $(id+'bio'+i).toggleAttribute('hidden',!bio);
+      const node=$(id+'node'+i);
+      node.setAttribute('tabindex',bio?'0':'-1');
+      if(bio) {
+        node.setAttribute('role','button');
+        const source=compounds[i][0] ? $(id+'name'+i).textContent : compounds[i][1]+'-carbon intermediate';
+        node.setAttribute('aria-label','Explore biosynthesis from '+source);
+      } else {
+        node.removeAttribute('role');
+        node.removeAttribute('aria-label');
+      }
+    });
+    renderStatic(id);
+    renderMotion(id);
+  });
+  const levels=['None','Low','Medium','Good','High'];
+  ['co2','resources'].forEach(id=>{$(id+'Value').value=levels[$(id).value];});
+  renderBranches();
+}
+function setOrigin() {
+  origin=!origin;
+  if(origin){
+    if($('run').value==='ox') $('run').value='both';
+    $('biosynthesis').checked=true;
+    state.red=newState();
+    originSteps=0;
+    geoTime=0;
+    selectedBranch=null;
+    $('branchStatus').textContent='';
+  } else state.red=newState();
+  $('redsubtitle').textContent=origin?'Hypothetical network inspired by modern carbon fixation':'Building organic molecules from CO₂';
+  $('redname0').textContent=origin?'Starting pool':'Oxaloacetate';
+  $('redname6').textContent=origin?'2C product':'Acetyl-CoA';
+  $('redpower1').textContent=origin?'⬡ Environmental electrons':'⬡ Reducing power (electrons)';
+  $('redpower2').textContent=origin?'◆ Geochemical energy':'◆ Energy input';
+  $('branchIntro').textContent=origin
+    ? 'The branches use modern biosynthesis to illustrate what these carbon backbones can become. A prebiotic pathway to every product remains an open question.'
+    : 'Select a precursor in either diagram to send a carbon backbone down its dashed biosynthetic branch.';
+  renderSettings();
+  renderOrigin();
+}
+function selected(id){return $('run').value==='both'||$('run').value===id;}
+function advance(id) {
+  const s=state[id];
+  s.last=s.step;
+  s.fraction=0;
+  s.step=(s.step+1)%6;
+  if(s.step===0) s.turns++;
+  if(origin&&id==='red'){originSteps++;renderBranches();}
+  renderStatic(id);
+}
+function togglePlay(value) {
+  playing=value;
+  $('play').textContent=playing?'Pause':'Play';
+  $('play').setAttribute('aria-label',playing?'Pause animation':'Play animation');
+}
+function doStep() {
+  togglePlay(false);
+  ids.forEach(id=>{
+    const s=state[id];
+    if(!selected(id)) return;
+    if(enabled('replenish') && s.pool<4){
+      s.pool++;s.refillMark=true;s.refill=1;
+    }
+    if(!holdReason(id)) advance(id);
+    renderStatic(id);
+    renderMotion(id);
+  });
+  if(origin){geoTime+=.24;renderOrigin();}
+  if(assembling){assemblyTime+=.24;renderAssembly();}
+}
+function restart() {
+  ids.forEach(id=>{state[id]=newState();});
+  originSteps=0;geoTime=0;assemblyTime=0;selectedBranch=null;
+  $('branchStatus').textContent='';
+  renderSettings();renderOrigin();renderAssembly();
+}
+function branchTitle(i) {
+  if(origin&&i===6) return 'Two-carbon organic products';
+  if(origin&&i===3) return 'Four-carbon organic precursors';
+  return branchData[i][0];
+}
+function renderBranches() {
+  if(!enabled('biosynthesis')) return;
+  const order=[6,7,0,2,3];
+  $('branchGrid').innerHTML=order.map((n,index)=>{
+    const selected=selectedBranch?.node===n || (origin && originSteps>[5,6,3,4,6][index]);
+    return '<article class="branch'+(selected?' selected':'')+'"><svg viewBox="0 0 70 22" aria-hidden="true"><g transform="translate(22 11)">'+chain(compounds[n][1],green,3)+'</g><path d="M45 11H65m-5-4 5 4-5 4" stroke="'+green+'" stroke-dasharray="2 2" fill="none"/></svg><h3>'+branchTitle(n)+'</h3><p>'+branchData[n][1]+'</p></article>';
+  }).join('');
+}
+function withdraw(id,node) {
+  if(!enabled('biosynthesis')||!bios[node]) return;
+  const s=state[id], fromCore=node<6;
+  if(fromCore&&!s.pool){
+    $('branchStatus').textContent='The intermediate pool is empty. Enable replenishment to restore it.';
+    return;
+  }
+  if(fromCore){
+    s.pool--;
+    s.refill=0;
+    s.refillMark=enabled('replenish');
+  }
+  s.branch={node,fraction:reducedMotion.matches?1:0};
+  if(node===7 && id==='red') s.pyruvate=0;
+  selectedBranch={id,node};
+  const name=origin&&id==='red'?branchTitle(node):branchData[node][0];
+  $('branchStatus').textContent=node===7&&id==='red'
+    ? (origin?'A 2-carbon organic product can take up more inorganic carbon with a source of electrons.':'Outside the cycle, acetyl-CoA + CO₂ + reducing power can form pyruvate.')
+    : name+' branches from the '+(id==='ox'?'oxidative':'reductive')+' diagram. '+(fromCore?'Intermediate pool: '+s.pool+'/4.':'This precursor is outside the cycle pool.');
+  renderStatic(id);renderBranches();renderMotion(id);
+}
+function renderOrigin() {
+  if(!origin) return;
+  const active=selected('red')&&!holdReason('red');
+  const t=reducedMotion.matches?.6:geoTime%1;
+  $('geoCarbon').setAttribute('cx',84+153*t);
+  $('geoCarbon').setAttribute('cy',48+28*t*t);
+  $('geoElectrons').setAttribute('transform','translate('+(89+131*t)+' '+(92-3*t*t)+')');
+  $('geoCarbon').style.opacity=active?1:.32;
+  $('geoElectrons').style.opacity=active?1:.32;
+  $('geoProducts').innerHTML=Array.from({length:Math.min(8,state.red.turns)},(_,i)=>
+    visualToken(361+(i%4)*28,65+Math.floor(i/4)*21,chain(2,green,3.3))).join('');
+}
+const assemblyLanes = [
+  ['Amino acids','Activated amino acids can join into a polypeptide.'],
+  ['Fatty acids and amphiphiles','Amphiphiles can self-assemble into a membrane-bound vesicle.'],
+  ['Sugars','Additional metabolic reactions yield simple sugars.'],
+  ['Nucleotides','Activated nucleotides can link into a short RNA strand.']
+];
+$('assemblyGrid').innerHTML=assemblyLanes.map(([title,note],i)=>
+  '<article class="lane"><h3>'+title+'</h3><svg id="lane'+i+'" viewBox="0 0 224 96" role="img" aria-label="'+note+'"></svg><p>'+note+'</p></article>').join('');
+function renderAssembly() {
+  if(!assembling) return;
+  const t=reducedMotion.matches?1:Math.min(1,(assemblyTime%1.35)/.85);
+  const join=(x,y,sx,sy)=>[sx+(x-sx)*t,sy+(y-sy)*t];
+  assemblyLanes.forEach((_,i)=>{
+    let parts='<path d="M16 48H59m-8-6 8 6-8 6" stroke="#5c8870" stroke-width="2" stroke-dasharray="4 3" fill="none"/>';
+    if(i===1) {
+      for(let k=0;k<15;k++){
+        const angle=k*2*Math.PI/15;
+        const [x,y]=join(144+31*Math.cos(angle),48+31*Math.sin(angle),72+(k%5)*30,19+Math.floor(k/5)*29);
+        const rotate=angle*180/Math.PI+90;
+        parts+=`<g transform="translate(${x} ${y}) rotate(${rotate})"><circle r="3.8" fill="${green}"/><path d="M-1 3L-2 11M1 3L2 11" stroke="#44505c" stroke-width="1.7" transform="translate(0 -1) scale(1 -1)"/></g>`;
+      }
+    } else if(i===2) {
+      for(let k=0;k<3;k++){
+        const [x,y]=join(97+k*40,48,83+k*48,18+k*27);
+        parts+=visualToken(x,y,'<path d="M-10 0L-5-9H5L10 0L5 9H-5Z" fill="#e0f1e5" stroke="'+green+'" stroke-width="2"/>');
+      }
+    } else {
+      const pieces=Array.from({length:5},(_,k)=>join(87+k*26,48+(k%2)*10,81+k*28,22+(k%2)*53));
+      parts+=`<polyline points="${pieces.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${green}" stroke-width="3" opacity="${Math.max(0,5*t-4)}"/>`;
+      pieces.forEach(([x,y],k)=>{
+        const color=['#266b45','#3e7865','#716292','#2b6e83','#657923'][k];
+        const unit=i===0?'<circle r="7" fill="'+color+'"/>':'<rect x="-5" y="-5" width="10" height="10" rx="2" fill="'+color+'"/><path d="M0-5V-15H7" stroke="'+color+'" stroke-width="3" fill="none"/>';
+        parts+=visualToken(x,y,unit);
+      });
+    }
+    $('lane'+i).innerHTML=parts;
+  });
+}
+function frame(now) {
+  const elapsed=Math.min(.06,(now-(previousTime??now))/1000);
+  previousTime=now;
+  const dt=elapsed*(+$('speed').value);
+  const redRate=Math.min(+$('co2').value,+$('resources').value)/4;
+  const rates=ids.map(id=>selected(id)&&!holdReason(id) ? Math.max(.2,state[id].pool/4)*(id==='red'?redRate:1) :0);
+  if(rates.every(rate=>rate>0)) rates.fill(Math.min(...rates));
+  ids.forEach((id,index)=>{
+    const s=state[id];
+    if(playing&&rates[index]){
+      if(s.last!==null){s.last=null;renderStatic(id);}
+      s.fraction+=dt*rates[index]/2.05;
+      if(s.fraction>=1) advance(id);
+      else if(s.fraction>0 && !s.wasMoving) renderStatic(id);
+      s.wasMoving=s.fraction>0;
+    }
+    if(s.pyruvate<1) s.pyruvate=Math.min(1,s.pyruvate+elapsed*1.4);
+    if(s.branch&&s.branch.fraction<1&&s.pyruvate===1) s.branch.fraction=Math.min(1,s.branch.fraction+elapsed*1.6);
+    if(enabled('replenish')&&s.refillMark&&s.refill<1&&s.pyruvate===1){
+      s.refill=Math.min(1,s.refill+elapsed*.85);
+      if(s.refill===1){
+        s.pool=Math.min(4,s.pool+1);
+        renderStatic(id);
+        if(s.pool<4){s.refill=0;if(id==='red') s.pyruvate=0;}
+      }
+    }
+    renderMotion(id);
+  });
+  if(playing&&origin&&rates[1]) geoTime+=dt*rates[1]/1.7;
+  renderOrigin();
+  if(assembling){
+    if(playing||assemblyTime<1) assemblyTime+=dt*.53;
+    renderAssembly();
+  }
+  requestAnimationFrame(frame);
+}
+$('play').onclick=()=>togglePlay(!playing);
+$('step').onclick=doStep;
+$('restart').onclick=restart;
+$('origin').onclick=setOrigin;
+$('assemble').onclick=()=>{
+  assembling=!assembling;assemblyTime=0;
+  $('assemblyGrid').hidden=!assembling;
+  $('assemble').setAttribute('aria-pressed',assembling);
+  $('assemble').textContent=assembling?'Hide Biomolecule Assembly':'Animate Biomolecule Assembly';
+  renderAssembly();
+};
+['counts','energy','cofactors','biosynthesis','run','co2','resources'].forEach(id=>$(id).addEventListener('input',renderSettings));
+$('replenish').onchange=()=>{
+  if(enabled('replenish')) ids.forEach(id=>{
+    const s=state[id];
+    if(s.pool<4){s.refill=0;s.refillMark=true;if(id==='red') s.pyruvate=0;}
+  });
+  renderSettings();
+};
+ids.forEach(id=>Object.keys(bios).forEach(i=>{
+  const node=$(id+'node'+i);
+  node.addEventListener('click',()=>withdraw(id,+i));
+  node.addEventListener('keydown',event=>{
+    if(event.key==='Enter'||event.key===' '){event.preventDefault();withdraw(id,+i);}
+  });
+}));
+renderSettings();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
