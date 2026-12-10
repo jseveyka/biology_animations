@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Morphogen lab · Embryo patterning</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f1;color:#1b3532;font:15px/1.45 system-ui,sans-serif}main{max-width:1190px;margin:auto;padding:30px 24px}header{border-bottom:1px solid #bdcbc2;margin-bottom:20px;padding-bottom:17px}h1,h2,h3,p{margin:0}h1{font:normal clamp(32px,5vw,54px)/1.12 Georgia,serif;letter-spacing:-.045em}header p{margin-top:8px;color:#4b635d}h2{font:normal 25px/1.2 Georgia,serif}h3{font-size:15px}.grid{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:16px;align-items:start}.panel{background:#fff;border:1px solid #ccd6cf;border-radius:14px;padding:18px;margin-bottom:14px}.top,.bar,.range,.legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.top,.range{justify-content:space-between}.modes,.tabs{display:flex;gap:4px;flex-wrap:wrap}button,select{font:inherit;color:inherit;background:white;border:1px solid #b7c9c0;border-radius:7px;padding:6px 10px;cursor:pointer}button[aria-pressed=true],.primary{background:#205c50;color:white;border-color:#205c50}button:focus-visible,canvas:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e69825;outline-offset:2px}canvas{display:block;width:100%;aspect-ratio:2.15;touch-action:none;cursor:crosshair}small,.hint,footer{font-size:13px;color:#506861}.hint{margin:8px 0}.bar{padding-top:12px;border-top:1px solid #dde4df}.bar input{flex:1;min-width:65px}.legend{font-size:13px;margin:5px 0 12px;gap:12px}.swatch{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:baseline;margin-right:4px}input[type=range]{accent-color:#216256}.sl{display:block;margin-top:15px}.sl input{width:100%;margin:6px 0 0}.range output,.mono{font:13px ui-monospace,monospace}.tabs{margin:14px 0}.tabs button{flex:1;font-weight:bold}.group{border-top:1px solid #dae3dc;padding-top:12px;margin-top:15px}.dna{display:grid;grid-template-columns:95px minmax(145px,1fr) 65px;align-items:center;gap:5px;padding:6px 0;border-bottom:1px solid #e5ebe6}.sites{display:flex;align-items:center;gap:2px;background:linear-gradient(transparent 42%,#adbbb6 42% 46%,transparent 46% 53%,#adbbb6 53% 57%,transparent 57%);min-height:28px}.site{width:25px;height:25px;display:inline-grid;place-items:center;background:white;border:1.5px solid #73857c;border-radius:50%;font:bold 12px system-ui;color:#52635b}.sq{border-radius:3px}.bound{background:#205c50;color:white;border-color:#205c50}.or{background:white;margin:0 7px;font:10px system-ui;color:#52635b}.state{text-align:right;font:bold 12px system-ui;color:#76857e}.on{color:#146345}.levels{margin:10px 0;font:13px ui-monospace,monospace;color:#34584b}.right p,details p{font-size:14px;margin:8px 0}details{margin-top:12px}summary{cursor:pointer;font-weight:600}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}footer{padding:4px 0}select{max-width:100%}[hidden]{display:none!important}@media(max-width:780px){.grid{grid-template-columns:1fr}.left,.right{display:contents}.stage{order:0}.control{order:1}.inspector{order:2}.guide{order:3}main{padding:16px 10px}.panel{margin:0;padding:13px}.grid{gap:10px}footer{margin-top:12px}}@media(max-width:480px){.dna{grid-template-columns:70px 1fr 33px}.site{width:21px;height:21px}.or{margin:0 3px}.top{gap:7px}.bar{gap:5px}.bar button{padding:5px 7px}}
+</style></head><body><main><header><h1>Morphogen lab</h1><p>Move a source, predict a band, then trace the pattern back to its DNA switches.</p></header><div class="grid"><div class="left"><section class="panel stage"><div class="top"><h2>Embryo</h2><div class="modes"><button id="grad" aria-pressed="true">Gradients</button><button id="bands" aria-pressed="false">Reveal bands</button></div></div><p id="hint" class="hint"></p><canvas id="view" width="860" height="400" tabindex="0" aria-label="Embryo. Use arrow keys to move the inspected position. Drag a letter to move its source."></canvas><div id="key" class="legend"></div><div class="bar"><button id="play" class="primary">▶ Play</button><button id="restart" title="Return to the start of production">Rewind</button><label for="time">Time</label><input id="time" type="range" min="0" max="100" value="0"><output for="time" id="clock" class="mono"></output></div></section>
+<section class="panel inspector"><div class="top"><h2>DNA at the probe</h2><span id="where" class="mono"></span></div><p class="hint">Every nucleus has the same switches. Click the embryo to compare local binding and gene expression.</p><div id="levels" class="levels"></div><div class="legend">○ Enhancer　 □ Silencer　 ● / ■ Occupied</div><div id="rows"></div></section></div>
+<div class="right"><section class="panel control"><h2>Morphogen sources</h2><p>Select a factor to edit its source.</p><div id="tabs" class="tabs"></div><div id="sliders"></div><div class="group"><button id="reset">Reset experiment</button></div></section>
+<section class="panel guide"><h2>Switch logic</h2><p>Neighboring circles form a cluster. All members must bind for high expression. Separate clusters act as alternatives. A bound square silences its own cluster.</p><details><summary>Handout experiments</summary><p><label><input type="checkbox" id="mut"> Disable the blue gene’s A site</label></p><p><label><input type="checkbox" id="move"> Move the B–D cluster from blue to green</label></p><p>Compare pink with yellow. Where is there enough B to occupy all four yellow enhancer sites?</p></details><details><summary>About the model</summary><p>Each source continuously produces its factor in a small region. The factor diffuses through the shared cytoplasm and gradually breaks down. Production maintains a high concentration near the source. The embryo edge retains the factors. Each time point previews the pattern if nuclei read their local concentrations then.</p><p>Concentrations and time use model units. A single site binds at 0.025 units. The four B sites bind at 0.025, 0.065, 0.105 and 0.145 to represent the handout’s higher B requirement. F and G act locally as soon as expressed. Bands show high expression. The combined view displays yellow wherever pink and yellow overlap. Other overlapping pigments blend. The probe lists every active gene.</p></details></section></div></div><footer>Animation Prompted by Jerred Seveyka for his biology class.</footer></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), letters=['A','B','C','D'], inks=['#bc582e','#536469','#b049aa','#297fbd'];
+const genes=['Green','Pink','Blue','Black','Factor E','Factor F','Factor G','Yellow'];
+const colors=['#46aa60','#e565ad','#2592ce','#252c30','#8765bd','#65b3bc','#b58c41','#f0c941'];
+const W=101,H=51,N=W*H,total=600,threshold=.025;
+const inside=(x,y)=>((x-50)/50)**2+((y-25)/25)**2<=1;
+const cells=[],neighbors=[];
+for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(inside(x,y)){const i=y*W+x;cells.push(i);neighbors[i]=[[x-1,y],[x+1,y],[x,y-1],[x,y+1]].map(([a,b])=>inside(a,b)?b*W+a:i)}
+const defaults=()=>[[12,25],[88,25],[50,8],[50,42]].map(([x,y])=>({x,y,rate:1,amount:1}));
+let sources=defaults(),active=0,frames=[],probe={x:50,y:25},bandView=false,filter='All pigment genes',playing=false,last=0;
+function constrain(x,y){x=Math.round(x);y=Math.round(y);while(!inside(x,y)){if(Math.abs((x-50)/50)>Math.abs((y-25)/25))x-=Math.sign(x-50);else y-=Math.sign(y-25)}return {x,y}}
+function simulate(k){
+ const source=sources[k],production=new Float32Array(N);
+ let current=new Float32Array(N),next=new Float32Array(N);
+ // A small tissue region produces continuously. Diffusion and first-order loss
+ // act on a concentration field with reflecting boundaries.
+ for(const i of cells){
+  const r2=(i%W-source.x)**2+(Math.floor(i/W)-source.y)**2;
+  production[i]=.022*source.amount*Math.max(0,1-r2/36);
+ }
+ const snapshots=[current.slice()],diffusivity=.12*source.rate,loss=.0025;
+ for(let t=1;t<=total;t++){
+  for(const i of cells){
+   const n=neighbors[i],c=current[i];
+   const laplacian=current[n[0]]+current[n[1]]+current[n[2]]+current[n[3]]-4*c;
+   next[i]=c+production[i]+diffusivity*laplacian-loss*c;
+  }
+  [current,next]=[next,current];
+  if(t%(total/100)===0)snapshots.push(current.slice());
+ }
+ frames[k]=snapshots;
+}
+function switches(){const bd=['B','D'];return [
+ $('move').checked?[['A'],bd]:[['A']],[['B']], [$('mut').checked?['×A','C']:['A','C'],...($('move').checked?[]:[bd])],
+ [['D','C','!F'],['D','C','!G']],[['D','C']],[['A']],[['B']],[['B','B2','B3','B4']]]}
+const pigment=[0,1,2,3,7], ctx=$('view').getContext('2d'),img=document.createElement('canvas');img.width=W;img.height=H;const ic=img.getContext('2d'),data=ic.createImageData(W,H);
+const drops=[[201,103,64],[106,122,124],[191,89,179],[54,143,203]];
+const pigmentRGB=colors.map(hex=>[1,3,5].map(start=>parseInt(hex.slice(start,start+2),16)));
+function expressionColor(v,groups,ids){
+ let activeGenes=ids.filter(j=>groups[j].some(group=>enabled(group,v)));
+ if(activeGenes.includes(7))activeGenes=activeGenes.filter(j=>j!==1);
+ if(!activeGenes.length)return [236,241,232];
+ if(activeGenes.length===1)return pigmentRGB[activeGenes[0]];
+ return [0,1,2].map(channel=>activeGenes.reduce((sum,j)=>sum+pigmentRGB[j][channel],0)/activeGenes.length);
+}
+function swatch(name,c){return '<span><i class="swatch" style="background:'+c+'"></i>'+name+'</span>'}
+function isBound(site,v){if(site==='×A')return false;if(site==='!F')return v[0]>=threshold;if(site==='!G')return v[1]>=threshold;const step=Number(site.slice(1)||1);return v[letters.indexOf(site[0])] >= threshold+.04*(step-1)}
+function enabled(group,v){return group.every(site=>site.startsWith('!')?!isBound(site,v):isBound(site,v))}
+function values(i){return frames.map(f=>f[+$('time').value][i])}
+const ox=67,oy=32,dx=7.26,dy=6.72;
+function draw(){
+ const groups=switches(),t=+$('time').value;$('clock').textContent=t+' / 100';
+ const ids=filter==='All pigment genes'?pigment:[genes.indexOf(filter)];
+ const p=data.data;for(const i of cells){let rgb=[236,241,232];if(bandView){rgb=expressionColor(values(i),groups,ids)}else{const v=values(i),weights=v.map(n=>Math.sqrt(n)),sum=weights.reduce((a,b)=>a+b,0),alpha=Math.min(.91,sum*.98);if(sum)rgb=rgb.map((c,j)=>c*(1-alpha)+alpha*weights.reduce((a,w,k)=>a+w*drops[k][j],0)/sum)}
+ for(let j=0;j<3;j++)p[4*i+j]=rgb[j];p[4*i+3]=255}
+ ic.putImageData(data,0,0);ctx.clearRect(0,0,860,400);ctx.save();ctx.beginPath();ctx.ellipse(430,200,363,168,0,0,2*Math.PI);ctx.clip();ctx.fillStyle='#ecf1e8';ctx.fillRect(60,25,740,350);ctx.drawImage(img,ox-dx/2,oy-dy/2,dx*W,dy*H);
+ if(!bandView){for(let y=3;y<H;y+=5)for(let x=3+(y%2)*2;x<W;x+=5)if(inside(x,y)){ctx.beginPath();ctx.ellipse(ox+x*dx,oy+y*dy,3.1,2.1,-.3,0,7);ctx.fillStyle='#31514a33';ctx.fill()}}
+ ctx.restore();ctx.strokeStyle='#517769';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(430,200,363,168,0,0,7);ctx.stroke();
+ ctx.textAlign='center';ctx.font='13px system-ui';ctx.fillStyle='#466557';ctx.fillText('Anterior',74,389);ctx.fillText('Posterior',786,389);
+ const px=ox+dx*probe.x,py=oy+dy*probe.y;ctx.beginPath();ctx.arc(px,py,8,0,7);ctx.strokeStyle='white';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle='#183f34';ctx.lineWidth=2;ctx.stroke();
+ if(!bandView){for(const k of [0,1,2,3].filter(k=>k!==active).concat(active)){const s=sources[k],x=ox+s.x*dx,y=oy+s.y*dy;ctx.beginPath();ctx.arc(x,y,14,0,7);ctx.fillStyle=inks[k];ctx.fill();ctx.strokeStyle=k===active?'#163c33':'white';ctx.lineWidth=k===active?3:2;ctx.stroke();ctx.fillStyle='white';ctx.font='bold 16px system-ui';ctx.fillText(letters[k],x,y+6)}}
+ const v=values(probe.y*W+probe.x);$('where').textContent=probe.x+'% across · '+2*probe.y+'% down';$('levels').textContent=v.map((n,k)=>letters[k]+' '+n.toFixed(3)).join('　');
+ $('rows').innerHTML=groups.map((gs,j)=>{const on=gs.some(g=>enabled(g,v));return '<div class="dna">'+swatch(genes[j],colors[j])+'<div class="sites">'+gs.map(g=>g.map(site=>{const bound=isBound(site,v),sq=site[0]==='!';return '<span class="site '+(sq?'sq ':'')+(bound?'bound':'')+'" title="'+(sq?'Silencer ':'Enhancer ')+site.replace('!','')+' · '+(bound?'occupied':'empty')+'">'+site.replace('!','').replace(/[234]/,'')+'</span>'}).join('')).join('<span class="or">OR</span>')+'</div><span class="state '+(on?'on':'')+'">'+(on?'ON':'OFF')+'</span></div>'}).join('');
+}
+function controls(){const s=sources[active];$('tabs').innerHTML=letters.map((l,k)=>'<button aria-label="Select morphogen '+l+'" aria-pressed="'+(k===active)+'" data-k="'+k+'">'+l+'</button>').join('');for(const b of $('tabs').children)b.onclick=()=>{active=+b.dataset.k;controls();draw()};
+ for(const [id,val] of Object.entries({x:s.x,y:s.y*2,rate:s.rate,amount:s.amount})){ $(id).value=val;$(id+'Val').textContent=val+(id==='x'||id==='y'?'%':'×')}}
+for(const [id,label,max,step] of [['x','Horizontal position',100,1],['y','Vertical position',100,2],['rate','Diffusion rate',2,.05],['amount','Production rate',3,.05]]){const l=document.createElement('label');l.className='sl';l.innerHTML='<span class="range">'+label+'<output id="'+id+'Val"></output></span><input id="'+id+'" type="range" min="0" max="'+max+'" step="'+step+'">';$('sliders').append(l);$(id).oninput=()=>{const s=sources[active],n=+$(id).value;if(id==='x'||id==='y')Object.assign(s,constrain(id==='x'?n:s.x,id==='y'?n/2:s.y));else s[id]=n;simulate(active);controls();draw()}}
+function mode(){ $('grad').setAttribute('aria-pressed',!bandView);$('bands').setAttribute('aria-pressed',bandView);$('hint').textContent=bandView?'Choose a gene or compare pigments. Yellow marks the high-B core inside the pink domain. Select Pink to see its full extent.':'Select a morphogen source and change its variables, then select a spot on the embryo to investigate DNA expression in those cells in the "DNA at the probe" section.';
+ $('key').innerHTML=bandView?'<select id="filter" aria-label="Gene expression overlay">'+['All pigment genes',...genes].map(n=>'<option>'+n+'</option>').join('')+'</select>'+pigment.map(i=>swatch(genes[i],colors[i])).join(''):letters.map((l,k)=>swatch(l,inks[k])).join('');if(bandView){$('filter').value=filter;$('filter').onchange=()=>{filter=$('filter').value;draw()}}draw()}
+$('grad').onclick=()=>{bandView=false;mode()};$('bands').onclick=()=>{bandView=true;mode()};
+function stop(){playing=false;$('play').textContent='▶ Play'}
+function tick(now){if(!playing)return;if(now-last>=100){$('time').value=+$('time').value+1;last=now;draw();if(+$('time').value>=100)stop()}if(playing)requestAnimationFrame(tick)}
+$('play').onclick=()=>{if(playing)return stop();if(+$('time').value===100)$('time').value=0;playing=true;$('play').textContent='Ⅱ Pause';last=performance.now();requestAnimationFrame(tick)};
+$('restart').onclick=()=>{stop();$('time').value=0;draw()};$('time').oninput=()=>{stop();draw()};$('mut').onchange=$('move').onchange=draw;
+let drag=null;function point(e){const r=$('view').getBoundingClientRect();return {x:((e.clientX-r.left)*860/r.width-ox)/dx,y:((e.clientY-r.top)*400/r.height-oy)/dy}}
+$('view').onpointerdown=e=>{const p=point(e),k=[active,...[0,1,2,3].filter(i=>i!==active)].find(i=>Math.hypot((sources[i].x-p.x)*dx,(sources[i].y-p.y)*dy)<18);if(!bandView&&k!==undefined){active=k;drag=k;$('view').setPointerCapture(e.pointerId);controls()}else if(inside(p.x,p.y))probe=constrain(p.x,p.y);draw()};
+$('view').onpointermove=e=>{if(drag===null)return;const p=point(e),s=constrain(p.x,p.y);if(s.x===sources[drag].x&&s.y===sources[drag].y)return;Object.assign(sources[drag],s);simulate(drag);controls();draw()};$('view').onpointerup=$('view').onpointercancel=()=>drag=null;
+$('view').onkeydown=e=>{const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(d){e.preventDefault();probe=constrain(probe.x+d[0],probe.y+d[1]);draw()}};
+function reset(){stop();sources=defaults();sources.forEach((_,k)=>simulate(k));active=0;bandView=false;probe={x:50,y:25};filter='All pigment genes';$('time').value=0;$('mut').checked=$('move').checked=false;controls();mode()}
+$('reset').onclick=reset;reset();
+</script></body></html>
