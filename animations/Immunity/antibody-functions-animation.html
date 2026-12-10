@@ -413,10 +413,10 @@
 
     const captions = {
       neutralization: "<strong>Neutralization:</strong> antibodies bind surface antigens and block the microbe from attaching to host cells.",
-      opsonization: "<strong>Opsonization:</strong> antibodies coat the microbe, and phagocytes bind the exposed antibody stems to consume it.",
+      opsonization: "<strong>Opsonization:</strong> IgG antibodies coat the microbe. Fc receptors bind the exposed stems, and the phagocyte encloses the microbe in a membrane-bound phagosome.",
       agglutination: "<strong>Agglutination:</strong> antibodies cross-link microbes together, forming clumps that are easier to clear.",
       complement: "<strong>Complement fixation:</strong> IgG antibodies bound to a microbe activate complement, leading to membrane attack complex formation and membrane damage.",
-      mast: "<strong>Mast cell sensitization:</strong> IgE antibodies attach to mast cells by their stems, leaving antigen-binding tips exposed as receptors.",
+      mast: "<strong>Mast cell sensitization:</strong> IgE stems bind mast cell receptors. When antigen links neighboring IgE antibodies, histamine-containing granules move to the membrane and release histamine by exocytosis.",
       nk: "<strong>NK-cell activation:</strong> antibodies bind viral antigens on an infected cell. NK cells bind the exposed antibody stems, release perforin to form pores, and granzyme enters to trigger apoptosis."
     };
 
@@ -738,176 +738,180 @@
       return geom;
     }
 
-    function drawBridgeAntibody(pointA, pointB, sign = 1, opacity = 1) {
-      const dx = pointB.x - pointA.x;
-      const dy = pointB.y - pointA.y;
-      const len = Math.hypot(dx, dy) || 1;
-      const nx = -dy / len * sign;
-      const ny = dx / len * sign;
-      const hinge = {
-        x: (pointA.x + pointB.x) / 2 + nx * 18,
-        y: (pointA.y + pointB.y) / 2 + ny * 18
-      };
-      const fcEnd = { x: hinge.x + nx * 48, y: hinge.y + ny * 48 };
+    const bridgeTipSpan = 32;
+
+    function drawBridgeAntibody(point, rotation, sign, opacity) {
+      const g = createSvgElement("g", {
+        transform: `translate(${point.x} ${point.y}) rotate(${rotation}) scale(1 ${sign})`,
+        opacity, "data-role": "bridge-antibody"
+      });
       createSvgElement("path", {
-        d: `M ${pointA.x} ${pointA.y} L ${hinge.x} ${hinge.y} L ${pointB.x} ${pointB.y} M ${hinge.x} ${hinge.y} L ${fcEnd.x} ${fcEnd.y}`,
-        class: "antibody",
-        opacity
-      });
-      [pointA, pointB].forEach(p => {
-        createSvgElement("circle", {
-          cx: p.x,
-          cy: p.y,
-          r: 5,
-          class: "antibody-tip",
-          opacity
-        });
-      });
-      createSvgElement("circle", {
-        cx: fcEnd.x,
-        cy: fcEnd.y,
-        r: 5,
-        class: "fc-dot",
-        opacity
-      });
-    }
-
-    function drawFcBindingLine(from, to, label, opacity = 1) {
-      createSvgElement("line", {
-        x1: from.x,
-        y1: from.y,
-        x2: to.x,
-        y2: to.y,
-        stroke: "#405861",
-        "stroke-width": 3,
-        "stroke-linecap": "round",
-        "stroke-dasharray": "4 5",
-        opacity
-      });
-      createSvgElement("circle", {
-        cx: to.x,
-        cy: to.y,
-        r: 6,
-        fill: "#ffffff",
-        stroke: "#405861",
-        "stroke-width": 2,
-        opacity
-      });
-      if (label) {
-        drawText(label, (from.x + to.x) / 2, (from.y + to.y) / 2 - 10, "svg-small-label");
+        d: `M0 0 L16 -20 L${bridgeTipSpan} 0 M16 -20 V-43`,
+        class: "antibody"
+      }, g);
+      for (const x of [0, bridgeTipSpan]) {
+        createSvgElement("circle", { cx: x, cy: 0, r: 4.8, class: "antibody-tip" }, g);
       }
+      createSvgElement("circle", { cx: 16, cy: -43, r: 4.8, class: "fc-dot" }, g);
     }
 
-    function drawPhagocyte(x, y, engulfProgress = 0) {
+    function cupPoint(cup, degrees) {
+      const angle = degrees * Math.PI / 180;
+      return { x: cup.x + cup.rx * Math.cos(angle), y: cup.y + cup.ry * Math.sin(angle) };
+    }
+
+    function drawFcReceptor(cup, geom, opacity) {
+      const fc = geom.fcEnd;
+      const angle = Math.atan2((fc.y - cup.y) / cup.ry, (fc.x - cup.x) / cup.rx) * 180 / Math.PI;
+      if (Math.abs(angle) < cup.opening) return;
+      const anchor = cupPoint(cup, angle);
+      const dx = fc.x - anchor.x;
+      const dy = fc.y - anchor.y;
+      const length = Math.hypot(dx, dy) || 1;
+      const px = -dy / length * 5;
+      const py = dx / length * 5;
+      const stem = { x: fc.x - dx / length * 6, y: fc.y - dy / length * 6 };
+      createSvgElement("path", {
+        d: `M${anchor.x} ${anchor.y} L${stem.x} ${stem.y} M${fc.x + px} ${fc.y + py}
+          Q${stem.x} ${stem.y} ${fc.x - px} ${fc.y - py}`,
+        fill: "none", stroke: "#316374", "stroke-width": 3, "stroke-linecap": "round", opacity
+      });
+    }
+
+    function drawPhagocyte(cx, cy, cup, internal) {
+      const outline = createSvgElement("g", { "data-role": "phagocyte" });
+      let path;
+      if (!cup) {
+        path = `M${cx + 117} ${cy} C${cx + 119} ${cy + 62} ${cx + 56} ${cy + 105} ${cx - 13} ${cy + 104}
+          C${cx - 74} ${cy + 101} ${cx - 123} ${cy + 68} ${cx - 119} ${cy + 9}
+          C${cx - 126} ${cy - 56} ${cx - 85} ${cy - 101} ${cx - 19} ${cy - 105}
+          C${cx + 67} ${cy - 110} ${cx + 114} ${cy - 56} ${cx + 117} ${cy}Z`;
+      } else {
+        const closed = cup.opening === 0;
+        const top = cupPoint(cup, -cup.opening);
+        const bottom = cupPoint(cup, cup.opening);
+        const tipX = closed ? lerp(cup.x + cup.rx + 28, cup.x + cup.rx + 36, internal) : top.x + 19;
+        const topY = top.y - lerp(11, 31, Math.cos(cup.opening * Math.PI / 180) * 0.5 + 0.5);
+        const bottomY = bottom.y + (top.y - topY);
+        const mouth = closed
+          ? `M${tipX} ${topY} Q${tipX + 18} ${cy} ${tipX} ${bottomY}`
+          : `M${tipX} ${topY} Q${top.x + 20} ${top.y + 1} ${top.x} ${top.y}
+            A${cup.rx} ${cup.ry} 0 ${cup.opening < 90 ? 1 : 0} 0 ${bottom.x} ${bottom.y}
+            Q${bottom.x + 20} ${bottom.y - 1} ${tipX} ${bottomY}`;
+        path = `${mouth}
+          C${tipX - 22} ${Math.max(cy + 137, bottomY + 23)} ${cx + 32} ${cy + 134} ${cx - 27} ${cy + 109}
+          C${cx - 88} ${cy + 103} ${cx - 128} ${cy + 65} ${cx - 119} ${cy + 6}
+          C${cx - 130} ${cy - 53} ${cx - 98} ${cy - 100} ${cx - 23} ${cy - 111}
+          C${cx + 39} ${cy - 132} ${tipX - 23} ${Math.min(cy - 137, topY - 23)} ${tipX} ${topY} Z`;
+      }
+      createSvgElement("path", {
+        d: path, fill: "#bcece6", stroke: "#168c8c", "stroke-width": 4, "stroke-linejoin": "round"
+      }, outline);
+      const nucleusX = cx - 21 * internal;
+      createSvgElement("path", {
+        d: `M${nucleusX - 57} ${cy - 13} C${nucleusX - 83} ${cy + 17} ${nucleusX - 44} ${cy + 52} ${nucleusX - 14} ${cy + 39}
+          C${nucleusX + 12} ${cy + 23} ${nucleusX - 12} ${cy + 8} ${nucleusX - 16} ${cy - 4}
+          C${nucleusX - 21} ${cy - 19} ${nucleusX - 37} ${cy - 26} ${nucleusX - 57} ${cy - 13}Z`,
+        fill: "#7ac6c7", stroke: "#478f99", "stroke-width": 2
+      }, outline);
+      drawText("phagocyte", cx - 36, cy - 65, "svg-small-label", "middle", outline);
+    }
+
+    function drawMastCellBase(progress) {
       const g = createSvgElement("g", {});
       createSvgElement("ellipse", {
-        cx: x,
-        cy: y,
-        rx: 116,
-        ry: 88,
-        fill: "#b8eee8",
-        stroke: "#168c8c",
-        "stroke-width": 4
+        cx: 500, cy: 360, rx: 245, ry: 132, fill: "#d9c4f2",
+        stroke: "#7652a6", "stroke-width": 4
       }, g);
-      createSvgElement("circle", {
-        cx: x - 25,
-        cy: y + 2,
-        r: 31,
-        fill: "#87d7d3",
-        stroke: "#47a9a6",
-        "stroke-width": 2
-      }, g);
-      drawText("phagocyte", x - 16, y - 108, "svg-small-label");
-      return g;
-    }
-
-    function drawEngulfmentPocket(phagocyteX, y, microbeX, progress) {
-      if (progress <= 0) return;
-      const wrap = ease(segment(progress, 0, 0.58));
-      const close = ease(segment(progress, 0.48, 1));
-      const pocketEdge = lerp(phagocyteX + 102, microbeX + 70, wrap);
-      const gap = lerp(54, 8, close);
-      createSvgElement("path", {
-        d: `M ${phagocyteX + 80} ${y - 58}
-            C ${phagocyteX + 120} ${y - 68}, ${pocketEdge} ${y - 58}, ${microbeX + 18} ${y - gap}
-            M ${phagocyteX + 80} ${y + 58}
-            C ${phagocyteX + 120} ${y + 68}, ${pocketEdge} ${y + 58}, ${microbeX + 18} ${y + gap}`,
-        fill: "none",
-        stroke: "#168c8c",
-        "stroke-width": 5,
-        "stroke-linecap": "round"
-      });
-      if (close > 0) {
-        createSvgElement("ellipse", {
-          cx: microbeX,
-          cy: y,
-          rx: 76,
-          ry: 55,
-          fill: `rgba(184, 238, 232, ${close * 0.18})`,
-          stroke: "#168c8c",
-          "stroke-width": 4,
-          opacity: close
-        });
-      }
-    }
-
-    function drawMastCellBase(releaseProgress = 0) {
-      const g = createSvgElement("g", {});
       createSvgElement("ellipse", {
-        cx: 500,
-        cy: 360,
-        rx: 245,
-        ry: 132,
-        fill: "#d9c4f2",
-        stroke: "#7652a6",
-        "stroke-width": 4
+        cx: 500, cy: 360, rx: 240, ry: 127, fill: "none",
+        stroke: "#eee2fa", "stroke-width": 2
       }, g);
-      drawText("mast cell", 500, 450, "svg-label");
-      const granules = [
-        [315, 376], [356, 421], [415, 360], [492, 414],
-        [540, 353], [612, 420], [673, 371]
+      drawText("mast cell", 500, 456, "svg-label");
+
+      const storedGranules = [[415, 360], [492, 414], [540, 353], [612, 420]];
+      storedGranules.forEach(([x, y]) => drawHistamineGranule(x, y, 0, g));
+
+      const releasingGranules = [
+        { x: 315, y: 376, angle: 197, delay: 0 },
+        { x: 673, y: 371, angle: -5, delay: .02 },
+        { x: 356, y: 421, angle: 151, delay: .045 }
       ];
-      granules.forEach(([gx, gy], index) => {
-        createSvgElement("circle", {
-          cx: gx,
-          cy: gy,
-          r: 13,
-          fill: "#eee5f8",
-          stroke: "#7652a6",
-          "stroke-width": 2,
-          opacity: 1 - releaseProgress * 0.55
-        }, g);
-        createSvgElement("circle", {
-          cx: gx,
-          cy: gy,
-          r: lerp(7, 3, releaseProgress),
-          fill: "#8f63b8",
-          stroke: "#5d3c82",
-          "stroke-width": 1.5,
-          opacity: 1 - releaseProgress * 0.55
-        }, g);
-      });
-      const releaseSites = [[350, 278], [405, 244], [465, 230], [525, 230], [590, 244], [650, 278]];
-      releaseSites.forEach(([sx, sy], index) => {
-        for (let particle = 0; particle < 2; particle++) {
-          const travel = ease(clamp(releaseProgress * 1.25 - particle * 0.12));
-          const direction = index < 3 ? -1 : 1;
-          createSvgElement("circle", {
-            cx: sx + direction * (22 + index * 3 + particle * 15) * travel,
-            cy: sy - (70 + index * 5 + particle * 20) * travel,
-            r: 4,
-            fill: "#9b59b6",
-            stroke: "#5d3c82",
-            "stroke-width": 1,
-            opacity: travel
-          }, g);
-        }
-      });
-      if (releaseProgress > 0.2) {
-        drawText("histamine", 698, 245, "svg-small-label");
-        drawText("inflammatory mediators", 698, 268, "svg-small-label");
+      releasingGranules.forEach(site => drawMastGranuleRelease(site, progress, g));
+
+      if (progress < .83) {
+        createSvgElement("path", {
+          d: "M475 331 L425 350", fill: "none", stroke: "#7652a6", "stroke-width": 1.5
+        });
+        drawText("Histamine granules", 475, 322, "svg-small-label", "start");
       }
-      return g;
+      if (progress > .90) {
+        drawText("Released histamine", 810, 298, "svg-small-label");
+      }
+    }
+
+    function drawHistamineGranule(x, y, rotation, parent) {
+      const g = createSvgElement("g", {
+        transform: `translate(${x} ${y}) rotate(${rotation})`,
+        "data-role": "histamine-granule"
+      }, parent);
+      createSvgElement("circle", {
+        r: 14, fill: "#f4e4f5", stroke: "#7652a6", "stroke-width": 2
+      }, g);
+      [[-5, -4], [4, -5], [-4, 5], [5, 4]].forEach(([cx, cy]) => {
+        drawHistamineDot(cx, cy, g);
+      });
+    }
+
+    function drawHistamineDot(cx, cy, parent) {
+      createSvgElement("circle", {
+        cx, cy, r: 3.4, fill: "#a13e86", stroke: "#682c67", "stroke-width": .8
+      }, parent);
+    }
+
+    function drawMastGranuleRelease(site, progress, parent) {
+      const radii = polarVector(site.angle, 1);
+      const membraneX = 500 + 245 * radii.x;
+      const membraneY = 360 + 132 * radii.y;
+      const normal = Math.atan2(radii.y / 132, radii.x / 245) * 180 / Math.PI;
+      const inward = polarVector(normal, -14);
+      const localProgress = progress - site.delay;
+      const travel = ease(segment(localProgress, .65, .80));
+
+      if (travel < 1) {
+        drawHistamineGranule(
+          lerp(site.x, membraneX + inward.x, travel),
+          lerp(site.y, membraneY + inward.y, travel), normal, parent
+        );
+        return;
+      }
+
+      const g = createSvgElement("g", {
+        transform: `translate(${membraneX} ${membraneY}) rotate(${normal})`,
+        "data-role": "mast-fusion-site"
+      }, parent);
+      const opening = lerp(3, 10, ease(segment(localProgress, .80, .89)));
+      const depth = lerp(24, 5, ease(segment(localProgress, .90, .955)));
+      createSvgElement("path", {
+        d: `M-3 ${-opening - 1} V${opening + 1}`,
+        fill: "none", stroke: "#d9c4f2", "stroke-width": 11
+      }, g);
+      createSvgElement("path", {
+        d: `M0 ${-opening} C-9 ${-opening} -${depth} -12 -${depth} 0
+          C-${depth} 12 -9 ${opening} 0 ${opening}`,
+        fill: "#fffafd", stroke: "#7652a6", "stroke-width": 3,
+        "stroke-linecap": "round", "data-role": "mast-fusion-pore"
+      }, g);
+
+      for (let i = 0; i < 4; i++) {
+        const release = ease(segment(localProgress, .82 + i * .012, .935 + i * .007));
+        const spread = i - 1.5;
+        const dots = createSvgElement("g", {
+          "data-role": "mast-histamine-particle"
+        }, g);
+        drawHistamineDot(lerp(-13 + (i % 2) * 5, 42 + (i % 2) * 19, release),
+          lerp(spread * 3.5, spread * 15, release), dots);
+      }
     }
 
     function mastReceptorPoints() {
@@ -915,23 +919,32 @@
       const cy = 360;
       const rx = 245;
       const ry = 132;
-      return [335, 415, 495, 575, 655].map(x => ({
-        x,
-        y: cy - ry * Math.sqrt(1 - Math.pow((x - cx) / rx, 2))
-      }));
+      return [337, 415, 495, 575, 653].map(x => {
+        const y = cy - ry * Math.sqrt(1 - ((x - cx) / rx) ** 2);
+        const outwardDeg = Math.atan2((y - cy) / ry ** 2, (x - cx) / rx ** 2) * 180 / Math.PI;
+        const extension = polarVector(outwardDeg, 18);
+        return { x, y, outwardDeg, tipX: x + extension.x, tipY: y + extension.y };
+      });
     }
 
-    function drawMastReceptors() {
-      mastReceptorPoints().forEach((p, index) => {
-        createSvgElement("path", {
-          d: `M ${p.x - 12} ${p.y + 25} L ${p.x - 12} ${p.y + 7} Q ${p.x} ${p.y - 5}, ${p.x + 12} ${p.y + 7} L ${p.x + 12} ${p.y + 25}`,
-          fill: "none",
-          stroke: "#7a4d2b",
-          "stroke-width": 4,
-          "stroke-linecap": "round"
+    function drawMastReceptors(receptors) {
+      receptors.forEach((p, index) => {
+        const g = createSvgElement("g", {
+          transform: `translate(${p.x} ${p.y}) rotate(${p.outwardDeg + 90})`,
+          "data-role": "mast-receptor"
         });
+        createSvgElement("path", {
+          d: "M-5 8 L-5 -4 C-5 -8 -10 -9 -10 -15 Q-10 -21 -5 -22 Q0 -17 5 -22 Q10 -21 10 -15 C10 -9 5 -8 5 -4 V8 Q0 12 -5 8Z",
+          fill: "#c69261", stroke: "#754e37", "stroke-width": 2.1
+        }, g);
+        createSvgElement("path", {
+          d: "M-6 -13 Q-6 -9 -2 -7 V4", fill: "none", stroke: "#f9d7ae",
+          "stroke-width": 2, "stroke-linecap": "round"
+        }, g);
         if (index === 0) {
-          drawText("antibody receptor", p.x - 82, p.y + 15, "svg-small-label", "start");
+          drawText("FcεRI (IgE receptor)", 176, 227, "svg-small-label", "start");
+          createSvgElement("path", { d: `M261 231 L${p.tipX - 7} ${p.tipY - 1}`, stroke: "#755c8f",
+            fill: "none", "stroke-width": 1.6 });
         }
       });
     }
@@ -1109,60 +1122,66 @@
       drawText("NK cell", x, y - 96, "svg-small-label");
     }
 
-    function drawMembranePore(x, y, progress, label) {
+    function drawMembranePore(x, y, progress, kind) {
       const show = ease(progress);
       if (show <= 0) return;
-      const radius = lerp(4, 17, show);
-      createSvgElement("circle", {
-        cx: x,
-        cy: y,
-        r: radius + 5,
-        fill: "#fff7e8",
-        stroke: "#5a3b1e",
-        "stroke-width": 3,
-        opacity: 0.9
+      const complement = kind === "complement";
+      const color = complement ? "#55a678" : "#c18d53";
+      const edge = complement ? "#24664e" : "#86552e";
+      const membrane = complement ? (state.target === "bacterium" ? "#91bd79" : "#88b9de") : "#df99b4";
+      const lumen = complement ? "#e6f5ee" : "#fff0cf";
+      const halfWidth = lerp(6, 15, show);
+      const group = createSvgElement("g", {
+        transform: `translate(${x} ${y}) rotate(${complement ? 0 : 180})`,
+        opacity: show, "data-role": "transmembrane-pore"
       });
-      createSvgElement("circle", {
-        cx: x,
-        cy: y,
-        r: radius,
-        fill: "#23313a",
-        stroke: "#f6d27d",
-        "stroke-width": 4
-      });
-      if (label && progress > 0.35) {
-        drawText(label, x + 24, y - 24, "svg-small-label", "start");
+      // A local cutaway exposes the two membrane faces and the open channel between them.
+      for (const side of [-1, 1]) {
+        createSvgElement("path", {
+          d: `M-7 ${side * (halfWidth + 1)} V${side * 35} H7 V${side * (halfWidth + 1)}Z`,
+          fill: membrane, stroke: "#f6fafd", "stroke-width": 1.3
+        }, group);
+        for (let i = 0; i < 3; i++) {
+          const y = side * (halfWidth + 5 + i * 6);
+          for (const x of [-5, 5]) {
+            createSvgElement("circle", { cx: x, cy: y, r: 2, fill: "#fff6ed", opacity: .78 }, group);
+          }
+        }
       }
-    }
-
-    function drawMAC(x, y, progress) {
-      const show = ease(progress);
-      if (show <= 0) return;
-      const count = 9;
-      for (let i = 0; i < count; i++) {
-        const localProgress = clamp(show * count - i);
-        const angle = (Math.PI * 2 * i) / count;
-        createSvgElement("circle", {
-          cx: x + Math.cos(angle) * 18,
-          cy: y + Math.sin(angle) * 18,
-          r: 5.5,
-          fill: "#44b36a",
-          stroke: "#1f6d3a",
-          "stroke-width": 2,
-          opacity: localProgress
+      createSvgElement("path", {
+        d: `M-13 ${-halfWidth} H13 V${halfWidth} H-13Z`, fill: lumen,
+        "data-role": "pore-lumen"
+      }, group);
+      for (const side of [-1, 1]) {
+        const y = side * halfWidth;
+        createSvgElement("path", {
+          d: `M-14 ${y} Q-12 ${y + side * 5} -8 ${y + side * 6} H9
+            Q14 ${y + side * 5} 16 ${y} H-14Z`,
+          fill: color, stroke: edge, "stroke-width": 1.8
+        }, group);
+        for (const x of [-6, 0, 6]) {
+          createSvgElement("path", {
+            d: `M${x} ${y + side} v${side * 4}`,
+            fill: "none", stroke: "#fff", "stroke-opacity": .5, "stroke-width": 1
+          }, group);
+        }
+      }
+      createSvgElement("ellipse", {
+        cx: -13, cy: 0, rx: 4.5, ry: halfWidth,
+        fill: "none", stroke: edge, "stroke-width": 2.1
+      }, group);
+      createSvgElement("ellipse", {
+        cx: 13, cy: 0, rx: 5.1, ry: halfWidth,
+        fill: lumen, "fill-opacity": .52, stroke: edge, "stroke-width": 2.4
+      }, group);
+      if (progress > .55 && complement) {
+        drawText("MAC pore", x + 24, y - 30, "svg-small-label", "start");
+      } else if (progress > .55) {
+        createSvgElement("path", {
+          d: `M${x} ${y + halfWidth + 4} V${y + 53} L${x - 14} ${y + 65}`,
+          stroke: edge, fill: "none", "stroke-width": 1.5
         });
-      }
-      createSvgElement("circle", {
-        cx: x,
-        cy: y,
-        r: 15,
-        fill: "#23313a",
-        stroke: "#44b36a",
-        "stroke-width": 4,
-        opacity: show
-      });
-      if (progress > 0.55) {
-        drawText("MAC pore", x + 22, y - 24, "svg-small-label", "start");
+        drawText("perforin pore", x - 14, y + 80, "svg-small-label");
       }
     }
 
@@ -1236,22 +1255,26 @@
     function stepForOpsonization(p) {
       if (p < 0.16) return "Ready: antibody coating begins.";
       if (p < 0.42) return "1. Antibodies coat antigens on the microbe.";
-      if (p < 0.72) return "2. A phagocyte binds exposed antibody stems.";
-      return "3. The phagocyte engulfs the antibody-coated microbe.";
+      if (p < 0.54) return "2. A phagocyte approaches the coated microbe.";
+      if (p < 0.62) return "3. Fc receptors bind the exposed antibody stems.";
+      if (p < 0.87) return "4. Pseudopods extend around the microbe, forming a phagocytic cup.";
+      return "5. The cup seals, enclosing the microbe in a phagosome.";
     }
 
     function stepForAgglutination(p) {
       if (p < 0.2) return "Ready: microbes are separate.";
-      if (p < 0.48) return "1. Antibodies bind antigens on different microbes.";
-      if (p < 0.82) return "2. Antibody bridges pull microbes into a clump.";
+      if (p < 0.48) return "1. One antibody tip binds a surface antigen.";
+      if (p < 0.85) return "2. As microbes meet, free antibody tips bind and cross-link them.";
       return "3. The clump is easier for the body to clear.";
     }
 
     function stepForMast(p) {
       if (p < 0.18) return "Ready: mast cell displays antibody receptors.";
       if (p < 0.43) return "1. IgE stems bind mast cell receptors.";
-      if (p < 0.68) return "2. Antigen cross-links exposed antibody tips.";
-      return "3. Cross-linking triggers mediator release.";
+      if (p < 0.65) return "2. Antigen cross-links exposed antibody tips.";
+      if (p < 0.80) return "3. Histamine granules move to the membrane.";
+      if (p < 0.86) return "4. Granule membranes fuse with the cell membrane.";
+      return "5. Histamine is released outside the mast cell.";
     }
 
     function stepForComplement(p) {
@@ -1324,49 +1347,64 @@
         stroke: "#e2ecf0"
       });
 
-      const coatOpacity = segment(progress, 0.12, 0.34);
-      const phagoMove = ease(segment(progress, 0.42, 0.7));
-      const engulf = ease(segment(progress, 0.72, 1));
-      const phagoX = lerp(142, 390, phagoMove);
-      const microbeX = lerp(540, phagoX + 35, engulf);
+      const coatOpacity = segment(progress, 0.12, 0.36);
+      const approach = ease(segment(progress, 0.36, 0.54));
+      const wrapping = ease(segment(progress, 0.62, 0.87));
+      const internal = ease(segment(progress, 0.87, 1));
+      const sealed = progress >= 0.87;
+      const targetScale = 0.84;
+      const x = lerp(580, 444, internal);
+      const y = 247;
+      const radiusX = state.target === "bacterium" ? 109 : 88;
+      const radiusY = 83;
+      const cx = lerp(205, 580 - radiusX - 114, approach);
+      const cup = {
+        x, y, rx: radiusX, ry: radiusY,
+        opening: sealed ? 0 : lerp(160, 5, wrapping)
+      };
 
-      // Opsonization marks the microbe; the phagocyte recognizes the antibody Fc stems,
-      // not the antigen-binding Fab tips.
-      drawPhagocyte(phagoX, 250, engulf);
-
-      const microbeScale = lerp(1, 0.76, engulf);
-      const microbeOpacity = lerp(1, 0.92, engulf);
-      const sites = drawMicrobe(state.target, microbeX, 250, microbeScale, {
-        label: true,
-        opacity: microbeOpacity
-      });
-
-      const antibodyGeometries = [];
+      drawPhagocyte(cx, y, progress >= 0.54 ? cup : null, internal);
+      if (sealed) {
+        createSvgElement("ellipse", {
+          cx: x, cy: y, rx: radiusX, ry: radiusY,
+          fill: "#ecfaf7", stroke: "#168c8c", "stroke-width": 4,
+          "data-role": "phagosome"
+        });
+      }
+      const sites = drawMicrobe(state.target, x, y, targetScale, { label: false });
       if (coatOpacity > 0) {
-        const indices = state.target === "bacterium" ? [0, 1, 2, 6] : [0, 1, 6, 7];
-        indices.forEach((index, i) => {
-          const site = sites[index];
-          antibodyGeometries.push(drawAntibodyAtSurface(site.x, site.y, site.outwardDeg, 0.76 * microbeScale, {
-            opacity: coatOpacity * (1 - engulf * 0.45),
-            showLabels: i === 1 && progress < 0.55
-          }));
-        });
+        const receptors = sites.map((site) => drawAntibodyAtSurface(
+          site.x, site.y, site.outwardDeg, 0.55, { opacity: coatOpacity }
+        ));
+        if (!sealed && progress >= 0.54) {
+          receptors.forEach((geom) => drawFcReceptor(cup, geom, 1));
+        }
       }
 
-      if (progress > 0.56 && antibodyGeometries.length) {
-        const bindOpacity = segment(progress, 0.56, 0.74);
-        antibodyGeometries.slice(0, 3).forEach((geom, i) => {
-          drawFcBindingLine(
-            { x: phagoX + 93, y: 220 + i * 28 },
-            geom.fcEnd,
-            "",
-            bindOpacity * (1 - engulf)
-          );
+      if (progress >= 0.54 && progress < 0.64) {
+        const anchor = cupPoint(cup, 180);
+        drawText("Fc receptor", anchor.x - 65, 345, "svg-small-label");
+        createSvgElement("line", {
+          x1: anchor.x - 28, y1: 331, x2: anchor.x, y2: anchor.y,
+          stroke: "#426771", "stroke-width": 1.8
         });
       }
-      drawEngulfmentPocket(phagoX, 250, microbeX, engulf);
-      if (engulf > 0.58) {
-        drawText("engulfment", 528, 116, "svg-label");
+      if (progress >= 0.62 && !sealed) {
+        const tip = cupPoint(cup, -cup.opening);
+        const labelX = Math.max(480, tip.x + 62);
+        drawText("pseudopod", labelX, 113, "svg-small-label", "start");
+        createSvgElement("path", {
+          d: `M${labelX + 3} 120 L${tip.x + 12} ${tip.y - 10}`,
+          fill: "none", stroke: "#426771", "stroke-width": 1.8
+        });
+      } else if (sealed) {
+        drawText("phagosome", x, 392, "svg-label");
+        createSvgElement("line", {
+          x1: x, y1: 372, x2: x, y2: y + radiusY,
+          stroke: "#426771", "stroke-width": 1.8
+        });
+      } else {
+        drawText(state.target, x, y + 100, "svg-small-label");
       }
     }
 
@@ -1375,41 +1413,42 @@
       captionText.innerHTML = captions.agglutination;
       setStep(stepForAgglutination(progress));
 
-      const clump = ease(segment(progress, 0.45, 0.85));
-      const initial = [
-        [255, 162], [516, 145], [735, 245], [350, 360], [638, 356]
+      const clump = ease(segment(progress, 0.38, 0.85));
+      const scale = .68;
+      const offsets = transformedMicrobeSites(state.target, 0, 0, scale);
+      const horizontal = state.target === "bacterium" ? [4, 0] : [3, 7];
+      const downward = [5, 1];
+      const links = [
+        { a: 0, b: 1, sites: horizontal, angle: 0, sign: 1 },
+        { a: 1, b: 2, sites: horizontal, angle: 0, sign: -1 },
+        { a: 0, b: 3, sites: downward, angle: 90, sign: -1 },
+        { a: 1, b: 4, sites: downward, angle: 90, sign: 1 }
       ];
-      const final = [
-        [430, 225], [510, 202], [582, 254], [455, 316], [548, 330]
-      ];
-      const positions = initial.map((p, i) => ({
-        x: lerp(p[0], final[i][0], clump),
-        y: lerp(p[1], final[i][1], clump)
+      const packed = [{ x: 350, y: 210 }];
+      for (const { a, b, sites, angle } of links) {
+        const from = offsets[sites[0]];
+        const to = offsets[sites[1]];
+        const span = polarVector(angle, bridgeTipSpan);
+        packed[b] = { x: packed[a].x + from.x + span.x - to.x, y: packed[a].y + from.y + span.y - to.y };
+      }
+      const separation = [[-106, -56], [3, -89], [115, -32], [-125, 66], [112, 71]];
+      const positions = packed.map((p, i) => ({
+        x: p.x + separation[i][0] * (1 - clump),
+        y: p.y + separation[i][1] * (1 - clump)
+      }));
+      const sites = positions.map((p, i) => drawMicrobe(state.target, p.x, p.y, scale, {
+        label: i === 0 && progress < .28
       }));
 
-      // Agglutination uses the two Fab arms of an antibody to cross-link antigens
-      // on separate microbes, forming a larger aggregate.
-      positions.forEach((p, i) => {
-        drawMicrobe(state.target, p.x, p.y, 0.72, {
-          label: i === 0 && progress < 0.28
-        });
-      });
-
-      const bridgeOpacity = segment(progress, 0.2, 0.48);
+      const bridgeOpacity = segment(progress, .19, .38);
       if (bridgeOpacity > 0) {
-        const pairs = [[0, 1, 1], [1, 2, -1], [0, 3, -1], [3, 4, 1], [2, 4, -1]];
-        pairs.forEach(([a, b, sign], i) => {
-          const pa = positions[a];
-          const pb = positions[b];
-          const dx = pb.x - pa.x;
-          const dy = pb.y - pa.y;
-          const len = Math.hypot(dx, dy) || 1;
-          const radius = state.target === "bacterium" ? 60 : 48;
-          const pointA = { x: pa.x + dx / len * radius, y: pa.y + dy / len * radius };
-          const pointB = { x: pb.x - dx / len * radius, y: pb.y - dy / len * radius };
-          drawBridgeAntibody(pointA, pointB, sign, bridgeOpacity);
-          if (i === 0 && progress < 0.65) {
-            drawText("one antibody bridges two microbes", (pointA.x + pointB.x) / 2, (pointA.y + pointB.y) / 2 - 58, "svg-small-label");
+        links.forEach(({ a, b, sites: pair, angle, sign }, i) => {
+          const from = sites[a][pair[0]];
+          const to = sites[b][pair[1]];
+          const facing = Math.atan2(to.y - from.y, to.x - from.x) * 180 / Math.PI;
+          drawBridgeAntibody(from, lerp(facing, angle, clump), sign, bridgeOpacity);
+          if (i === 0 && progress > .70) {
+            drawText("antibody cross-link", from.x + 16, from.y - 55, "svg-small-label");
           }
         });
       }
@@ -1435,20 +1474,19 @@
       captionText.innerHTML = captions.mast;
       setStep(stepForMast(progress));
 
-      const release = ease(segment(progress, 0.68, 1));
-      drawMastCellBase(release);
-      drawMastReceptors();
+      const receptors = mastReceptorPoints();
+      drawMastCellBase(progress);
+      drawMastReceptors(receptors);
 
       // In mast cell sensitization, IgE binds "backwards": its Fc stem docks
       // on the mast cell receptor while the Fab tips point outward for antigen binding.
       const bind = ease(segment(progress, 0.12, 0.42));
-      const receptors = mastReceptorPoints();
       const geometries = receptors.map((target, i) => {
         const startX = target.x + (i - 2) * 18;
         const startY = 185 + (i % 2) * 18;
-        const fcX = lerp(startX, target.x, bind);
-        const fcY = lerp(startY, target.y, bind);
-        return drawIgEByFc(fcX, fcY, -90, 0.82, segment(progress, 0.04, 0.18));
+        const fcX = lerp(startX, target.tipX, bind);
+        const fcY = lerp(startY, target.tipY, bind);
+        return drawIgEByFc(fcX, fcY, lerp(-90, target.outwardDeg, bind), 0.82, segment(progress, 0.04, 0.18));
       });
 
       if (progress > 0.2 && progress < 0.48) {
@@ -1458,9 +1496,9 @@
 
       const cross = segment(progress, 0.45, 0.65);
       if (cross > 0) {
-        drawAntigenCrosslink(geometries[1].fabRight, geometries[2].fabLeft, cross);
-        drawAntigenCrosslink(geometries[2].fabRight, geometries[3].fabLeft, cross);
-        drawText("antigen cross-link", 500, 182, "svg-small-label");
+        drawAntigenCrosslink(geometries[1].fabLeft, geometries[2].fabRight, cross);
+        drawAntigenCrosslink(geometries[2].fabLeft, geometries[3].fabRight, cross);
+        drawText("antigen cross-link", 500, 149, "svg-small-label");
       }
     }
 
@@ -1543,7 +1581,7 @@
 
         const cascade = segment(progress, 0.42, 0.62);
         if (cascade > 0) {
-          const macX = state.target === "bacterium" ? microbeX + 86 : microbeX + 62;
+          const macX = state.target === "bacterium" ? microbeX + 78 * microbeScale : microbeX + 50 * microbeScale;
           const macY = microbeY + 4;
           drawArrowLine(c1X + 38, c1Y + 10, macX - 42, macY - 34, "#43a047", 3, "5 6");
           const nodeX = lerp(c1X + 70, macX - 76, ease(cascade));
@@ -1564,9 +1602,9 @@
         }
 
         const macProgress = segment(progress, 0.62, 0.82);
-        const macX = state.target === "bacterium" ? microbeX + 86 : microbeX + 62;
+        const macX = state.target === "bacterium" ? microbeX + 78 * microbeScale : microbeX + 50 * microbeScale;
         const macY = microbeY + 4;
-        drawMAC(macX, macY, macProgress);
+        drawMembranePore(macX, macY, macProgress, "complement");
         drawMicrobeDamage(microbeX, microbeY, state.target, lysis);
       }
     }
@@ -1611,21 +1649,21 @@
         }
       ]);
 
-      if (bindProgress > 0.55) {
+      if (bindProgress > 0.55 && progress < 0.54) {
         drawText("NK binds antibody stems", nkX + 90, cellY - 72, "svg-small-label", "start");
       }
 
       const poreX = cellX - cellRadius;
       const poreY = cellY;
       const perforin = segment(progress, 0.54, 0.64);
-      if (perforin > 0) {
+      if (perforin > 0 && progress < 0.70) {
         drawMediatorDots(nkX + 75, cellY - 4, poreX - 14, poreY - 4, perforin, "perforin");
       }
-      drawMembranePore(poreX, poreY, segment(progress, 0.58, 0.7), "pore");
+      drawMembranePore(poreX, poreY, segment(progress, 0.58, 0.7), "perforin");
 
-      const granzyme = segment(progress, 0.66, 0.82);
+      const granzyme = segment(progress, 0.70, 0.82);
       if (granzyme > 0) {
-        drawMediatorDots(poreX - 18, poreY + 18, poreX + 66, poreY + 10, granzyme, "granzyme enters");
+        drawMediatorDots(poreX - 18, poreY, poreX + 66, poreY, granzyme, "granzyme enters");
       }
     }
 
@@ -1680,7 +1718,7 @@
       }
       state.playing = true;
       playButton.textContent = "Pause animation";
-      const duration = state.functionName === "mast" ? 6200 : 5600;
+      const duration = state.functionName === "opsonization" ? 8500 : state.functionName === "mast" ? 6200 : 5600;
       let startTime = null;
 
       function frame(time) {
