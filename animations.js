@@ -1,4 +1,11 @@
 window.ANIMATIONS = [
+    {
+    "title": "Krebs Cycle, Reverse Krebs Cycle, and the Origin of Life",
+    "category": "Cell_Biology_Chemistry",
+    "categoryLabel": "Cell Biology Chemistry",
+    "file": "krebs_reverse_krebs_simplified.html",
+    "url": "animations/Cell_Biology_Chemistry/krebs_reverse_krebs_simplified.html"
+  },
   {
     "title": "Cranial Parasympathetic Pathways",
     "category": "Anatomy_Nervous_System",
