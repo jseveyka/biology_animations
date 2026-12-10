@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LINE and SINE Retrotransposition</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7f3;color:#1c3332;font:17px/1.45 system-ui,sans-serif}main{max-width:1420px;margin:auto;padding:clamp(16px,2.4vw,36px)}h1,h2,p{margin:0}h1{font:600 clamp(28px,3.3vw,46px)/1.08 Georgia,serif;letter-spacing:-.035em}header strong{display:block;font-size:16px;margin:9px 0 3px}header p{color:#485e5b}.layout{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;margin-top:22px}nav{display:flex;flex-direction:column;gap:3px}button{font:inherit;cursor:pointer;color:inherit;border:1px solid #c4d1cc;background:white;border-radius:8px;padding:9px 14px}button:hover{background:#eaf1ec}button:focus-visible,input:focus-visible{outline:3px solid #168173;outline-offset:2px}button:disabled{opacity:.45;cursor:default}nav button{display:flex;align-items:center;text-align:left;gap:11px;font-size:16px;border:0;background:transparent;padding:9px}nav span{width:26px;height:26px;display:grid;place-items:center;font:600 14px system-ui;border:1px solid #bdcbc5;border-radius:50%;flex:none}nav [aria-current=step]{background:#dfece5;font-weight:650}nav [aria-current=step] span,#play{background:#175b50;color:white;border-color:#175b50}.card{min-width:0;background:#fff;border:1px solid #cbd6d0;border-radius:14px;overflow:hidden}.intro{padding:18px 23px 8px}.kicker{font:700 13px system-ui;letter-spacing:.09em;color:#4c6862;text-transform:uppercase}h2{font:600 clamp(22px,2vw,28px)/1.2 Georgia,serif;margin:5px 0 8px}.intro p{max-width:84ch;font-size:18px}.scene{overflow-x:auto}svg{display:block;width:100%;min-width:730px;height:auto}svg text{font:600 20px system-ui,sans-serif;fill:#243e3a}svg .region{font:650 15px system-ui;letter-spacing:.07em;fill:#607570}.toolbar{border-top:1px solid #d6dfda;background:#f8faf7;display:flex;align-items:center;gap:8px;padding:13px 18px;flex-wrap:wrap}.toolbar label{display:flex;align-items:center;gap:8px;font-size:16px}.toolbar label:last-child{margin-left:auto}input[type=checkbox]{width:17px;height:17px}input{width:90px;accent-color:#175b50}output{width:38px;font-variant-numeric:tabular-nums}.note{font-size:16px;color:#4d625d;margin:14px 0 0}.track{height:3px;background:#e0e9e4}.track div{height:100%;background:#4d8879;width:0}@media(max-width:1050px){.layout{grid-template-columns:minmax(0,1fr);gap:10px}nav{flex-direction:row;flex-wrap:wrap;gap:5px}nav button{font-size:0;gap:0;padding:3px}nav [aria-current=step]{font-size:15px;gap:7px;padding-right:10px}}@media(max-width:650px){main{padding:13px}.intro,.toolbar{padding:12px}.toolbar label{margin-left:0}.intro p{font-size:17px}}
+</style></head><body><main><header><h1>LINE and SINE Retrotransposition</h1><strong>Animation Prompted by Jerred Seveyka for his biology class.</strong><p>How LINE elements provide the machinery to copy themselves and Alu elements into new locations in the human genome.</p></header>
+<div class="layout"><nav id="steps" aria-label="Animation steps"></nav><section class="card"><div class="intro" aria-live="polite"><div class="kicker" id="count"></div><h2 id="title"></h2><p id="explanation"></p></div><div class="scene" tabindex="0" aria-label="Molecular animation, scroll horizontally on small screens"><svg viewBox="0 0 960 326" role="img" aria-labelledby="desc"><title id="desc"></title><g id="drawing"></g></svg></div><div class="track"><div id="progress"></div></div><div class="toolbar"><button id="prev">Previous Step</button><button id="play">Play</button><button id="next">Next Step</button><button id="reset">Reset</button><label><input id="auto" type="checkbox" checked> Auto-advance</label><label>Speed <input id="speed" type="range" min=".5" max="2" step=".25" value="1"><output id="rate">1×</output></label></div></section></div><p class="note"><strong>In living cells,</strong> copying starts at a nick in target DNA. Reverse transcription and insertion are coupled. The animation slows down strand synthesis and repair so each can be followed separately.</p></main>
+<script>
+'use strict';
+const steps=[
+['Original elements','LINE and SINE elements in the genome','LINE and SINE elements are repetitive DNA sequences found throughout the human genome. Intact LINE elements encode machinery that allows them to make additional copies of themselves, whereas SINE elements depend on LINE machinery.',6],
+['Transcription','Transcription of both LINE and SINE','RNA polymerases transcribe both LINE and SINE DNA into single-stranded RNA molecules.',8],
+['Translation','Translation of LINE RNA produces reverse transcriptase','The LINE RNA is translated by ribosomes to produce reverse transcriptase. SINE RNA does not encode this enzyme and must obtain it from LINE machinery.',10],
+['RNA association','LINE-produced enzymes associate with both RNAs','Reverse transcriptase produced by LINE can act on LINE RNA. SINE RNA can also recruit this machinery even though it cannot produce reverse transcriptase itself.',7],
+['Reverse transcription','Reverse transcriptase copies LINE and SINE RNA into DNA','Reverse transcriptase uses LINE RNA and SINE RNA as templates to synthesize complementary DNA. Both new copies are produced using machinery encoded by LINE.',11],
+['LINE insertion','A new LINE copy is integrated into target DNA','The new LINE DNA becomes integrated into a different region of the genome. Complementary DNA synthesis and repair complete the insertion, producing an additional LINE copy.',8],
+['SINE insertion','A new SINE copy is integrated into target DNA','The SINE DNA becomes integrated into another location in the genome. Although SINE cannot produce its own reverse transcriptase, it can increase its copy number by borrowing LINE machinery.',8],
+['New copies','Both LINE and SINE gain new copies','LINE elements can produce machinery that allows them to generate new copies of themselves. SINE elements such as Alu borrow LINE machinery to generate new copies. Both increase in copy number through an RNA intermediate.',7]];
+const $=id=>document.getElementById(id), neutral='#657d88', rt='#b74449', targetY=287;
+const lanes=[{name:'LINE',a:410,d:-1,w:176,c:'#bd5718',r:'#d97a28'},{name:'SINE',a:650,d:1,w:88,c:'#78469a',r:'#9c61b6'}];
+const lerp=(a,b,t)=>a+(b-a)*t,clamp=x=>Math.max(0,Math.min(1,x));
+function between(x,a,b){const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
+function wave(x){return 5*Math.sin(x*Math.PI/22)}
+function ripple(x){return 3*Math.sin(x/10)}
+let ink=[];
+function path(points,c,width=3){if(points.length<2)return;ink.push('<path d="M'+points.map(([x,y])=>x.toFixed(2)+' '+y.toFixed(2)).join(' L')+'" fill="none" stroke="'+c+'" stroke-width="'+width+'" stroke-linecap="round" stroke-linejoin="round"/>')}
+function curve(start,end,point,c,width){if(end<=start)return;let pts=[];for(let s=start;s<end;s+=3)pts.push(point(s));pts.push(point(end));path(pts,c,width)}
+function label(x,y,s,anchor='middle',cls=''){ink.push('<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" class="'+cls+'">'+s+'</text>')}
+function group(opacity,fn){if(opacity<=0)return;ink.push('<g opacity="'+opacity+'">');fn();ink.push('</g>')}
+// Sample flanks in material coordinates so that paired bases travel with their backbone.
+function dna(lo,hi,y,c,shift=0,topLo=lo,topHi=hi){
+ const pt=(x,sign)=>[x+shift,y+sign*wave(x)];
+ for(let x=Math.ceil(topLo/8)*8;x<topHi;x+=8)path([pt(x,-1),pt(x,1)],c,2);
+ curve(topLo,topHi,x=>pt(x,-1),c,3.5);curve(lo,hi,x=>pt(x,1),c,3.5);
+}
+function shape(x,y,d,c,scale=1){ink.push('<g transform="translate('+x+' '+y+') scale('+scale+')"><path d="'+d+'" fill="'+c+'" stroke="#243533" stroke-opacity=".5" stroke-width="1.6"/></g>')}
+function enzyme(x,y,scale=1){shape(x,y,'M-15 -5Q-18 -16 -7 -16Q0 -20 6 -12Q18 -14 17 -2Q22 9 11 11Q5 14 0 6Q-5 2 -9 10Q-20 10 -15 -5Z',rt,scale)}
+function polymerase(x,y){shape(x,y,'M-19 -6Q-22 -16 -9 -17L5 -15Q18 -17 19 -4L13 7Q11 17 -2 16L-15 11Z','#39998a')}
+function ribosome(x,y){shape(x,y,'M-23 -2Q-26 -20 -8 -23Q10 -29 20 -13L23 -2Q4 5 -23 -2Z','#a49a83');shape(x,y,'M-22 4Q0 0 22 4Q20 17 4 16L-10 15Q-20 14 -22 4Z','#c4baa3')}
+function rna(start,end,point,c,baseDir=1){curve(start,end,point,c,3.6);for(let s=Math.ceil(start/8)*8;s<=end;s+=8){let [x,y]=point(s);path([[x,y],[x+1,y+7*baseDir]],c,2.3)}}
+let step=0,elapsed=0,running=false,automatic=false,last=null;
+function phase(i,t){return step>i?1:step<i?0:t}
+function render(){
+ ink=[];const t=clamp(elapsed/steps[step][3]),tr=phase(1,t),tl=phase(2,t),assoc=phase(3,t),copy=phase(4,t);
+ label(30,39,'SOURCE DNA','start','region');label(30,318,'TARGET DNA','start','region');
+ let end=30;
+ for(const l of lanes){let lo=Math.min(l.a,l.a+l.d*l.w),hi=lo+l.w;dna(end,lo,63,neutral);dna(lo,hi,63,l.c);label((lo+hi)/2,39,l.name==='LINE'?'LINE-1':'SINE (Alu)');end=hi}
+ dna(end,930,63,neutral);
+ const opening=lanes.map((l,i)=>between(phase(i+5,t),.07,.56)*l.w);
+ const nick=between(copy,.12,.3);
+ // The central flank stays fixed. The two outer flanks move outwards as each site opens.
+ dna(204,410,targetY,neutral,-opening[0],204,410-7*nick*(1-opening[0]/176));
+ dna(410,650,targetY,neutral);dna(650,842,targetY,neutral,opening[1],650+7*nick*(1-opening[1]/88),842);
+ for(const [i,l] of lanes.entries()){
+  const ins=phase(i+5,t),lo=Math.min(l.a,l.a+l.d*l.w),hi=lo+l.w;
+  const grow=between(tr,.03,.73),release=between(tr,.73,.97);
+  const dock=between(copy,0,.32),made=between(copy,.32,.88),settle=between(ins,.32,.72),repair=between(ins,.65,.96);
+  const tip=lo+l.w*grow, freeY=lerp(88,151,release);
+  // The RNA follows polymerase, then docks with its complementary strand at the target nick.
+  function templateY(x){
+   const s=(x-l.a)*l.d/l.w;
+   return lerp(freeY+ripple(x),targetY-wave(l.a)-15-66*s+ripple(x)-ripple(l.a),dock);
+  }
+  function product(s){
+   const x=l.a+l.d*s;
+   const raised=targetY-wave(l.a)-66*s/l.w+ripple(x)-ripple(l.a);
+   return [x,lerp(raised,targetY-wave(x),settle)];
+  }
+  const visibleRNA=(1-between(ins,.02,.33))*grow;
+  group(visibleRNA,()=>{
+   rna(lo,tip,x=>[x,templateY(x)],l.r);
+   if(release>.5&&dock<.75)label((lo+hi)/2,125,l.name+' RNA');
+  });
+  if(step===1)group(1-between(tr,.70,.78),()=>{polymerase(tip,78);if(i===0)label(tip,122,'RNA polymerase')});
+  // Complementary bases bridge the RNA and nascent DNA, then disappear as the template leaves.
+  group(1-between(ins,.02,.33),()=>{for(let s=8;s<l.w*made;s+=8){const [x,y]=product(s);path([[x,templateY(x)+8],[x,y]],l.c,2)}});
+  curve(0,l.w*made,product,l.c,3.6);
+  if(repair>0){const point=s=>{let x=l.a+l.d*s;return [x,targetY+wave(x)]};curve(0,l.w*repair,point,l.c,3.6);
+   for(let x=Math.ceil(lo/8)*8;x<hi;x+=8)if((x-l.a)*l.d<=l.w*repair)path([[x,targetY-wave(x)],[x,targetY+wave(x)]],l.c,2)}
+  if(ins>.94)label((lo+hi)/2,258,'New '+l.name+' copy');
+  else if(repair>0)label((lo+hi)/2,252,'DNA repair');
+  // Two ribosome passes on LINE RNA produce successive molecules of the same enzyme.
+  const birth=between(tl,i*.46+.03,i*.46+.43);
+  const detach=between(tl,i*.46+.26,i*.46+.44);
+  const rx=lerp(234,410,birth),ry=151+ripple(rx);
+  if(step===2&&birth>0&&birth<1){
+   ribosome(rx,ry);label(rx,106,'Ribosome');
+   const n=Math.ceil(birth*9);let pts=[];for(let j=0;j<=n;j++)pts.push([rx+Math.sin(j*1.7)*4,ry+14+j*2]);path(pts,rt,3);
+  }
+  const parkedX=i?440:315,parkedY=204;
+  const move=between(assoc,.04,.92);
+  let ex=lerp(lerp(rx,parkedX,detach),l.a,move),ey=lerp(lerp(ry+30,parkedY,detach),151+ripple(l.a)-5,move);
+  if(copy>0){ex=l.a+l.d*l.w*made;ey=templateY(ex)-5}
+  group(between(birth,.45,.96)*(1-between(copy,.88,.99)),()=>enzyme(ex,ey,lerp(.3,1,birth)));
+ }
+ if(step===2&&tl>.42||step===3&&assoc<.4)label(371,246,'Reverse Transcriptase');
+ if(step===7){label(322,168,'LINE copies   1 → 2');label(694,168,'SINE copies   1 → 2')}
+ $('drawing').innerHTML=ink.join('');$('progress').style.width=(100*t)+'%';
+}
+function sync(){
+ $('count').textContent='Step '+(step+1)+' of 8';$('title').textContent=steps[step][1];$('explanation').textContent=steps[step][2];$('desc').textContent=steps[step][1]+'. '+steps[step][2];
+ Array.from($('steps').children).forEach((b,i)=>{if(i===step)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});
+ $('prev').disabled=step===0;$('next').disabled=step===7;$('play').textContent=running?'Pause':'Play';
+}
+function select(i,auto=false){$('auto').checked=auto;step=i;elapsed=0;automatic=auto;running=i>0||auto;last=null;sync();render()}
+steps.forEach(([name],i)=>{const b=document.createElement('button');b.innerHTML='<span>'+(i+1)+'</span>'+name;b.onclick=()=>select(i);$('steps').append(b)});
+$('prev').onclick=()=>select(step-1);$('next').onclick=()=>select(step+1);$('reset').onclick=()=>{select(0);automatic=true;$('auto').checked=true};
+$('auto').onchange=()=>{automatic=$('auto').checked;if(automatic&&!running&&elapsed>=steps[step][3])select((step+1)%8,true)};
+$('play').onclick=()=>{if(running){running=false}else if(elapsed>=steps[step][3]){select(automatic?(step+1)%8:step,automatic);running=true}else{running=true}last=null;sync()};
+$('speed').oninput=()=>$('rate').textContent=Number($('speed').value)+'×';
+function frame(now){
+ if(running){
+  if(last!==null)elapsed+=Math.min(.1,(now-last)/1000)*Number($('speed').value);
+  if(elapsed>=steps[step][3]){elapsed=steps[step][3];if(automatic&&step<7){select(step+1,true)}else{running=false;sync()}}
+  render();
+ }
+ last=now;requestAnimationFrame(frame);
+}
+select(0);automatic=true;$('auto').checked=true;requestAnimationFrame(frame);
+</script></body></html>
