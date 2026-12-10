@@ -1,17 +1,17 @@
 window.ANIMATIONS = [
-        {
+         {
     "title": "CRISPR-Cas9: Bacterial Defense and Gene Editing",
-    "category": "molecular_genetics_genomic_diversity",
-    "categoryLabel": "Molecular Genetics and Genomic Diversity",
+    "category": "Molecular_Genetics_Genomic_Diversity",
+    "categoryLabel": "Molecular Genetics Genomic Diversity",
     "file": "crispr_cas9.html",
-    "url": "animations/molecular_genetics_genomic_diversity/crispr_cas9.html"
+    "url": "animations/Molecular_Genetics_Genomic_Diversity/crispr_cas9.html"
   },
   {
     "title": "LINE and SINE Retrotransposition",
-    "category": "molecular_genetics_genomic_diversity",
-    "categoryLabel": "Molecular Genetics and Genomic Diversity",
+    "category": "Molecular_Genetics_Genomic_Diversity",
+    "categoryLabel": "Molecular Genetics Genomic Diversity",
     "file": "line_sine_retrotransposition.html",
-    "url": "animations/molecular_genetics_genomic_diversity/line_sine_retrotransposition.html"
+    "url": "animations/Molecular_Genetics_Genomic_Diversity/line_sine_retrotransposition.html"
   },
     {
     "title": "Krebs Cycle, Reverse Krebs Cycle, and the Origin of Life",
