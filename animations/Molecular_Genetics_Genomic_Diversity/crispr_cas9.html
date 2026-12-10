@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CRISPR-Cas9 · Bacterial defense and gene editing</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f2;color:#182f31;font:16px/1.5 "Inter","Segoe UI",sans-serif}main{max-width:1250px;margin:auto;padding:28px clamp(16px,4vw,52px) 36px}h1,h2,p{margin:0}h1{font:500 clamp(40px,5vw,66px)/1.08 Georgia,serif;letter-spacing:-.055em}header{border-top:4px solid #164c48;padding-top:18px}header p{font-size:clamp(18px,2vw,26px);margin:2px 0 9px}header strong{font-size:14px;color:#345b56}nav{display:flex;gap:5px;margin:22px 0 18px;border-bottom:1px solid #bfcfc7}button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #c98026;outline-offset:3px}nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font-weight:650}nav button[aria-pressed=true]{color:#105950;border-color:#137767}article{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:18px}.card,aside,#summary{border:1px solid #cbd6ce;background:#fff;border-radius:12px;overflow:hidden}.stage{background:#102f36;color:#dcf4ef}.stagehead{display:flex;justify-content:space-between;align-items:center;padding:12px 18px 0;font-size:12px;letter-spacing:.07em}.stagehead span{font-weight:700;text-transform:uppercase}.stagehead label{cursor:pointer;letter-spacing:0}input{accent-color:#198371}svg{display:block;width:100%;height:auto}.legend{display:flex;flex-wrap:wrap;gap:14px;padding:9px 18px 14px;color:#dcece8;font-size:12px}.dot{display:inline-block;width:12px;height:5px;border-radius:3px;margin-right:5px;vertical-align:middle}.caption{padding:17px 20px 14px}.caption small,aside h3,thead th{color:#376961;font-size:11px;letter-spacing:.1em;text-transform:uppercase}.caption h2,#summary h2{font:500 clamp(24px,3vw,32px)/1.2 Georgia,serif;margin:4px 0 7px}.caption p{max-width:78ch;color:#405753}.track{height:4px;background:#dce6df}.track i{display:block;height:100%;background:#268c79}.controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:14px 17px;border-top:1px solid #e0e7e0}.controls button{padding:7px 10px;border:1px solid #c4d2ca;border-radius:6px;background:white;font-size:13px;font-weight:600}.controls .primary{background:#185c52;color:white;border-color:#185c52;min-width:75px}.controls button:disabled{opacity:.42;cursor:default}.speed{display:flex;align-items:center;gap:5px;font-size:12px;margin-left:auto}.speed input{width:66px}.speed output{min-width:26px}aside{padding:14px 9px;align-self:start}aside h3{margin:2px 9px 10px}#steps{display:grid;gap:2px}#steps button{display:flex;align-items:center;text-align:left;gap:10px;padding:8px 9px;border:0;background:transparent;border-radius:6px;font-size:13px}#steps button:hover{background:#f3f6f2}#steps button[aria-current=step]{background:#dbefe6;color:#174f46;font-weight:700}#steps span{font:12px monospace;color:#607a70}#summary{padding:23px}table{border-collapse:collapse;width:100%;margin:16px 0;font-size:15px}th,td{text-align:left;vertical-align:top;padding:12px 9px;border-bottom:1px solid #dce5de}tbody th{color:#285e55}details{margin-top:14px;font-size:13px}a{color:#116455}[hidden]{display:none!important}@media(max-width:850px){article{grid-template-columns:1fr}#steps{grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}.speed{margin-left:4px}}@media(max-width:550px){main{padding:15px 10px}nav{gap:0}nav button{flex:1;font-size:13px;padding:7px 4px}.caption{padding:12px}.stagehead{padding:9px 10px 0}.legend{padding:6px 10px;gap:8px}.controls{padding:10px}.speed{width:100%}#summary{padding:12px}td,th{padding:7px 4px;font-size:13px}}
+</style></head><body><main><header><h1>CRISPR-Cas9</h1><p>Bacterial defense and gene editing</p><strong>Animation Prompted by Jerred Seveyka for his biology class.</strong></header>
+<nav aria-label="Lesson views"><button>Part 1: Bacterial Defense</button><button>Part 2: Gene Editing</button><button>Summary</button></nav>
+<article><section class="card"><div class="stage"><div class="stagehead"><span id="scale"></span><label><input id="labels" type="checkbox" checked> Show labels</label></div><svg id="view" viewBox="0 0 760 330" role="img" aria-labelledby="svgTitle"></svg><div class="legend" id="legend"></div></div><div class="track" aria-hidden="true"><i id="bar"></i></div><div class="caption" aria-live="polite"><small id="counter"></small><h2 id="title"></h2><p id="explain"></p></div><div class="controls"><button id="prev" aria-label="Previous Step">‹ Previous</button><button id="play" class="primary"></button><button id="next" aria-label="Next Step">Next ›</button><button id="replay" aria-label="Replay Current Step">↻ Replay step</button><button id="reset">Reset</button><label class="speed">Speed <input id="speed" type="range" min=".5" max="2" step=".25" value="1"><output id="rate">1×</output></label></div></section><aside><h3>Step navigator</h3><div id="steps"></div></aside></article>
+<section id="summary" hidden><h2>One targeting mechanism, two uses</h2><p>A guide RNA pairs with one DNA strand. Cas9 recognizes an adjacent PAM and can cut both strands.</p><table><thead><tr><th>Feature</th><th>Bacterial defense</th><th>Gene editing</th></tr></thead><tbody>
+<tr><th>Guide source</th><td>A stored viral spacer supplies the targeting sequence in crRNA. A second RNA, tracrRNA, helps form the Cas9 complex.</td><td>A designed single-guide RNA combines the targeting region and the scaffold that binds Cas9.</td></tr>
+<tr><th>Target</th><td>Matching DNA from a returning phage, beside a compatible PAM.</td><td>A chosen site in cellular DNA beside a compatible PAM.</td></tr>
+<tr><th>After cleavage</th><td>Cleavage helps disable the viral genome. The bacterial spacer remains available for future defense.</td><td>The cell repairs the break. End joining can disrupt a gene. Template-directed repair can copy a precise change or insert a new gene.</td></tr></tbody></table><details><summary>Further reading</summary><p><a href="https://doi.org/10.1126/science.1138140">Barrangou et al. · Acquired resistance against viruses</a><br><a href="https://doi.org/10.1126/science.1225829">Jinek et al. · RNA-guided DNA cleavage by Cas9</a><br><a href="https://www.genome.gov/about-genomics/policy-issues/Genome-Editing/What-is-genome-editing">NHGRI · What is genome editing?</a></p></details></section></main>
+<script>
+'use strict';
+const chapters=[
+[
+['A phage delivers its DNA','A bacteriophage attaches to a bacterium. Its protein shell stays outside while viral DNA enters the cell.'],
+['Capture a viral fragment','In a surviving cell, adaptation proteins capture a short piece of viral DNA. This fragment can become a new spacer.'],
+['Store a molecular memory','The fragment becomes a spacer in the bacterial CRISPR array. A repeat is duplicated, leaving the new spacer flanked by repeats.'],
+['Transcribe the array','RNA polymerase reads the array to produce a long precursor RNA containing copies of the spacers and repeats.'],
+['Make a guide','The precursor is processed into short CRISPR RNAs (crRNAs). Each carries one spacer-derived targeting region. A tracrRNA pairs with the repeat-derived handle.'],
+['Load the guide onto Cas9','Cas9 associates with the two RNAs. The RNA scaffold anchors the guide while its targeting region remains exposed.'],
+['The phage returns','During a later infection, the cell already has a Cas9–guide complex that can recognize matching viral DNA.'],
+['Recognize a PAM','Cas9 samples short DNA motifs called PAMs. A compatible PAM beside the viral target lets Cas9 begin opening the duplex.'],
+['Pair with viral DNA','Six example bases show how the guide pairs with the complementary target strand inside the opened duplex. The other DNA strand is displaced. Both DNA backbones are still continuous.'],
+['Cut the viral genome','After pairing, Cas9 cuts both DNA strands near the PAM. The damaged viral genome can be degraded, while the bacterial spacer is retained.']
+],[
+['Choose a target','A researcher chooses a region of cellular DNA beside a compatible PAM. The highlighted stretch represents part of the intended target.'],
+['Assemble the editing complex','An engineered single-guide RNA joins the targeting region and Cas9-binding scaffold in one molecule. It loads onto Cas9.'],
+['Recognize and pair','Cas9 binds a compatible PAM. The guide pairs with the target DNA strand between the two backbones, displacing the other strand.'],
+['Create a double-strand break','Sequence recognition activates Cas9. Its two nuclease domains cut the two DNA backbones. The break is the starting point for each of the next three alternative repair outcomes.'],
+['Disrupt a gene','Alternative 1. End joining reconnects the DNA. Here one base pair is lost. In a coding region this shifts the reading frame and can disrupt gene function.'],
+['Copy a precise change','Alternative 2. A repair template carries an altered base pair. The cell copies that information during repair, replacing one base pair at the target.'],
+['Insert a new gene','Alternative 3. A donor template contains a new gene between matching flanking regions. During repair, the cell copies the gene into the chromosome. The gold DNA represents a whole gene at reduced scale.']
+]];
+const $=id=>document.getElementById(id),view=$('view'),nav=[...document.querySelectorAll('nav button')];
+const dna='#93d9dc',viral='#ffae83',rna='#f48eb5',tracr='#d7a6ee',gold='#ffcf67',cas='#80c5a4',muted='#a8c9c8';
+const smooth=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
+const phase=(t,a,b)=>smooth((t-a)/(b-a));
+function path(d,c,w=3,extra=''){return '<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" '+extra+'/>'}
+function line(x,y,X,Y,c,w=3){return path('M'+x+' '+y+'L'+X+' '+Y,c,w)}
+function group(x,y,s,body){return '<g transform="translate('+x+' '+y+') scale('+s+')">'+body+'</g>'}
+function label(x,y,str,anchor='middle',c='#e0efed',size=16){return '<text x="'+x+'" y="'+y+'" fill="'+c+'" font-size="'+size+'" text-anchor="'+anchor+'" font-family="Segoe UI,Arial,sans-serif">'+str+'</text>'}
+function note(x,y,str){return $('labels').checked?label(x,y,str):''}
+function duplex(x,y,len,c,step=15,h=20){let r=line(x,y,x+len,y,c,4)+line(x,y+h,x+len,y+h,c,4);for(let i=step/2;i<len;i+=step)r+=line(x+i,y+2,x+i,y+h-2,c,2);return r}
+function phage(t){
+let shell='<path d="M0 -74L26 -60L26 -31L0 -15L-26 -31L-26 -60Z" fill="#49687c" stroke="#b6d6db" stroke-width="3"/>'+path('M-26 -60L0 -47L26 -60M0 -47V-16M-26 -31L0 -47L26 -31','#82aab7',2)+path('M-6 -15V19H6V-15M-15 20H15M-10 21L-24 34L-22 48M10 21L24 34L22 48','#bfdbd9',4);
+for(let y=-8;y<20;y+=6)shell+=line(-7,y,7,y+2,'#82aab7',2);
+let body='<rect x="118" y="145" width="524" height="147" rx="73" fill="url(#cell)" stroke="#89c4b3" stroke-width="4"/><rect x="125" y="152" width="510" height="133" rx="66" fill="none" stroke="#629e92" stroke-width="2"/>';
+for(let i=0;i<33;i++){let x=172+(i*71)%415,y=169+(i*37)%93;body+='<circle cx="'+x+'" cy="'+y+'" r="2.5" fill="#87bcb0" opacity=".38"/>'}
+body+=path('M354 223C318 195 396 173 421 202S529 243 540 209S459 182 439 215S391 261 368 231S436 193 472 221S552 238 533 211',dna,4);
+let q=phase(t,0,.32),inject=phase(t,.32,.88);
+return body+group(259,68+30*q,.98,shell+'<g opacity="'+(1-inject)+'">'+path('M-13 -52Q-6 -62 4 -49T15 -40Q0 -30 -11 -40',viral,3)+'</g>')+path('M259 145C254 169 292 161 284 180S233 190 253 211S311 207 304 232',viral,4,'pathLength="1" stroke-dasharray="1" stroke-dashoffset="'+(1-inject)+'" opacity="'+(inject>0?1:0)+'"')+note(325,67,'Phage')+note(473,270,'Bacterial chromosome')+note(185,315,'Bacterium');
+}
+// Shared local coordinates keep the scaffold and targeting bases attached in both lessons.
+function guide(two){return path('M0 0H-25Q-42 -1 -46 -21L-58 -57Q-62 -77 -75 -69Q-84 -63 -75 -50L-55 -17Q-48 -7 -61 -8L-84 -24',two?tracr:rna,5)+path('M-68 -49L-54 -25Q-44 1 -28 3H165',rna,5)+[0,1,2,3,4,5].map(i=>label(15+i*27,21,'AUGCUA'[i],'middle',rna,19)).join('')}
+function protein(){return '<path d="M-112 -63Q-102 -104 -57 -96Q-35 -117 -3 -97Q43 -104 59 -74Q92 -57 76 -33Q60 -15 26 -26Q1 -38 -10 -17Q-12 6 -34 18Q-74 46 -92 12Q-129 5 -116 -25Q-126 -42 -112 -63Z" fill="url(#protein)" stroke="#a3d7b5" stroke-width="3"/>'+path('M-104 -48Q-86 -80 -54 -77M-4 -83Q24 -88 48 -66','#a6d4b6',2)}
+function complex(x,y,two,load=1,between=''){return group(x,y,.9,protein())+between+group(x+70*(1-load),y+43*(1-load),1,guide(two))}
+const targetLetters='TACGAT';
+function targetScene(t,mode,two){
+let c=two?viral:dna,opening=mode==='pair'?phase(t,.12,.75):mode==='cut'?1:0;
+let cutting=mode==='cut'?phase(t,.59,.9):0,pair=mode==='pair'?phase(t,.27,.82):mode==='cut'?1:0;
+let hi=196-78*opening,lo=222+18*opening,gap=22*cutting,mid=374;
+function strand(y,flat,lower){
+let left='M82 '+flat+'H237C264 '+flat+' 270 '+y+' 293 '+y+'H'+mid;
+let right='M'+mid+' '+y+'H466C489 '+y+' 497 '+flat+' 522 '+flat+'H678';
+return group(-gap,0,1,path(left,c,4))+group(gap,0,1,path(right,c,4))}
+let s=strand(hi,196)+strand(lo,222);
+for(let x=94;x<676;x+=15){if(x>237&&x<522){if(opening>.99)continue;s+='<g opacity="'+(1-opening)+'">'+line(x,196,x,222,c,2)+'</g>'}else s+=line(x+(x<mid?-gap:gap),198,x+(x<mid?-gap:gap),220,c,2)}
+s+=line(526+gap,196,563+gap,196,gold,6)+note(549+gap,175,'PAM');
+if(mode==='choose')return s+path('M292 240v9h174v-9',gold,2)+note(379,276,'Target region');
+let departure=cutting*61, gy=mode==='pam'?101+phase(t,.18,.84)*6:107+pair*73-departure;
+let gx=mode==='pam'?235+phase(t,.06,.85)*59:294;
+s=complex(gx,gy,two,1,s);
+for(let i=0;i<6;i++){let x=309+i*27+(309+i*27<mid?-gap:gap);
+s+='<g opacity="'+opening+'">'+label(x,lo-5,targetLetters[i],'middle',c,19)+'</g>';
+if(pair>0&&cutting<1)s+='<g opacity="'+(pair*(1-cutting))+'">'+path('M'+x+' '+(gy+26)+'V'+(lo-23),'#c6dfd2',2,'stroke-dasharray="2 4"')+'</g>'}
+s+=note(gx-107,gy-72,'Cas9')+note(gx+120,gy-11,'Guide RNA');
+if(opening>.75)s+=note(380,lo+34,'Target DNA strand');
+if(cutting>.5)s+=note(mid,306,'Double-strand break');
+return s}
+function arrayScene(t,mode){
+let spread=mode==='store'?phase(t,.16,.72):mode==='transcribe'?1:0,insert=mode==='store'?phase(t,.35,.87):1;
+let s='',y=185,start=155;
+const repeat=(x)=>duplex(x,y,30,dna,10);
+s+=duplex(75,y,start-75,dna)+repeat(start);
+if(spread>0){let w=96*spread;s+=duplex(start+30,y-85*(1-insert),66*spread,viral,12);s+=duplex(start+30+66*spread,y,30*spread,dna,10)}
+let xx=start+30+spread*96;
+for(let i=0;i<3;i++){s+=duplex(xx,y,65,i===1?'#93afe6':'#b5cc98',13)+repeat(xx+65);xx+=95}
+s+=duplex(xx,y,680-xx,dna);s+=note(550,245,'Bacterial CRISPR array');
+if(mode==='store')s+=note(219,y-85*(1-insert)-18,'New spacer')+note(160,246,'Repeat');
+else{
+let q=phase(t,.04,.93),end=165+330*q;s+=path('M162 115Q170 98 180 114T198 115',rna,4);
+for(let x=198;x<end;x+=18)s+=path('M'+x+' 115q4 -14 9 0t9 0',rna,4);
+s+=path('M'+Math.max(198,end)+' 115Q'+(end+13)+' 122 '+end+' 169',rna,4)+'<ellipse cx="'+end+'" cy="175" rx="26" ry="23" fill="#d0be8a" stroke="#efe0ae" stroke-width="2"/>'+note(end,225,'Polymerase')+note(328,82,'Precursor RNA')}
+return s}
+function renderScene(t){
+let two=part===0,k=index;
+if(two&&(k===0||k===6))return phage(t)+(k===6?group(360,250,.32,complex(0,0,true)):'');
+if(two&&k===1){let p=phase(t,.26,.85);return duplex(124,135,190,viral)+duplex(314,135+62*p,109,viral)+duplex(423,135,213,viral)+note(370,135+62*p+53,'Viral DNA fragment')+note(195,111,'Phage DNA')}
+if(two&&(k===2||k===3))return arrayScene(t,k===2?'store':'transcribe');
+if(two&&k===4){let q=phase(t,.12,.9);return group(330,174,1,guide(true))+group(-55*q,-35*q,1,path('M98 177q12 -25 24 0t24 0t24 0t24 0t24 0','#e3a7bf',5))+group(55*q,35*q,1,path('M505 177q12 -25 24 0t24 0t24 0t24 0t24 0','#e3a7bf',5))+note(400,226,'Spacer-derived guide region')+note(243,85,'tracrRNA')}
+if((two&&k===5)||(!two&&k===1))return complex(352,184,two,phase(t,.12,.83))+note(262,245,'Cas9')+note(457,259,two?'crRNA + tracrRNA':'Single-guide RNA');
+if(two&&k===7)return targetScene(t,'pam',true);
+if(!two&&k===0)return targetScene(t,'choose',false);
+if((two&&k===8)||(!two&&k===2))return targetScene(t,'pair',two);
+if((two&&k===9)||(!two&&k===3))return targetScene(t,'cut',two);
+return repair(t,k)}
+function repair(t,k){
+let q=phase(t,.25,.86),y=196,m=380,s='';
+if(k===4){
+let loss=phase(t,.08,.44),join=phase(t,.48,.87);
+let a=m-30+24*join,b=m+30-36*join;
+s+=duplex(90,y,a-90,dna)+duplex(b,y,670-b,dna);
+if(loss<1)s+='<g opacity="'+(1-loss)+'">'+duplex(a,y-60*loss,14,dna,14)+'</g>';
+s+=note(m,265,join>.85?'Rejoined DNA · one base pair lost':'Broken chromosome');
+}else if(k===5){
+let join=phase(t,.52,.87),a=m-30+22*join,b=m+30-22*join;
+s+=duplex(88,y,a-88,dna)+duplex(b,y,672-b,dna);
+let donorY=93+42*Math.sin(q*Math.PI);
+s+=duplex(302,donorY,70,dna)+duplex(372,donorY,16,gold,16)+duplex(388,donorY,70,dna)+note(m,donorY-16,'Repair template · G–C');
+if(join>0)s+='<g opacity="'+join+'">'+duplex(372,y,16,gold,16)+'</g>';
+s+=note(m,264,join>.8?'Changed base pair · G–C':'Target site · originally A–T');
+}else{
+let open=phase(t,.04,.44),copy=phase(t,.4,.88),half=29+61*open;
+s+=duplex(80,y,m-half-80,dna)+duplex(m+half,y,680-m-half,dna);
+s+=duplex(236,82,54,dna)+duplex(290,82,180,gold)+duplex(470,82,54,dna)+note(m,63,'Donor template');
+if(copy>0)s+=duplex(290,y,180*copy,gold);
+s+=note(m,261,copy>.97?'Inserted gene · continuous chromosome':'New gene copied during repair');
+}return s}
+const defs='<defs><linearGradient id="cell" x2="0.9" y2="1"><stop stop-color="#356e65"/><stop offset="1" stop-color="#184542"/></linearGradient><linearGradient id="protein" x2=".8" y2="1"><stop stop-color="#7db599"/><stop offset="1" stop-color="#386d60"/></linearGradient><pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#608080" opacity=".33"/></pattern></defs><rect width="760" height="330" fill="url(#grid)"/>';
+let part=0,index=0,elapsed=0,auto=false,moving=true,last=0,frame=0;
+const duration=6500,hold=1700;
+function draw(){view.innerHTML='<title id="svgTitle">'+chapters[part][index][0]+'</title>'+defs+renderScene(Math.min(1,elapsed/duration));$('bar').style.width=(100*(index+Math.min(1,elapsed/duration))/chapters[part].length)+'%'}
+function buttonText(){$('play').textContent=auto?'Ⅱ Pause':'▶ Play all';$('play').setAttribute('aria-label',auto?'Pause playback':'Play all steps')}
+function clock(now){frame=0;if(part===2||!moving)return;if(last)elapsed+=Math.min(now-last,100)*Number($('speed').value);last=now;draw();
+if(elapsed>=duration+(auto?hold:0)){if(auto&&index<chapters[part].length-1){enter(index+1,true);return}moving=false;auto=false;buttonText();return}frame=requestAnimationFrame(clock)}
+function start(){cancelAnimationFrame(frame);last=0;if(moving)frame=requestAnimationFrame(clock)}
+function enter(i,autoplay=false){index=i;elapsed=0;auto=autoplay;moving=true;const data=chapters[part];$('counter').textContent='STEP '+String(i+1).padStart(2,'0')+' OF '+String(data.length).padStart(2,'0');$('title').textContent=data[i][0];$('explain').textContent=data[i][1];$('scale').textContent=part===0&&(i===0||i===6)?'Cell view':'Molecular view';$('prev').disabled=i===0;$('next').disabled=i===data.length-1;
+$('steps').replaceChildren(...data.map(([title],n)=>{let b=document.createElement('button');b.innerHTML='<span>'+String(n+1).padStart(2,'0')+'</span>'+title;b.onclick=()=>enter(n);if(n===i)b.setAttribute('aria-current','step');return b}));
+let items=part===0?(i===0||i===6?[[dna,'Bacterial DNA'],[viral,'Viral DNA']]:i===1?[[viral,'Viral DNA']]:i===2||i===3?[[dna,'Repeat'],[viral,'Viral spacer'],...(i===3?[[rna,'RNA']]:[])]:[[rna,'crRNA'],[tracr,'tracrRNA'],...(i>=5?[[cas,'Cas9']]:[]),...(i>=7?[[viral,'Viral DNA'],[gold,'PAM']]:[])]):i>=4?[[dna,'Chromosomal DNA'],...(i>=5?[[gold,i===5?'Changed base pair':'New gene']]:[])]:[[dna,'Cellular DNA'],...(i>0?[[rna,'Guide RNA'],[cas,'Cas9']]:[]),...(i!==1?[[gold,'PAM']]:[])];
+$('legend').innerHTML=items.map(([c,name])=>'<span><i class="dot" style="background:'+c+'"></i>'+name+'</span>').join('');buttonText();draw();start()}
+function select(p){part=p;cancelAnimationFrame(frame);nav.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===p)));document.querySelector('article').hidden=p===2;$('summary').hidden=p!==2;if(p<2)enter(0);else{moving=false;auto=false}}
+nav.forEach((b,n)=>b.onclick=()=>select(n));$('prev').onclick=()=>enter(index-1);$('next').onclick=()=>enter(index+1);$('replay').onclick=()=>enter(index);$('reset').onclick=()=>{$('speed').value=1;$('rate').value='1×';$('labels').checked=true;enter(0)};
+$('speed').oninput=()=>$('rate').value=$('speed').value+'×';$('labels').onchange=draw;$('play').onclick=()=>{if(auto){auto=false;moving=false}else{if(elapsed>=duration&&index===chapters[part].length-1){enter(0,true);return}auto=true;moving=true}buttonText();start()};select(0);
+</script></body></html>
