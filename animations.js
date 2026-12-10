@@ -1,4 +1,11 @@
 window.ANIMATIONS = [
+      {
+    "title": "CRISPR-Cas9: Bacterial Defense and Gene Editing",
+    "category": "Molecular_Genetics",
+    "categoryLabel": "Molecular Genetics",
+    "file": "crispr_cas9.html",
+    "url": "animations/Molecular_Genetics/crispr_cas9.html"
+  },
     {
   "title": "LINE and SINE Retrotransposition",
   "category": "Molecular_Genetics",
