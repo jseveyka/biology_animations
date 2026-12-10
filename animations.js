@@ -1,5 +1,12 @@
 window.ANIMATIONS = [
     {
+  "title": "LINE and SINE Retrotransposition",
+  "category": "Molecular_Genetics",
+  "categoryLabel": "Molecular Genetics",
+  "file": "line_sine_retrotransposition.html",
+  "url": "animations/Molecular_Genetics/line_sine_retrotransposition.html"
+},
+    {
     "title": "Krebs Cycle, Reverse Krebs Cycle, and the Origin of Life",
     "category": "Cell_Biology_Chemistry",
     "categoryLabel": "Cell Biology Chemistry",
