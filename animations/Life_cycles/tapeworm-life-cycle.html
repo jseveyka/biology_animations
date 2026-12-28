@@ -665,7 +665,7 @@
       {
         title: "9. Proglottids mature",
         caption: "Mature proglottids contain reproductive organs and can produce fertilized eggs.",
-        fact: "Tapeworm proglottids are hermaphroditic and can self-fertilize or cross-fertilize between proglottids.",
+        fact: "Tapeworm proglottids are hermaphroditic. Sperm can fertilize eggs in the same worm (self-fertilization) or in another adult worm (cross-fertilization).",
         camera: { x: 8400, y: 0, zoom: 1.06 },
         draw: drawProglottidMaturation
       },
@@ -1020,6 +1020,10 @@
 
     // Stage 2: pig or cow ingestion.
     function drawAnimalIngestion(p) {
+      if (state.host === "pig") {
+        drawPigIngestion(p);
+        return;
+      }
       const cx = 1050;
       const foodX = cx - 235;
       const foodY = 118;
@@ -1053,6 +1057,60 @@
       drawLabel("vegetation plus eggs", cx - 338, -72, foodX - 12, foodY - 46);
       drawLabel("food enters mouth", cx - 20, -128, mouthX, mouthY, true);
       drawLabel("digestive tract", cx + 320, 150, gutX, gutY, true);
+    }
+
+    // Pig feeding: lower the head to the vegetation, close the jaw around a bite,
+    // chew, and then move the swallowed material along the digestive tract.
+    function drawPigIngestion(p) {
+      const cx = 1050;
+      const foodX = cx - 190;
+      const foodY = 118;
+      const animalScale = 1.36;
+      const animalX = cx + 55;
+      const animalY = 64;
+      const cycle = (state.time / 2.35) % 1;
+      const dip = Math.sin(Math.PI * Math.min(1, cycle / 0.57));
+      const headAngle = -0.16 - 0.30 * dip;
+      const chewing = cycle > 0.32 && cycle < 0.76;
+      const jaw = cycle < 0.32 ? 0.16 + 0.84 * Math.sin(Math.PI * cycle / 0.32)
+        : chewing ? 0.18 + 0.42 * (0.5 + 0.5 * Math.sin((cycle - 0.32) * 44)) : 0.10;
+      const lip = pigHeadPoint(-184, 12 + 5 * jaw, headAngle);
+      const mouthX = animalX + lip.x * animalScale;
+      const mouthY = animalY + lip.y * animalScale;
+      const gutX = animalX + 62 * animalScale;
+      const gutY = animalY + 36 * animalScale;
+
+      drawGround(cx);
+      drawVegetation(foodX, foodY - 8, 0.55);
+      drawEggCluster(foodX - 4, foodY - 31, 7, 6);
+      drawHostAnimal(animalX, animalY, "pig", animalScale, { headAngle, jaw });
+      drawDigestivePath(mouthX + 7, mouthY, gutX, gutY, p);
+
+      // A bite remains at the lips during chewing, rather than flying into the nostrils.
+      if (cycle > 0.13 && cycle < 0.72) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, (cycle - 0.13) * 18, (0.72 - cycle) * 18);
+        drawContaminatedBite(mouthX - 7, mouthY + 1, 0.29 - 0.10 * cycle);
+        ctx.restore();
+      }
+      if (cycle >= 0.70) {
+        const t = Math.min(1, (cycle - 0.70) / 0.29);
+        const u = 1 - t;
+        const x1 = mouthX + 7, y1 = mouthY;
+        const x = u ** 3 * x1 + 3 * u * u * t * (x1 + 55) + 3 * u * t * t * (gutX - 45) + t ** 3 * gutX;
+        const y = u ** 3 * y1 + 3 * u * u * t * (y1 + 20) + 3 * u * t * t * (gutY - 45) + t ** 3 * gutY;
+        drawContaminatedBite(x, y, 0.22);
+      }
+      drawLabel("pig intermediate host", cx + 255, -170, animalX + 25, animalY - 82);
+      drawLabel("vegetation plus eggs", cx - 338, -72, foodX - 12, foodY - 31);
+      drawLabel("food enters mouth", cx - 20, -128, mouthX, mouthY, true);
+      drawLabel("digestive tract", cx + 320, 150, gutX, gutY, true);
+    }
+
+    function pigHeadPoint(x, y, angle) {
+      const dx = x + 100;
+      return { x: -100 + dx * Math.cos(angle) - y * Math.sin(angle),
+        y: dx * Math.sin(angle) + y * Math.cos(angle) };
     }
 
     // Stage 3: eggs hatch in animal intestine.
@@ -1328,7 +1386,7 @@
     // Stage 9: proglottid maturation and fertilization.
     function drawProglottidMaturation(p) {
       const cx = 8400;
-      const y = 10;
+      const y = -66;
       drawZoomBanner(cx, "Proglottids mature from neck to posterior end");
       const segments = [
         { color: "#f7e8ca", w: 82, h: 86 },
@@ -1345,14 +1403,65 @@
       const recipientPore = genitalPore(recipient, -1);
       drawSpermTransfer(donor, donorPore, recipient, recipientPore, p);
 
-      drawLabel("immature proglottid", immature.x, -148, immature.x, immature.y - immature.h / 2);
-      drawLabel("mature proglottid", donor.x - 22, -191, donor.x - 20, donor.y - donor.h / 2);
-      drawLabel("gravid proglottid", gravid.x, -170, gravid.x, gravid.y - gravid.h / 2);
-      drawLabel("genital pore", recipient.x + 112, -100, recipientPore.x, recipientPore.y - 6);
-      drawLabel("sperm transfer", (donorPore.x + recipientPore.x) / 2, -132,
-        (donorPore.x + recipientPore.x) / 2, Math.min(donorPore.y, recipientPore.y) - 34);
-      drawLabel("reproductive organs", donor.x, 145, donor.x + donor.w * 0.10, donor.y + donor.h * 0.18, true);
-      drawTextBox("Proglottids can self-fertilize or cross-fertilize", cx, 216, true, 400);
+      drawLabel("immature proglottid", immature.x - 32, -170, immature.x, immature.y - immature.h / 2);
+      drawLabel("mature proglottid", donor.x - 45, -200, donor.x - 20, donor.y - donor.h / 2);
+      drawLabel("gravid proglottid", gravid.x, -180, gravid.x, gravid.y - gravid.h / 2);
+      drawLabel("genital pore", recipient.x + 130, -146, recipientPore.x, recipientPore.y - 6);
+      drawLabel("sperm transfer", (donorPore.x + recipientPore.x) / 2 + 18, -200,
+        (donorPore.x + recipientPore.x) / 2, Math.min(donorPore.y, recipientPore.y) - 34, true);
+      drawLabel("reproductive organs", donor.x - 20, 20, donor.x + donor.w * 0.10, donor.y + donor.h * 0.18, true);
+      drawTextBox("Self-fertilization: same worm", cx + 160, 20, false, 300);
+      drawCrossFertilization(cx, p);
+    }
+
+    // Two separate adults with facing mature proglottids; sperm pass directly
+    // from one worm's reproductive opening into the other worm's receiving duct.
+    function drawCrossFertilization(cx, p) {
+      const upperY = 105, lowerY = 178;
+      const startX = cx - 125;
+      function adult(y, poreSide) {
+        drawScolex(startX - 45, y, 0.40);
+        drawNeck(startX - 32, y, 33);
+        return drawConnectedProglottidChain(startX, y, [
+          { color: "#f7e8ca", w: 27, h: 23 },
+          { color: "#f3dfb4", w: 30, h: 29 },
+          { color: "#e8c796", w: 48, h: 56, organ: true, poreSide },
+          { color: "#e0bd83", w: 51, h: 56, organ: true, poreSide: -poreSide },
+          { color: "#d0a16b", w: 46, h: 55, eggs: true }
+        ], p, { roundFirst: false }).centers[2];
+      }
+      const donor = adult(upperY, 1);
+      const recipient = adult(lowerY, -1);
+      const out = genitalPore(donor, 1);
+      const into = genitalPore(recipient, -1);
+      const from = { x: donor.x - donor.w * 0.25, y: donor.y + donor.h * 0.24 };
+      const end = { x: recipient.x + recipient.w * 0.10, y: recipient.y + recipient.h * 0.18 };
+      const points = [from, {x: donor.x - 7, y: donor.y}, out, into,
+        {x: recipient.x + 9, y: recipient.y - 4}, end];
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#94537e";
+      ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(out.x, out.y); ctx.lineTo(into.x, into.y); ctx.stroke();
+      ctx.strokeStyle = "#f3bed0"; ctx.lineWidth = 3; ctx.stroke();
+      for (let i = 0; i < 3; i++) {
+        const t = (state.time * 1.8 + i * 1.65) % (points.length - 1);
+        const j = Math.floor(t), f = t - j;
+        const a = points[j], b = points[j+1];
+        ctx.save();
+        ctx.translate(lerp(a.x, b.x, f), lerp(a.y, b.y, f));
+        ctx.rotate(Math.atan2(b.y - a.y, b.x - a.x));
+        ctx.strokeStyle = "#48274f"; ctx.fillStyle = "#48274f"; ctx.lineWidth = 1.5;
+        const wave = Math.sin(state.time * 17 + i) * 2.8;
+        ctx.stroke(new Path2D(`M-2 0 Q-5 ${wave} -9 0 Q-12 ${-wave} -15 0`));
+        ctx.beginPath(); ctx.ellipse(0, 0, 3.5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+      drawTextBox("Cross-fertilization: two adult worms", cx - 298, 141, false, 186);
+      drawTextBox("Adult worm 1", cx + 188, upperY, false, 170);
+      drawTextBox("Adult worm 2", cx + 188, lowerY, false, 170);
+      drawLabel("sperm transfer", cx + 273, 142, out.x, (out.y + into.y) / 2, true);
     }
 
     // Stage 10: eggs packed inside gravid proglottids.
@@ -1818,14 +1927,14 @@
       ctx.restore();
     }
 
-    function drawHostAnimal(x, y, type, scale = 1) {
+    function drawHostAnimal(x, y, type, scale = 1, feeding = null) {
       ctx.save();
       ctx.translate(x, y);
       ctx.scale(scale, scale);
       if (type === "cow") {
         drawCow();
       } else {
-        drawPig();
+        drawPig(feeding);
       }
       ctx.restore();
     }
@@ -1876,7 +1985,7 @@
       ctx.fill();
     }
 
-    function drawPig() {
+    function drawPig(feeding = null) {
       const edge = "#9b6061";
       const coat = verticalTone(-61, 91, "#fbd2be", "#eaa49c", "#c6807d");
       const legs = verticalTone(62, 129, "#e7ada0", "#d5918a", "#b97475");
@@ -1893,6 +2002,12 @@
       drawAnimalLeg(-75, -3, 60, legs, "#744b51", edge, 16);
       drawAnimalLeg(84, -7, 59, legs, "#744b51", edge, 17);
 
+      ctx.save();
+      if (feeding) {
+        ctx.translate(-100, 0);
+        ctx.rotate(feeding.headAngle);
+        ctx.translate(100, 0);
+      }
       paintShape("M-146 -41 Q-159 -55 -160 -77 Q-143 -71 -126 -47 Q-127 -37 -146 -41 Z", "#cc8b85", edge);
       paintShape(
         "M-93 -27 C-104 -47 -129 -54 -147 -39 C-156 -33 -163 -22 -178 -19 C-191 -17 -198 -9 -195 1 C-190 12 -171 18 -157 17 C-146 30 -132 38 -115 34 C-97 31 -87 12 -86 -4 Q-86 -16 -93 -27 Z",
@@ -1904,9 +2019,27 @@
       paintShape("M-188 -5 Q-189 -10 -184 -10 Q-178 -9 -179 -5 Q-182 -1 -188 -5 Z", "#75434a");
       paintShape("M-173 -3 Q-174 -8 -169 -8 Q-164 -7 -165 -3 Q-168 1 -173 -3 Z", "#75434a");
       drawAnimalEye(-135, -23, 4.2);
+      ctx.strokeStyle = "#372a27";
+      ctx.lineWidth = 1.7;
+      ctx.lineCap = "round";
+      ctx.stroke(new Path2D("M-138 -25 Q-144 -28 -145 -32 M-135 -26 Q-139 -31 -138 -34 M-132 -25 Q-131 -30 -129 -32"));
       ctx.strokeStyle = "#925c59";
       ctx.lineWidth = 2;
-      ctx.stroke(new Path2D("M-168 11 Q-157 16 -145 12 M-106 5 Q-106 18 -116 25"));
+      if (feeding) {
+        const gap = 2 + feeding.jaw * 13;
+        // Lower jaw and the oral opening sit BELOW the nostrils.
+        paintShape(`M-191 9 Q-180 16 -165 13 Q-153 13 -145 12
+          Q-152 ${18 + gap} -170 ${19 + gap} Q-189 ${19 + gap} -193 ${12 + gap} Z`, "#69343c", edge, 1.8);
+        paintShape(`M-193 ${12 + gap} Q-175 ${19 + gap} -145 12
+          Q-149 ${25 + gap} -166 ${25 + gap} Q-184 ${25 + gap} -193 ${17 + gap} Z`,
+          verticalTone(12, 35 + gap, "#f3b7aa", "#e5a398", "#c8847c"), edge, 1.8);
+        ctx.strokeStyle = "#925c59";
+        ctx.lineWidth = 2;
+        ctx.stroke(new Path2D("M-106 5 Q-106 18 -116 25"));
+      } else {
+        ctx.stroke(new Path2D("M-168 11 Q-157 16 -145 12 M-106 5 Q-106 18 -116 25"));
+      }
+      ctx.restore();
     }
 
     function drawCow() {
