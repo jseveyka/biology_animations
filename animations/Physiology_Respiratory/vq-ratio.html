@@ -114,11 +114,18 @@
       });
     }
     function connectedSacPath(cx,cy,w,h,neckW,neckY){
-      const left=cx-w*.28,right=cx+w*.28,top=cy-h*.42;
-      return 'M '+(cx-neckW/2)+' '+neckY+' L '+left+' '+top+
-        ' C '+(cx-w*.62)+' '+(cy-h*.2)+','+(cx-w*.56)+' '+(cy+h*.36)+','+cx+' '+(cy+h*.48)+
-        ' C '+(cx+w*.56)+' '+(cy+h*.36)+','+(cx+w*.62)+' '+(cy-h*.2)+','+right+' '+top+
-        ' L '+(cx+neckW/2)+' '+neckY;
+      // Shared alveolar atrium with rounded alveolar recesses; open at the neck.
+      const P=(x,y)=>`${cx+x*w} ${cy+y*h}`;
+      const left=cx-neckW/2,right=cx+neckW/2;
+      return `M ${left} ${neckY} C ${left} ${neckY+(.17*h)} ${P(-.13,-.45)} ${P(-.20,-.40)}`+
+        ` C ${P(-.37,-.62)} ${P(-.59,-.38)} ${P(-.43,-.20)}`+
+        ` C ${P(-.72,-.17)} ${P(-.64,.13)} ${P(-.46,.15)}`+
+        ` C ${P(-.57,.40)} ${P(-.32,.56)} ${P(-.20,.33)}`+
+        ` C ${P(-.18,.58)} ${P(.18,.58)} ${P(.20,.33)}`+
+        ` C ${P(.32,.56)} ${P(.57,.40)} ${P(.46,.15)}`+
+        ` C ${P(.64,.13)} ${P(.72,-.17)} ${P(.43,-.20)}`+
+        ` C ${P(.59,-.38)} ${P(.37,-.62)} ${P(.20,-.40)}`+
+        ` C ${P(.13,-.45)} ${right} ${neckY+(.17*h)} ${right} ${neckY}`;
     }
     function drawAirway(path,width=20){
       const outer=el('path',{d:path,fill:'none',stroke:'#c87881','stroke-width':width+8,'stroke-linecap':'round','stroke-linejoin':'round',class:'dynamic-airway'});
@@ -203,10 +210,21 @@
       if(!allowed.includes(value)) throw new Error('Unsupported V/Q estimate');
       vqEstimate.textContent='Estimated V/Q: '+value;
     }
+    function drawBlueBronchialTree(){
+      const branches=[
+        ['M365 25 C365 65 365 96 365 119',24],
+        ['M365 119 C365 170 355 213 343 244',21],
+        ['M343 244 C318 315 238 370 238 405',16],
+        ['M365 119 C337 111 321 88 283 87 C250 87 225 88 225 105',18],
+        ['M343 244 C314 232 289 231 265 238 Q230 244 230 258',15]
+      ];
+      const tree=group({'aria-label':'Connected bronchial tree'});
+      for(const [d,w] of branches) el('path',{d,fill:'none',stroke:'#477f9f','stroke-width':w+5,'stroke-linecap':'round','stroke-linejoin':'round'},tree);
+      for(const [d,w] of branches) el('path',{d,fill:'none',stroke:'#9bc9e4','stroke-width':w,'stroke-linecap':'round','stroke-linejoin':'round'},tree);
+    }
     function drawLung(){
       el('path',{class:'lung breathing-lung',d:'M339 67 C254 69 151 111 105 217 C60 321 90 492 192 536 C270 570 349 521 365 450 L365 109 C360 83 352 69 339 67 Z'});
-      drawAirway('M365 25 L365 105 M365 99 C322 100 280 100 225 105 M365 125 C329 188 282 227 230 258 M365 160 C335 288 286 357 238 405',16);
-      el('path',{d:'M365 25 L365 116',stroke:'#bd806b','stroke-width':2,'stroke-dasharray':'5 7',fill:'none'});
+      drawBlueBronchialTree();
     }
     function drawRegion({cx,cy,w,h,neckY,yLabel,vq,vent,perf,tubeWidth}){
       const g=group();
