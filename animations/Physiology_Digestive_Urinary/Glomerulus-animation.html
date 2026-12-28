@@ -1318,6 +1318,144 @@
       return el;
     }
 
+    // Renal corpuscle anatomy and directional flow revision.
+// Independent arteriole speeds revision v2.
+(() => {
+  const byId = id => document.getElementById(id);
+  const scene = byId('scene');
+  const main = byId('mainScene');
+  const defs = scene.querySelector('defs');
+  const make = (tag, attrs, parent) => { const node = svgEl(tag, attrs); if(parent) parent.appendChild(node); return node; };
+  const path = (parent,d,attrs={}) => make('path',{d,fill:'none','stroke-linecap':'round','stroke-linejoin':'round',...attrs},parent);
+  const set = (id,attrs) => Object.entries(attrs).forEach(([k,v])=>byId(id).setAttribute(k,v));
+  const label = (parent,x,y,text,color='#456575',size=15,anchor='middle') => {const n=make('text',{x,y,'text-anchor':anchor,class:'fixed-label','font-size':size,'font-weight':900,fill:color},parent);n.textContent=text;return n;};
+  const upperWall='M 244 194 C 306 116 397 96 488 111 C 616 114 711 208 711 320 C 711 421 636 490 533 513 Q 511 518 511 540 C 511 567 521 591 520 615';
+  const lowerWall='M 244 345 C 241 425 328 493 419 513 Q 445 518 445 540 C 445 567 455 591 454 615';
+  const capsuleFill=upperWall+' L 454 615 C 455 591 445 567 445 540 Q 445 518 419 513 C 328 493 241 425 244 345 Q 224 270 244 194 Z';
+  set('capsuleOuter',{d:capsuleFill,fill:'#e9f7fc',stroke:'none'});
+  set('capsuleInner',{d:capsuleFill,fill:'none',stroke:'none'});
+  byId('capsuleClip').querySelector('path').setAttribute('d',capsuleFill);
+  const capsuleWalls=make('g',{id:'anatomicCapsuleWalls'},null);
+  main.insertBefore(capsuleWalls,byId('proximalTubule'));
+  for(const d of [upperWall,lowerWall]) {
+    path(capsuleWalls,d,{stroke:'#6d9fac','stroke-width':11});
+    path(capsuleWalls,d,{stroke:'#b9dce3','stroke-width':6});
+  }
+  // Parietal epithelium: small flattened nuclei around the capsule wall.
+  for(const d of [upperWall,lowerWall]){
+    const p=path(defs,d);const l=p.getTotalLength();
+    for(let s=30;s<l-110;s+=39){const a=p.getPointAtLength(s),b=p.getPointAtLength(s+1);make('ellipse',{cx:a.x,cy:a.y,rx:5.3,ry:1.9,fill:'#638b9b',transform:`rotate(${Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI} ${a.x} ${a.y})`},capsuleWalls);}
+  }
+  const tubule=byId('proximalTubule');tubule.querySelectorAll('path').forEach(n=>n.remove());
+  // The urinary pole is continuous with the tubule lumen, not an overlaid closed sphere.
+  path(tubule,'M 451 551 C 451 571 460 592 460 613',{stroke:'#ffffff','stroke-width':3,opacity:.55});
+  const aff='M 54 359 C 116 350 186 316 266 314 C 292 314 311 307 330 300';
+  const eff='M 330 236 C 304 229 275 226 250 221 C 170 207 104 176 54 157';
+  for(const id of ['afferentOuter','afferentInner']) set(id,{d:aff});
+  for(const id of ['efferentOuter','efferentInner']) set(id,{d:eff});
+  const ar=byId('afferentArteriole'),er=byId('efferentArteriole');
+  ar.querySelectorAll('path')[2].setAttribute('d','M 63 347 C 118 336 186 306 260 304');
+  er.querySelectorAll('path')[2].setAttribute('d','M 244 213 C 173 198 108 169 60 151');
+  for(const [g,x,y] of [[ar,140,394],[er,140,121]]){const t=g.querySelector('text');t.setAttribute('x',x);t.setAttribute('y',y);}
+  const tuft=byId('capillaryTuft');tuft.replaceChildren();
+  const routes=[
+    'M 330 300 C 350 281 369 265 371 237 C 373 198 421 160 463 175 C 510 191 476 222 439 217 C 396 211 371 209 330 236',
+    'M 330 300 C 296 340 299 390 342 415 C 389 444 437 438 445 399 C 452 364 421 339 389 354 C 347 373 340 338 354 310 C 374 267 357 249 330 236',
+    'M 330 300 C 365 332 404 319 434 344 C 463 370 498 407 547 411 C 601 416 623 380 620 327 C 616 274 598 233 553 220 C 507 207 478 248 441 246 C 400 244 366 223 330 236',
+    'M 330 300 C 375 295 404 286 448 294 C 486 301 505 325 541 325 C 577 325 584 283 555 269 C 523 254 501 283 470 276 C 426 267 389 251 330 236'
+  ];
+  // Visceral epithelium (schematic gold edging), capillary endothelium and lumen.
+  for(const d of routes) path(tuft,d,{stroke:'#e7c19a','stroke-width':43});
+  for(const d of routes) path(tuft,d,{class:'capillary-outer',stroke:'#bd6570','stroke-width':32});
+  for(const d of routes) path(tuft,d,{class:'capillary-inner',stroke:'#ffe1e5','stroke-width':24});
+  // Small branch junctions communicate with the two arterioles at the vascular pole.
+  for(const [x,y] of [[330,300],[330,236]])make('circle',{cx:x,cy:y,r:12,fill:'#ffe1e5'},tuft);
+  const membrane=byId('filtrationMembrane');
+  Array.from(membrane.children).filter(n=>n.tagName.toLowerCase()==='path').forEach(n=>n.remove());
+  // Choose six filtration sites from the outward-facing right capillary wall.
+  const right=path(defs,routes[2]);const len=right.getTotalLength();
+  const samples=Array.from({length:601},(_,i)=>right.getPointAtLength(len*i/600));
+  const filtratePaths=[];const bloodPaths=[];
+  const capTargets=[254,282,311,340,369,391];
+  for(let i=0;i<pores.length;i++){
+    const target=capTargets[i];
+    const p=samples.filter(p=>p.x>540).sort((a,b)=>(Math.abs(a.y-target)*3-a.x*.02)-(Math.abs(b.y-target)*3-b.x*.02))[0];
+    const x=p.x,y=p.y;Object.assign(pores[i],{x:x+16,y,angle:0});
+    // Filtrate travels from capillary lumen, across the wall, through Bowman's space and out the tubule.
+    const rightX=y<285?650:665;
+    const d=`M ${x-5} ${y} Q ${x+18} ${y} ${x+31} ${y+3} C ${x+45} ${y+7} ${rightX} ${y+12} ${rightX} ${Math.max(y+18,335)} C ${rightX+2} ${Math.max(y+36,386)} 645 442 580 476 C 548 493 478 500 478 540 C 478 565 490 587 488 610`;
+    filtratePaths.push(path(defs,d));
+  }
+  // Blood pathways concatenate the inlet, each open capillary branch and the outlet.
+  for(const d of routes)bloodPaths.push(path(defs,aff+d.replace(/^M 330 300/,'')+eff.replace(/^M 330 236/,'')));
+  // Add anatomical labels without replacing the original force/readout labels.
+  const labels=make('g',{id:'renalAnatomicLabels'},null);main.insertBefore(labels,byId('proteinuriaBadge'));
+  label(labels,468,151,'Glomerulus','#8e2f3e',16);
+  label(labels,465,76,"Bowman's capsule",'#456575',17);
+  path(labels,'M 465 82 L 465 108',{stroke:'#638b9b','stroke-width':1.6});
+  // Remove any exact Bowman’s space label left from the original drawing.
+  for(const n of main.querySelectorAll('text')){
+    if(n.textContent.trim().replace(/’/g,"'").toLowerCase()==="bowman's space")n.remove();
+  }
+  label(labels,135,262,'Vascular pole','#456575',13);
+  path(labels,'M 185 266 L 245 270',{stroke:'#638b9b','stroke-width':1.4});
+  label(labels,575,544,'Urinary pole','#456575',13);
+  path(labels,'M 533 539 L 511 539',{stroke:'#638b9b','stroke-width':1.4});
+  // Keep the original albumin count and slider model. Track objects along open SVG paths at diameter-dependent visual speeds.
+  const flowPoint=(p,phase,lane=0)=>{const l=p.getTotalLength(),s=phase*l,a=p.getPointAtLength(s),b=p.getPointAtLength(Math.min(l,s+1));const dx=b.x-a.x,dy=b.y-a.y,m=Math.hypot(dx,dy)||1;return {x:a.x-dy/m*lane,y:a.y+dx/m*lane,angle:Math.atan2(dy,dx)*180/Math.PI};};
+  const pos=(n,p,opacity)=>{n.setAttribute('cx',p.x.toFixed(2));n.setAttribute('cy',p.y.toFixed(2));n.setAttribute('opacity',opacity.toFixed(3));};
+  const fade=t=>Math.min(1,t*20,(1-t)*20);
+  // Independently control visible inlet/outlet transit according to the corresponding diameter.
+  // These are illustrative speeds, not a second quantitative renal hemodynamic model.
+  const inletLength=path(defs,aff).getTotalLength();
+  const outletLength=path(defs,eff).getTotalLength();
+  const diameterSpeed=d=>36*Math.min(3.2,Math.max(.14,Math.pow(Math.max(0,Number(d)||0),2)));
+  const blend=(a,b,t)=>a+(b-a)*Math.max(0,Math.min(1,t));
+  const flowSpeed=(route,phase)=>{
+    const length=route.getTotalLength(),s=phase*length;
+    const inlet=diameterSpeed(state.afferentDiameter),outlet=diameterSpeed(state.efferentDiameter);
+    const capillary=(inlet+outlet)/2, end=length-outletLength;
+    const transition=22;
+    if(s<inletLength-transition)return inlet;
+    if(s<inletLength+transition)return blend(inlet,capillary,(s-inletLength+transition)/(2*transition));
+    if(s<end-transition)return capillary;
+    if(s<end+transition)return blend(capillary,outlet,(s-end+transition)/(2*transition));
+    return outlet;
+  };
+  // Supplemental RBCs reinforce that the plasma and proteins move through, rather than orbiting.
+  const redGroup=make('g',{id:'directionalBloodCells'},null);main.insertBefore(redGroup,byId('albuminParticles'));
+  const bloodCells=Array.from({length:36},(_,i)=>{
+    const g=make('g',{opacity:0},redGroup);
+    make('ellipse',{rx:7.3,ry:4.6,fill:'#d95d65',stroke:'#a83c49','stroke-width':.8},g);
+    make('ellipse',{rx:3.8,ry:2,fill:'#f2a0a3',opacity:.8},g);
+    return {g,path:bloodPaths[i%bloodPaths.length],phase:((i/bloodPaths.length)*.105)%1,lane:(i%2?3:-3),speed:.92+(i%5)*.035};
+  });
+  animateAlbumin = function(dt){
+    const count=Math.round(mapRange(state.albuminLevel,0,2,18,46));
+    particles.albumin.forEach((p,i)=>{
+      const route=bloodPaths[i%bloodPaths.length];p.phase=(p.phase+dt*flowSpeed(route,p.phase)/route.getTotalLength()*(.9+(i%5)*.05))%1;
+      pos(p.element,flowPoint(route,p.phase,(i%3-1)*2.8),i<count?.93*fade(p.phase):0);
+    });
+    bloodCells.forEach(p=>{p.phase=(p.phase+dt*flowSpeed(p.path,p.phase)*p.speed/p.path.getTotalLength())%1;const a=flowPoint(p.path,p.phase,p.lane);p.g.setAttribute('transform',`translate(${a.x} ${a.y}) rotate(${a.angle})`);p.g.setAttribute('opacity',fade(p.phase)*.92);});
+  };
+  const filtrateSpeed=()=>mapRange(state.gfr,0,300,0,50);
+  function animateOutflow(list,dt,count,speed,leak=false){
+    list.forEach((p,i)=>{const route=filtratePaths[i%filtratePaths.length];if(p.flowLane===undefined)p.flowLane=(i%5-2)*1.25; if(p.phase===undefined)p.phase=(i*.131)%1;
+      if(i>=count||speed<=0){p.element.setAttribute('opacity',0);return;}
+      p.phase=(p.phase+dt*speed/route.getTotalLength()*(.85+(i%7)*.045))%1;
+      const a=flowPoint(route,p.phase,p.flowLane);pos(p.element,a,(leak?.9:.88)*fade(p.phase));
+    });
+  }
+  // Use the original filtrate nodes for the entire journey, removing the old disconnected drifting dots.
+  animateCapsuleFluid = function(){particles.capsuleFluid.forEach(p=>p.element.setAttribute('opacity',0));};
+  animateTubuleFlow = function(){particles.tubule.forEach(p=>p.element.setAttribute('opacity',0));};
+  animateFiltration = function(dt){animateOutflow(particles.filtrate,dt,state.gfr<1?0:Math.round(mapRange(state.gfr,0,300,8,particles.filtrate.length)),filtrateSpeed());};
+  animateAlbuminLeak = function(dt){animateOutflow(particles.leakedAlbumin,dt,state.leakSeverity<=.02||state.gfr<1?0:Math.round(state.leakSeverity*particles.leakedAlbumin.length),filtrateSpeed()*.88,true);};
+  // Preserve the pressure calculations and dynamic arrow labels; anchor the net vector near the filtering wall.
+  const originalNet=updateNetArrow;
+  updateNetArrow=function(){originalNet();const g=byId('netArrow');g.setAttribute('transform','translate(125 0)');};
+})();
+
     document.addEventListener("DOMContentLoaded", initializeScene);
   </script>
 </body>
